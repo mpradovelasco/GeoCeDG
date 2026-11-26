@@ -10,16 +10,16 @@
     {
       "module": "shared",
       "gradle_task": ":shared:common-jre:test",
-      "discovery_evidence_sha256": "1f5acd9a9d2f12aeff8f4c4f335b25c7490411c5ef850775a805a34375ed29e8",
+      "discovery_evidence_sha256": "864582a265f34770abb702a88179549d0bb54f11405890369e554e3296421420",
       "discovered_identity_count": 7211,
       "discovered_identities_sha256": "a9192aed3be17788f02862a2c0371f6cf6ed169fbff15bdac4e300921db1e5c4"
     },
     {
       "module": "desktop",
       "gradle_task": ":desktop:desktop:test",
-      "discovery_evidence_sha256": "22c1047c88c6b6fd9a121794bb31cbdf264d09c2e8f67afe0de8dbe74ee1137c",
-      "discovered_identity_count": 2647,
-      "discovered_identities_sha256": "e119bb28af1e0a8d93363f389aec352fd7666bb21b8b4830cd120a65b6b2674d"
+      "discovery_evidence_sha256": "116dca57dc33b4cd6baae20f9c54f6c734647bb3fea67b6fac1c73a1bf7811b5",
+      "discovered_identity_count": 2663,
+      "discovered_identities_sha256": "cdb0df144df345f7222eb708d551abc4b279158a62899452a8b501f4ebb5a651"
     }
   ],
   "selections": [
@@ -202,8 +202,8 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 2647,
-      "expected_identities_sha256": "e119bb28af1e0a8d93363f389aec352fd7666bb21b8b4830cd120a65b6b2674d",
+      "expected_identity_count": 2663,
+      "expected_identities_sha256": "cdb0df144df345f7222eb708d551abc4b279158a62899452a8b501f4ebb5a651",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
@@ -5456,13 +5456,13 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 1,
-      "expected_identities_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "expected_identity_count": 38,
+      "expected_identities_sha256": "7d2d66570310570b612842193f7bdd3dac2c880e933cc31357a2debf2b16efdd",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
-          "commit": "0000000000000000000000000000000000000000",
-          "tree": "0000000000000000000000000000000000000000"
+          "commit": "63a0ca11ec81556d46850b333c18c863be306349",
+          "tree": "077317b6b934ba4663bdf401f2e3d0be3b090593"
         }
       ]
     },
