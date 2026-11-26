@@ -5,6 +5,7 @@
 
 package org.geocedg.desktop;
 
+import org.geocedg.common.importer.dxf.DxfStoredReference;
 import org.geocedg.common.importer.dxf.DxfTessellation;
 import org.geogebra.common.awt.AwtFactory;
 import org.geogebra.common.awt.GBasicStroke;
@@ -38,15 +39,15 @@ final class GeoCeDGDxfReferencePainter {
 	}
 
 	/**
-	 * @param session session store R-a, or null
+	 * @param session document store R-c, or null
 	 * @return whether at least one reference is visible
 	 */
 	static boolean hasVisible(GeoCeDGDxfReferenceSession session) {
 		if (session == null) {
 			return false;
 		}
-		for (GeoCeDGDxfReferenceSession.Entry entry : session.entries()) {
-			if (entry.isVisible()) {
+		for (DxfStoredReference entry : session.entries()) {
+			if (entry.visible()) {
 				return true;
 			}
 		}
@@ -56,7 +57,7 @@ final class GeoCeDGDxfReferencePainter {
 	/**
 	 * Draws the visible references of a session store into a view's coordinate system.
 	 *
-	 * @param session session store R-a
+	 * @param session document store R-c
 	 * @param view view whose model-to-output mapping is used (live view or export viewport)
 	 * @param graphics target graphics
 	 * @param styleScale view pixels per style pixel (1 on screen; the physical style scale of
@@ -72,8 +73,8 @@ final class GeoCeDGDxfReferencePainter {
 		graphics.setStroke(AwtFactory.getPrototype().newBasicStroke(STROKE_WIDTH * scale,
 				GBasicStroke.CAP_BUTT, GBasicStroke.JOIN_ROUND, 10,
 				new double[] {DASH[0] * scale, DASH[1] * scale}));
-		for (GeoCeDGDxfReferenceSession.Entry entry : session.entries()) {
-			if (!entry.isVisible()) {
+		for (DxfStoredReference entry : session.entries()) {
+			if (!entry.visible()) {
 				continue;
 			}
 			DxfTessellation render = entry.reference().tessellation();

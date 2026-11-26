@@ -171,7 +171,8 @@ final class GeoCeDGExpertWorker {
 		try {
 			checkCancelled(cancelled);
 			source = new Source(file);
-			byte[] bytes = readBounded(source.resolved, GeoCeDGInspectionArchive.MAX_ARCHIVE_BYTES);
+			// PRE-G9B-MAINT-A-DXF0-RC: the review transport limit includes the store budget
+			byte[] bytes = readBounded(source.resolved, GeoCeDGInspectionArchive.archiveLimit());
 			Path input = directory.resolve(GeoCeDGDocumentPolicy.isNative(file)
 					? "source.cedg" : "source.ggb");
 			Files.write(input, bytes);

@@ -1,0 +1,130 @@
+# PRE-G9B-MAINT INTEROP — author decisions
+
+Record of author decisions taken during the operation «PRE-G9B-MAINT INTEROP» (authorized by the
+author on 2026-11-26). Each entry keeps the decision verbatim, its context, its conditions and the
+evidence it rests on. This file records decisions; it does not change any approved specification.
+
+## AD-1 — C-4 of `MAINT-A-DXF0-RC`: keep the budget, relax the memory criterion to one half
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-26 |
+| Decided by | the author, typed directly; relayed verbatim by the coordinating session |
+| Context | closeout gate C-4 of `PRE-G9B-MAINT-A-DXF0-RC` ([candidate report](pre_g9b_maint_a_dxf0_rc_candidate_report.md) §6): the full Open → Save → Reopen cycle at the provisional budget did not stay within one quarter of a 1 GiB heap for the dense corpora (minimum full-cycle heap up to (448, 512] MiB for the worst admissible case); the budget, the criterion and the tessellation were left unchanged and escalated |
+| Contract | [`cedg-reference-store/v1`](../../geocedg/specs/import/reference-store.md) §5.3 (`maxValues` row, kind 5) and §14 (C-4); the specification text is not edited by this decision |
+| Option chosen | «Keep budget, relax to ½» |
+
+### Decision (verbatim)
+
+> APRUEBO la opción Keep budget, relax to ½. Mantener el presupuesto inicial configurable de 10 000 referencias y 1 500 000 valores, sin reducirlo. Sustituir el criterio experimental de consumo máximo del 25 % por el 50 % de un heap de referencia de 1 GiB, para los corpus y condiciones efectivamente ensayados. Condiciones: Registrar los máximos reales de memoria, no únicamente valores redondeados o memoria retenida tras GC. Confirmar que el escenario adversarial cumple el nuevo umbral. Conservar la evidencia del ciclo completo Open → Save → Reopen, incluyendo la coexistencia temporal de ambos documentos. No presentar el 50 % como garantía universal para cualquier geometría, plataforma o tamaño de heap. Mantener los límites configurables y las protecciones de seguridad existentes. No truncar datos ni reducir la fidelidad de las referencias. Registrar como deuda técnica independiente la acotación del consumo de memoria de la teselación. No modificar ahora el renderizado ni los contratos geométricos. Mantener las restantes puertas de RC, especialmente C-5 y las verificaciones de persistencia y recuperación. Esta decisión autoriza revisar el criterio C-4 conforme a la evidencia indicada, sin modificar el código productivo por esta causa. Si C-4 y las demás verificaciones cumplen sus condiciones, el agente puede continuar hasta el candidato integrado, sin nueva consulta por este asunto. La aceptación técnica no sustituye la aprobación autoral del incremento completo.
+
+### Conditions and how each is met
+
+| # | Condition | Status |
+|---|---|---|
+| 1 | Keep the configurable budget 10 000 references / 1 500 000 values, not reduced | kept; no product code changed |
+| 2 | Replace 25 % by 50 % of a 1 GiB reference heap, for the corpora and conditions actually tested | applied to C-4 below, with the metric of §5.3 (see «Metric») |
+| 3 | Record the real memory maxima, not only rounded values or memory retained after GC | table below: exact peaks before GC from the JVM heap log (KiB), maxima after GC and after full compaction, retained after the cycle |
+| 4 | Confirm that the adversarial scenario meets the new threshold | confirmed: the worst admissible case completes the full cycle in a 512 MiB heap in 5 of 5 runs |
+| 5 | Keep the evidence of the full cycle including the temporary coexistence of both documents | the peak of every dense corpus is in Reopen with the previous document's store installed and the new document being read; evidence sets below |
+| 6 | Do not present 50 % as a universal guarantee | stated below |
+| 7 | Keep the configurable limits and the existing safety protections | unchanged (reader-safety cases of the candidate report §6 still hold) |
+| 8 | No truncation, no loss of reference fidelity | unchanged; every run reproduces the stored entry byte for byte |
+| 9 | Record tessellation memory bounding as a separate debt | `DEBT-INTEROP-TESS-MEM` below |
+| 10 | Do not change rendering or geometric contracts now | not changed |
+| 11 | Keep the other RC gates, especially C-5 and persistence and recovery checks | kept; C-4 alone is revised |
+
+### Metric (coordinator decision, flagged for author review)
+
+Contract §5.3 states the memory consumption that sizes `maxValues` as the «measured minimum heap for
+a full Open → Save → Reopen cycle (previous document held, preflights without tessellation, live
+load with tessellation)», the R3 methodology. The author's decision replaces the **fraction**
+(25 % → 50 % of a 1 GiB reference heap), not the metric. The coordinating session therefore ruled
+(2026-11-26) that the revised C-4 criterion reads: **the full cycle completes in a 512 MiB heap,
+with the real maxima recorded** (reading (a)).
+
+The other possible reading (b), «the largest heap occupancy before a GC observed in a 1 GiB run is
+at most 512 MiB», **would fail** for TYP10000 (548.9 MiB), REP (621.2 MiB) and WORST (748.7 MiB).
+That peak reflects the G1 collection policy, which lets the heap fill before collecting when more
+heap is available (WORST completes in 480 MiB yet reaches 748.7 MiB at 1 GiB); it is not the memory
+the cycle needs. The choice of (a) as the contract's own metric is the coordinator's and is
+**flagged for author review**.
+
+### Evidence
+
+Measured on the product of the implementation commit `571cd19c5` (the product sources at
+`6db93cbb4` are byte-identical), Temurin 25.0.4, G1, Windows 11 workstation, one scenario per JVM,
+isolated settings, with a scratch harness outside every tracked path. Each run is one full cycle
+(at 1 GiB one cold and two warm cycles): blank previous document with 150 points, **Open** of the
+corpus, **Save**, **Reopen** of the saved file with the live document held. All corpora are the
+preserved C-4 corpora (SHA-256 checked before use).
+
+| Evidence set | Content | `SHA256SUMS.txt` SHA-256 |
+|---|---|---|
+| `artifacts/agent/pre-g9b-maint-a-dxf0-rc-c4-571cd19c/` (C-4, 168 files) | corpora, 64 MiB minimum-heap sweep, 1 GiB cycles, reader-safety cases | `4f88448221f63601fbe4b94a47712b0981247ed4764bec2bb4bf6e67aedc21c3` |
+| `artifacts/agent/pre-g9b-maint-a-dxf0-rc-c4b-6db93cbb/` (C-4b, 89 files) | exact-byte step maxima with peak phase, `-Xlog:gc*,gc+heap=debug` heap logs, runs at 512 MiB, at the minimum heap, at 1 GiB, five repetitions of the worst case at 512 MiB and a finer sweep of the worst case | `747b9d1b3e3dd687f7818f6580f8fad3e3fce60e91411865c8ed76ef1fe98391` |
+
+Both sets are ignored by Git; the C-4b tables are `maxima-gclog.psv` (JVM heap log, KiB) and
+`maxima-steps.psv` (per step, bytes).
+
+**Real maxima** (MiB = KiB / 1024 of the heap «used» reported by the JVM before or after each
+collection, whole run; «before GC» is the largest occupancy reached):
+
+| Corpus | refs / % `maxEntryBytes` | 512 MiB: full cycle, peak before GC | minimum heap: heap, peak before GC | 1 GiB: peak before GC | 1 GiB: max after GC | retained after cold Reopen (forced GC) |
+|---|---|---|---|---|---|---|
+| TYP100 | 100 / 0.8 | pass, 186.385 ¹ | — | 214.467 ¹ | 37.279 | 23.904 |
+| TYP1000 | 1 000 / 7.6 | pass, 184.796 ¹ | — | 318.264 | 60.895 | 36.623 |
+| TYP10000 | 10 000 / 76.3 | pass, 484.002 | 320 MiB, 319.697 | **548.851** | 337.599 | 164.851 |
+| REP (dense) | 2 705 / 76.5 | pass, 486.896 | 448 MiB, 424.313 | **621.227** | 412.931 | 197.596 |
+| NEARMAX (dense) | 243 / 71.6 | pass, 471.133 | 320 MiB, 318.664 | 485.521 | 315.952 | 148.975 |
+| **WORST** (dense, adversarial) | 10 000 / **100.0** | **pass 5/5**, 506.528–511.409 | **480 MiB**, 479.052 | **748.652** | 497.637 | 234.949 |
+| MAXATTR | 1 / 0.3 | pass, 190.147 ¹ | — | 217.268 ¹ | 35.534 | 23.024 |
+| REPS (smooth) | 2 783 / 76.7 | pass, 333.949 | 256 MiB, 244.038 | 457.021 | 232.948 | 110.034 |
+| WORSTS (smooth) | 10 000 / 100.0 | pass, 372.070 | 256 MiB, 255.980 | 470.875 | 259.674 | 119.831 |
+
+¹ For the small corpora the largest occupancy of the run is the application start-up, not the
+cycle.
+
+**Adversarial worst case** (10 000 references, 1 500 000 values, 100 % of `maxEntryBytes`, dense
+geometry):
+
+- completes the full Open → Save → Reopen cycle in a 512 MiB heap in **5 of 5** runs, store entry
+  byte-identical after Save and Reopen (SHA-256 `e16790e94083edcd331c65dfb20763a47f2ecb87d5aee91b6c5c099a01ed0e55`); real peak before GC 506.528,
+  510.700, 510.713, 511.136 and 511.409 MiB;
+- minimum full-cycle heap **464 MiB < minimum ≤ 480 MiB**: passes at 480 and 496 MiB, runs out of
+  memory at 464 MiB (in Reopen);
+- largest heap occupancy after a full compaction during Reopen **470.2–472.0 MiB** (512 MiB runs:
+  470.228, 470.544, 471.147, 471.487; 496 MiB: 471.920; 480 MiB: 471.993);
+- **thin margin**: about 40 MiB of live data below 512 MiB; at 512 MiB every run needs 1–2 full
+  collections and has 1–3 evacuation failures (at 480 MiB: 73 full collections and 90 evacuation
+  failures);
+- **peak phase**: Reopen, 3.05–3.26 s into the step at 512 MiB (2.64–2.96 s at 1 GiB), with the
+  previous document's 10 000 references still installed and the new document still being read (its
+  store not yet handed over): both documents coexist at the peak. The same holds for every dense
+  corpus.
+
+### Result
+
+Under the author-revised criterion with the §5.3 metric (reading (a)), **C-4 is met**: every
+measured corpus, including the adversarial worst case, completes the full cycle within 50 % of the
+1 GiB reference heap. The previous quarter-heap result is superseded only in its fraction.
+
+### Scope of the one-half figure
+
+The 50 % figure holds **only for the corpora and conditions measured here**: these nine corpora,
+Temurin 25.0.4 with G1 and default ergonomics, this Windows 11 workstation, the product of
+`571cd19c5`. It is **not a universal guarantee** for any geometry, platform, JVM, collector or heap
+size. Denser control polygons than the measured ones, a different tessellation density or a smaller
+heap may need more; the margin of the worst case at 512 MiB is thin.
+
+### Technical debt `DEBT-INTEROP-TESS-MEM`
+
+| Field | Value |
+|---|---|
+| Id | `DEBT-INTEROP-TESS-MEM` |
+| Subject | bounding the memory of the render tessellation of imported references |
+| Finding | the store budget bounds serialized values and bytes, not the tessellation built on load; dense control polygons need about three times the tessellation points of the R3 corpora and drive the full-cycle memory (candidate report §6) |
+| Status | **not implemented**; rendering and geometric contracts unchanged |
+| Authorization | requires its own future author authorization; not part of `MAINT-A-DXF0-RC` |
+
+Technical acceptance does not replace the author's approval of the complete increment.

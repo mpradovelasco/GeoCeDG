@@ -75,6 +75,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.logging.FileHandler;
 import java.util.logging.Handler;
 import java.util.logging.LogManager;
@@ -273,6 +274,10 @@ public class AppD extends App implements KeyEventDispatcher, AppDI {
 	// ==============================================================
 
 	private static final LinkedList<File> fileList = new LinkedList<>();
+	/** GeoCeDG (2026-11-26): PRE-G9B-MAINT-A-DXF0-RC source name of archive-bytes routes. */
+	private static final String ARCHIVE_BYTES_SOURCE = "Base64";
+	/** GeoCeDG (2026-11-26): PRE-G9B-MAINT-A-DXF0-RC an API transport fails silently. */
+	private boolean quietNativeFailure;
 	protected File currentPath;
 	protected File currentImagePath;
 	protected File currentFile = null;
@@ -1269,7 +1274,8 @@ public class AppD extends App implements KeyEventDispatcher, AppDI {
 						// substring to strip off base64://
 						byte[] zipFile = Base64
 								.decode(fileArgument.substring(9));
-						success = loadXML(zipFile);
+						// GeoCeDG (2026-11-26): PRE-G9B-MAINT-A-DXF0-RC archive-bytes entry
+						success = loadArchiveBytes(zipFile, false);
 
 						if (success && !isMacroFile && !isUsingFullGui()) {
 							if (showConsProtNavigation()
@@ -1379,7 +1385,8 @@ public class AppD extends App implements KeyEventDispatcher, AppDI {
 		if (val != null) { // 'val' is the base64 string
 			byte[] zipFile = Base64.decode(val);
 
-			return loadXML(zipFile);
+			// GeoCeDG (2026-11-26): PRE-G9B-MAINT-A-DXF0-RC archive-bytes entry
+			return loadArchiveBytes(zipFile, true);
 		}
 
 		val = getAttributeValue(page, lowerCasedPage, "data-param-filename='");
@@ -1967,12 +1974,102 @@ public class AppD extends App implements KeyEventDispatcher, AppDI {
 	/**
 	 * GeoCeDG (2026-10-04): PRE-G9B-R6-plus-C (DQ-C7, event E5) runs an API call
 	 * that its contract defines as a full-document replacement. The host only
-	 * runs it.
+	 * runs it. GeoCeDG (2026-11-26): PRE-G9B-MAINT-A-DXF0-RC, cedg-reference-store/v1
+	 * section 7.2: GeoCeDG Classic drops its opaque store bytes when the call replaced
+	 * the document, like the rest of the document.
 	 *
 	 * @param replacement the API call
 	 */
 	public void runApiDocumentReplacement(Runnable replacement) {
+		String before = getXMLio().hasOpaqueReferenceStore() ? getXML() : null;
 		replacement.run();
+		if (before != null && !before.equals(getXML())) {
+			getXMLio().discardOpaqueReferenceStore();
+		}
+	}
+
+	/**
+	 * GeoCeDG (2026-11-26): PRE-G9B-MAINT-A-DXF0-RC, cedg-reference-store/v1 section 7.1
+	 * (F8 routes): the single entry of the archive-bytes routes (HTML with embedded
+	 * Base64, {@code setBase64}, {@code loadURL} of archive bytes, {@code base64://}).
+	 * A product that opts in loads them like a native open: disposable preflight,
+	 * capture, load and restore on failure, so a partly replaced document is
+	 * impossible. Classic keeps its upstream route.
+	 *
+	 * @param archive archive bytes
+	 * @param reportFailure whether a rejection is shown (an Open route) or only logged (an
+	 *        API or startup transport, as before)
+	 * @return whether the document was replaced
+	 */
+	public boolean loadArchiveBytes(byte[] archive, boolean reportFailure) {
+		if (!loadsArchiveBytesNatively()) {
+			return loadXML(archive);
+		}
+		try {
+			if (!DocumentArchivePreflight.validate(archive, createDocumentPreflightConfig(),
+					false)) {
+				if (reportFailure) {
+					showDocumentLoadFailure(ARCHIVE_BYTES_SOURCE, null);
+				}
+				return false;
+			}
+		} catch (Exception exception) {
+			Log.debug(exception);
+			if (reportFailure) {
+				showDocumentLoadFailure(ARCHIVE_BYTES_SOURCE, exception);
+			}
+			return false;
+		}
+		boolean outer = quietNativeFailure;
+		quietNativeFailure = !reportFailure;
+		try {
+			return loadNativeArchive(archive, null, ARCHIVE_BYTES_SOURCE);
+		} finally {
+			quietNativeFailure = outer;
+		}
+	}
+
+	/**
+	 * GeoCeDG (2026-11-26): PRE-G9B-MAINT-A-DXF0-RC product hook of
+	 * {@link #loadArchiveBytes(byte[], boolean)}; Classic keeps the upstream route.
+	 *
+	 * @return whether archive-bytes routes use the native document transaction
+	 */
+	protected boolean loadsArchiveBytesNatively() {
+		return false;
+	}
+
+	/**
+	 * GeoCeDG (2026-11-26): PRE-G9B-MAINT-A-DXF0-RC, cedg-reference-store/v1 section 7.1
+	 * (API clearing setXML): runs a document replacement inside the native capture and
+	 * restore. When the replacement reports no success, the captured archive, current
+	 * file, saved state and recent files are restored together.
+	 *
+	 * @param replacement the replacement; returns whether it replaced the document
+	 * @return whether the document was replaced
+	 */
+	protected final boolean runCapturedDocumentReplacement(BooleanSupplier replacement) {
+		NativeDocumentLoadState previousState;
+		try {
+			previousState = captureNativeDocumentLoadState();
+		} catch (IOException | RuntimeException exception) {
+			Log.debug(exception);
+			return false;
+		}
+		boolean replaced = false;
+		RuntimeException failure = null;
+		try {
+			replaced = replacement.getAsBoolean();
+		} catch (RuntimeException runtimeFailure) {
+			failure = runtimeFailure;
+		}
+		if (!replaced) {
+			restoreNativeDocumentLoadState(previousState, failure);
+		}
+		if (failure != null) {
+			throw failure;
+		}
+		return replaced;
 	}
 
 	/**
@@ -2978,6 +3075,9 @@ public class AppD extends App implements KeyEventDispatcher, AppDI {
 		if (isSaved() || saveCurrentFile()) {
 
 			kernel.clearConstruction(true);
+			// GeoCeDG (2026-11-26): PRE-G9B-MAINT-A-DXF0-RC, cedg-reference-store/v1
+			// section 7.2: New drops Classic's opaque store bytes with the document
+			getXMLio().discardOpaqueReferenceStore();
 
 			kernel.initUndoInfo();
 			resetMaxLayerUsed();
@@ -3392,7 +3492,9 @@ public class AppD extends App implements KeyEventDispatcher, AppDI {
 			restoreNativeDocumentLoadState(previousState, loadFailure);
 			if (loadFailure != null) {
 				Log.debug(loadFailure);
-				showDocumentLoadFailure(sourceName, loadFailure);
+				if (!quietNativeFailure) {
+					showDocumentLoadFailure(sourceName, loadFailure);
+				}
 			}
 			return false;
 		}

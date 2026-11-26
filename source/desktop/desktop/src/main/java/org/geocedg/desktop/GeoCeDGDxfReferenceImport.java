@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import javax.annotation.CheckForNull;
 
@@ -16,15 +17,20 @@ import org.geocedg.common.importer.dxf.DxfAffineTransform;
 import org.geocedg.common.importer.dxf.DxfFileProvenance;
 import org.geocedg.common.importer.dxf.DxfImportLimits;
 import org.geocedg.common.importer.dxf.DxfImportReport;
+import org.geocedg.common.importer.dxf.DxfReferenceExportPreference;
+import org.geocedg.common.importer.dxf.DxfReferenceId;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreException;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
 import org.geocedg.common.importer.dxf.DxfSplineReader;
+import org.geocedg.common.importer.dxf.DxfStoredReference;
 import org.geocedg.common.kernel.units.UnitState;
 import org.geocedg.common.kernel.units.UnitToken;
 
 /**
  * PRE-G9B-MAINT-A-DXF0 action "Import DXF reference...": chooser, units and transformation
- * dialog, read-only import, report, and the session reference manager. The DXF file is
- * opened for reading only. Nothing here touches {@code Construction}, its XML or its Undo
- * history; the records go to the document session store.
+ * dialog, read-only import, report, and the reference manager. The DXF file is opened for
+ * reading only. Nothing here touches {@code Construction}, its XML or its Undo history; since
+ * PRE-G9B-MAINT-A-DXF0-RC the records go to the document store R-c, saved with the document.
  */
 final class GeoCeDGDxfReferenceImport {
 
@@ -46,7 +52,7 @@ final class GeoCeDGDxfReferenceImport {
 		void show(AppGeoCeDG app, String title, String text, @CheckForNull String details);
 	}
 
-	/** Opens the session manager. */
+	/** Opens the reference manager. */
 	interface Manager {
 		void open(AppGeoCeDG app);
 	}
@@ -71,7 +77,7 @@ final class GeoCeDGDxfReferenceImport {
 
 	/**
 	 * The menu action: import one file; afterwards (or when the chooser is cancelled while
-	 * references exist) open the session manager for inspection, visibility and removal.
+	 * references exist) open the reference manager.
 	 */
 	void run() {
 		File file = chooser.choose(app);
@@ -84,7 +90,7 @@ final class GeoCeDGDxfReferenceImport {
 	}
 
 	/**
-	 * Imports one file into the session store.
+	 * Imports one file into the document store.
 	 *
 	 * @param file DXF file, only read
 	 * @return the report shown to the user, or {@code null} when cancelled or unreadable
@@ -122,11 +128,62 @@ final class GeoCeDGDxfReferenceImport {
 		DxfImportReport report = transform.isIdentity() ? preview
 				: DxfSplineReader.read(bytes, file.getName(), transform, unit,
 						DxfImportLimits.DEFAULT);
-		app.getDxfReferenceSession().addAll(report.records());
+		// PRE-G9B-MAINT-A-DXF0-RC (cedg-reference-store/v1 sections 5.3, 6, 7): new ids, the
+		// whole import checked against the string limit and the budget, rejected as a whole
+		DxfReferenceStoreSnapshot before = app.getDxfReferenceSession().snapshot();
+		List<DxfStoredReference> added;
+		try {
+			added = app.getDxfReferenceSession().addAll(report.records(),
+					app.referenceStorePolicy());
+		} catch (DxfReferenceStoreException rejection) {
+			presenter.show(app, app.layerText("DxfReference.Report.Title"),
+					GeoCeDGDxfReferenceText.importRejected(app, report, rejection),
+					GeoCeDGDxfReferenceText.report(app, report));
+			return report;
+		}
 		presenter.show(app, app.layerText("DxfReference.Report.Title"),
-				GeoCeDGDxfReferenceText.summary(app, report),
+				GeoCeDGDxfReferenceText.summary(app, report)
+						+ GeoCeDGDxfReferenceText.sameDataNotices(app, before, added),
 				GeoCeDGDxfReferenceText.report(app, report));
 		return report;
+	}
+
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-RC: renames a reference by identifier (store contract section 5.2
+	 * items 6 and 8); {@code null} returns to the name derived from provenance.
+	 *
+	 * @return {@code null} when done, otherwise the localized refusal (nothing changed)
+	 */
+	static @CheckForNull String rename(AppGeoCeDG app, DxfReferenceId id, @CheckForNull String name) {
+		try {
+			app.getDxfReferenceSession().rename(id, name, app.referenceStorePolicy());
+			return null;
+		} catch (DxfReferenceStoreException rejection) {
+			return refusal(app, rejection);
+		}
+	}
+
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-RC: sets the persistent export preference by identifier (store
+	 * contract section 5.2 item 7).
+	 *
+	 * @return {@code null} when done, otherwise the localized refusal (nothing changed)
+	 */
+	static @CheckForNull String setExportPreference(AppGeoCeDG app, DxfReferenceId id,
+			DxfReferenceExportPreference preference) {
+		try {
+			app.getDxfReferenceSession().setExportPreference(id, preference,
+					app.referenceStorePolicy());
+			return null;
+		} catch (DxfReferenceStoreException rejection) {
+			return refusal(app, rejection);
+		}
+	}
+
+	private static String refusal(AppGeoCeDG app, DxfReferenceStoreException rejection) {
+		String text = app.layerText("DxfReference.ChangeRejected." + rejection.storeCause().name());
+		return rejection.policy() == null ? text
+				: text + "\n" + GeoCeDGDxfReferenceText.budget(app, rejection);
 	}
 
 	/** @return the document construction unit token, or {@code UNSPECIFIED_MODEL_UNIT} */

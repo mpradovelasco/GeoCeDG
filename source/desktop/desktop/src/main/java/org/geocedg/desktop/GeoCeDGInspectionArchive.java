@@ -34,6 +34,10 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
+import org.geocedg.common.importer.dxf.DxfReferenceStoreCause;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreCodec;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreException;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
 import org.geocedg.common.kernel.geos.V2StyleDefaults;
 import org.geogebra.common.io.XMLParseException;
 import org.geogebra.common.kernel.Kernel;
@@ -140,16 +144,30 @@ final class GeoCeDGInspectionArchive {
 			throw new IOException("Expected a regular .cedg or .ggb file");
 		}
 		try (InputStream input = Files.newInputStream(path)) {
-			byte[] bytes = input.readNBytes(MAX_ARCHIVE_BYTES + 1);
-			if (bytes.length > MAX_ARCHIVE_BYTES) {
+			int limit = archiveLimit();
+			byte[] bytes = input.readNBytes(limit + 1);
+			if (bytes.length > limit) {
 				throw new IOException("Native archive exceeds the compressed byte limit");
 			}
 			return inspectCaptured(bytes);
 		}
 	}
 
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-RC (cedg-reference-store/v1 section 5.3): the compressed archive
+	 * limit raised by the store budget of the station, with the deflate framing allowance;
+	 * the capacity of the product is never reduced to the 8 MiB of the pilot.
+	 *
+	 * @return largest captured archive in bytes
+	 */
+	static int archiveLimit() {
+		long store = GeoCeDGDxfReferenceSession.stationPolicy().maxEntryBytes();
+		return (int) Math.min(Integer.MAX_VALUE - 16, MAX_ARCHIVE_BYTES + store + store / 64
+				+ 4096);
+	}
+
 	static Inspection inspect(byte[] bytes) {
-		if (bytes.length > MAX_ARCHIVE_BYTES) {
+		if (bytes.length > archiveLimit()) {
 			return new Inspection(null, null, List.of(), List.of(new Finding(
 					Code.LIMIT_EXCEEDED, "ZIP", "Compressed byte limit")),
 					GeoCeDGInspectionXml.DocumentMetadata.EMPTY);
@@ -173,6 +191,17 @@ final class GeoCeDGInspectionArchive {
 					ZipMetadata expected = directory.remove(name);
 					if (expected == null || item.isDirectory()) {
 						throw new IOException("ZIP local headers do not match the directory");
+					}
+					if (DxfReferenceStoreSnapshot.ENTRY_NAME.equals(name)) {
+						// PRE-G9B-MAINT-A-DXF0-RC (section 5.3): the store is recognized and
+						// validated under the station policy while it inflates; it is document
+						// content outside the construction and is not transported
+						Entry store = referenceStore(zip, item, expected, findings);
+						if (store == null) {
+							return new Inspection(bytes, null, entries, findings, metadata);
+						}
+						entries.add(store);
+						continue;
 					}
 					int limit = Math.min(remaining, MAX_ENTRY_BYTES);
 					byte[] raw = zip.readNBytes(limit + 1);
@@ -323,6 +352,66 @@ final class GeoCeDGInspectionArchive {
 			}
 		}
 		return true;
+	}
+
+	private static Entry referenceStore(ZipInputStream zip, ZipEntry item, ZipMetadata expected,
+			List<Finding> findings) throws IOException {
+		MessageDigest digest;
+		try {
+			digest = MessageDigest.getInstance("SHA-256");
+		} catch (NoSuchAlgorithmException impossible) {
+			throw new IllegalStateException(impossible);
+		}
+		CountingDigestInput input = new CountingDigestInput(zip, digest);
+		try {
+			DxfReferenceStoreCodec.validate(input, GeoCeDGDxfReferenceSession.stationPolicy());
+		} catch (DxfReferenceStoreException rejection) {
+			addFinding(findings, rejection.storeCause()
+					== DxfReferenceStoreCause.STORE_BUDGET_EXCEEDED ? Code.LIMIT_EXCEEDED
+							: Code.INVALID_XML, item.getName(),
+					"Reference store rejected: " + rejection.storeCause());
+			return null;
+		}
+		zip.closeEntry();
+		if (input.count != expected.expanded() || item.getCrc() != expected.crc()
+				|| item.getCompressedSize() != expected.compressed()
+				|| item.getMethod() != expected.method()) {
+			throw new IOException("ZIP local entry metadata does not match the directory");
+		}
+		return new Entry(item.getName(), (int) input.count,
+				HexFormat.of().formatHex(digest.digest()), Disposition.OMITTED_TRANSPORT);
+	}
+
+	/** Counts and digests the inflated bytes of one entry without buffering it. */
+	private static final class CountingDigestInput extends InputStream {
+		private final InputStream input;
+		private final MessageDigest digest;
+		private long count;
+
+		CountingDigestInput(InputStream input, MessageDigest digest) {
+			this.input = input;
+			this.digest = digest;
+		}
+
+		@Override
+		public int read() throws IOException {
+			int b = input.read();
+			if (b >= 0) {
+				count++;
+				digest.update((byte) b);
+			}
+			return b;
+		}
+
+		@Override
+		public int read(byte[] buffer, int offset, int length) throws IOException {
+			int read = input.read(buffer, offset, length);
+			if (read > 0) {
+				count += read;
+				digest.update(buffer, offset, read);
+			}
+			return read;
+		}
 	}
 
 	private static Disposition checkEntry(String name, byte[] raw, List<Finding> findings) {

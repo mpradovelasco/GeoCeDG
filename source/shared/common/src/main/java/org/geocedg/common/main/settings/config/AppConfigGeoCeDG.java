@@ -5,6 +5,9 @@
 
 package org.geocedg.common.main.settings.config;
 
+import java.util.Objects;
+
+import org.geocedg.common.importer.dxf.DxfReferenceStorePolicy;
 import org.geocedg.common.main.feature.RuntimeFeatureService;
 import org.geogebra.common.GeoGebraConstants;
 import org.geogebra.common.kernel.commands.selector.CommandFilter;
@@ -43,6 +46,7 @@ public final class AppConfigGeoCeDG extends AppConfigDefault {
 	public static final int L_MAX = 99;
 
 	private final RuntimeFeatureService runtimeFeatureService;
+	private DxfReferenceStorePolicy referenceStorePolicy = DxfReferenceStorePolicy.INITIAL;
 
 	/** Creates the GeoCeDG profile with both promoted product defaults. */
 	public AppConfigGeoCeDG() {
@@ -72,6 +76,24 @@ public final class AppConfigGeoCeDG extends AppConfigDefault {
 	 */
 	public RuntimeFeatureService getRuntimeFeatureService() {
 		return runtimeFeatureService;
+	}
+
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-RC: the station budget of the reference store
+	 * ({@code cedg-reference-store/v1} section 5.3) that the archive reader of this
+	 * application and of its disposable preflights applies.
+	 *
+	 * @return the budget; {@link DxfReferenceStorePolicy#INITIAL} unless configured
+	 */
+	public DxfReferenceStorePolicy getReferenceStorePolicy() {
+		return referenceStorePolicy;
+	}
+
+	/**
+	 * @param policy the station budget resolved once per process by the product
+	 */
+	public void setReferenceStorePolicy(DxfReferenceStorePolicy policy) {
+		referenceStorePolicy = Objects.requireNonNull(policy, "policy");
 	}
 
 	@Override
