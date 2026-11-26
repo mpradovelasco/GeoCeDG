@@ -128,3 +128,63 @@ heap may need more; the margin of the worst case at 512 MiB is thin.
 | Authorization | requires its own future author authorization; not part of `MAINT-A-DXF0-RC` |
 
 Technical acceptance does not replace the author's approval of the complete increment.
+
+## AD-2 — `MAINT-A-DXF0-EXP` (D-EXP-1)
+
+Recorded in EXP's own amendment record, `docs/validation/pre_g9b_maint_a_dxf0_exp_amendment_record.md`
+on the EXP branch; it is not copied here.
+
+## AD-3 — AX-D6: the constants `bspline-param-lsq-constants/v1` of `MAINT-A-DXF1`
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-26 |
+| Decided by | the author, typed directly in chat; relayed verbatim by the coordinating session |
+| Context | closeout gate of `PRE-G9B-MAINT-A-DXF1`: the constants of [`dxf-spline-approximation/v1`](../../geocedg/specs/import/dxf-spline-approximation.md) §8 were candidates (decision AX-D6 of that contract, «pending validation»), measured by `MAINT-A-DXF1-S0` and `MAINT-A-DXF1` |
+| Contract | `dxf-spline-approximation/v1` §8 and §20 (rows AX-D5, AX-D6): focal amendment AX-D6, **authorized by this decision; amendment text prepared by `MAINT-A-DXF1`, pending author review** |
+| Option chosen | the candidate values, except the dialog proposal of `ε`: `max(10^-5 · D, 2 · ε_floor)` instead of `max(10^-6 · D, 2 · ε_floor)` |
+
+### Decision (verbatim)
+
+> GeoCeDG — Decisión autoral AX-D6: constantes de A-DXF1. APRUEBO `bspline-param-lsq-constants/v1` con los valores candidatos del §8, excepto la tolerancia inicialmente propuesta por el diálogo, que pasa a: ε_propuesta = max(10^-5 D, 2 ε_floor). Aquí D es la diagonal del bounding box de los puntos de control transformados, y ε_floor = 2^-40 S max(1, w_max/w_min). Fijo: q: 1–7, predeterminado 3. N_A: máximo 128. ρ_rank = 2^-40. R_MAX = 16. STAG = 3. W_EVAL_MAX = 10^7. K_FIT = 2q+2. K_REF = 4q+4. K_VER = 8q+8. La tolerancia propuesta será visible, editable y estará expresada en unidades del modelo. No debe aplicarse silenciosamente ni interpretarse como una cota global certificada. Mantener el requisito de que tanto residualMax como errorEstimate satisfagan la tolerancia seleccionada, y conservar el fallo tipado VERIFICATION_NOT_PASSED. Autorizo la enmienda normativa focal necesaria para registrar esta decisión AX-D6, sustituir la tolerancia propuesta anterior y congelar el identificador bspline-param-lsq-constants/v1 con estos valores. El agente deberá conservar la evidencia de las mediciones, comprobar la coherencia de las pruebas y actualizar los documentos y registros pertinentes. B_DEPTH_MAX y B_WORK_MAX quedan fuera: se fijarán en A-DXF1b. Tras registrar y verificar la enmienda, autorizo continuar el cierre técnico de MAINT-A-DXF1 y la integración coordinada, siempre que se satisfagan las demás puertas vigentes. No autorizo FINAL, publicación en main ni promoción a AUTHOR APPROVED del incremento por iniciativa del agente.
+
+### Fixed values
+
+| Constant | Value |
+|---|---|
+| `q` | `1..7`, default `3` |
+| `N_A` | at most `128` (from `q + 1`) |
+| `ε_floor` | `2^-40 · S · max(1, w_max / w_min)`, `S = max_i max(|x_i|, |y_i|)` |
+| `ε` proposal of the dialog | `max(10^-5 · D, 2 · ε_floor)`, `D` the diagonal of the bounding box of the transformed control points; visible, editable, in model units, never applied silently, never a certified global bound |
+| `ρ_rank` | `2^-40` |
+| `R_MAX`, `STAG` | `16`, `3` |
+| `W_EVAL_MAX` | `10^7` evaluations |
+| `K_FIT`, `K_REF`, `K_VER` | `2q + 2`, `4q + 4`, `8q + 8` |
+| `B_DEPTH_MAX`, `B_WORK_MAX` | not fixed here: `MAINT-A-DXF1b` |
+
+Unchanged rules kept by the decision: success requires both `residualMax ≤ ε` and the held-out
+`errorEstimate ≤ ε`; `VERIFICATION_NOT_PASSED` stays a typed failure.
+
+### Measurement evidence
+
+| Evidence | Content | SHA-256 |
+|---|---|---|
+| [DXF1-S0 characterization report](pre_g9b_maint_a_dxf1_s0_characterization_report.md) §5 | first measurement of the candidates (scratch method): success 38–60 % at `10^-6 · D`, 80 % at `10^-5 · D`, 98 % at `10^-4 · D` on random rational sweeps | committed (S0 documentary tip `9959a9a0d`) |
+| `artifacts/agent/pre-g9b-maint-a-dxf1-ax-d6-evidence-827c9ffb/` (ignored by Git; 7 files) | JUnit results and extracted evidence lines of `PreG9BMaintADxf1ConstantsEvidenceTest`, `PreG9BMaintADxf1LsqMethodTest` and `PreG9BMaintADxf1S0LsqConstantsCharacterizationTest`, rerun on commit `827c9ffb8` (product method of `631aad348`) | `SHA256SUMS.txt`: `fd927c78965025cec914754193af2700ce43fa14d5d71c63674dc89b765b8df8` |
+
+Product-method figures behind the decision (60 seeded random rational references per row, `q = 3`
+unless stated): at `10^-6 · D` 36 / 23 / 16 successes for weight ratios 2 / 10 / 100, the other
+cases mostly `TOLERANCE_NOT_REACHED_POINT_LIMIT`; at `10^-5 · D` 54 successes, 5
+`TOLERANCE_NOT_REACHED_POINT_LIMIT`, 1 `VERIFICATION_NOT_PASSED` (ratio 10); at `10^-4 · D` 58
+successes and 2 `VERIFICATION_NOT_PASSED`. `R_MAX = 16` was never reached (at most 12 rounds),
+`STAG` from 2 to 100 gave identical sweeps, the worst work was 73 780 evaluations against
+`W_EVAL_MAX = 10^7`, and the smallest diagonal ratio of a valid fit was 0.067 against
+`ρ_rank = 2^-40`.
+
+### Effect
+
+The label `bspline-param-lsq-constants/v1` is frozen with these values; the closeout gate «fix the
+constants» of `MAINT-A-DXF1` is met. The amendment text is prepared by `MAINT-A-DXF1` and stays
+pending author review; it records the author's values and does not mark the increment, its
+amendment text or any gate as approved. `FINAL`, publication on `main` and promotion to author
+approved are not authorized by this decision.

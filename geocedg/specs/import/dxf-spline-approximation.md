@@ -4,6 +4,7 @@
 |---|---|
 | Status | **APPROVED — NORMATIVE CONTRACT `dxf-spline-approximation/v1`, REVISION R4, AUTHOR APPROVED (2026-11-26)** with the group-A amendments applied ([approval record](../../../docs/validation/pre_g9b_maint_a_n2_author_approval_record.md)). The approved text is that of commit `9c7e612294a2a0521a2c21d8f9c4580cb3b34efb` (tree `7faccc1fc`). `selfApproved=false`. Approval is not implementation. `MAINT-A-DXF1-S0`, `MAINT-A-DXF1` and `MAINT-A-DXF1b` are not authorized; the constants of `bspline-param-lsq-constants/v1` stay provisional until fixed as a closeout gate of `MAINT-A-DXF1`. Where the sections below call this document a candidate, proposed or ready for adoption, or speak of amendments «when accepted», that records the stage at which they were written and is superseded by this status |
 | Revision | R4 (2026-11-26, independent R3 audit m-1): §10.2 and §14 state the two informative reads of the passive block (presentation of the state, default inclusion in the export), distinct from the codec and the self-check of §12.3 (A-BS-1). R1 (2026-11-25): no persisted record of failed attempts and no store derivation entries (D-R1-5); certified bound separated in `MAINT-A-DXF1b` (D-R1-9); mathematical justification §5.9; maturity without a novelty flag (D-R1-10). R3 (2026-11-25, pre-adoption audit): wording (reading list, stop-cause order, exact-arithmetic qualifier of conditioning, string escaping) plus two added obligations of `MAINT-A-DXF1`: fixing the constants is a closeout gate, and the persistence self-check also reads the provenance block back. The A-N2 text is commit `874286e95` |
+| Amendment AX-D6 | **2026-11-26 — AUTHORIZED BY AUTHOR DECISION AX-D6 (2026-11-26); amendment text prepared by MAINT-A-DXF1, PENDING AUTHOR REVIEW.** The author fixed the values of `bspline-param-lsq-constants/v1` (decision AD-3 of the [INTEROP author decisions record](../../../docs/validation/pre_g9b_maint_interop_author_decisions.md)): the candidate values of §8 except the dialog proposal of `ε`, which becomes `max(10^-5 · D, 2 · ε_floor)` with `D` the diagonal of the bounding box of the transformed control points. This focal amendment changes only §8 (table, proposal and the paragraph that froze the label as a closeout gate) and the rows AX-D5 and AX-D6 of §20; `B_DEPTH_MAX` and `B_WORK_MAX` stay with `MAINT-A-DXF1b`. Nothing else of the approved R4 text changes |
 | Contract identifier | `dxf-spline-approximation/v1`; methods `exact-conversion/v1` and `bspline-param-lsq/v1`; provenance block `approximationProvenance version="1"` |
 | Base | `main` `a9ee803bf4be92c58ab7e120111ebacc70055487` (second wave published) |
 | Architectural layer | Pure mathematical library (`org.geocedg.common.math.bspline`) for the computation; a creation service outside the kernel packages; additive GeoCeDG code in `org.geocedg.common.kernel.bspline` only where `bspline-2d.md` §10.5 reserves it (AGENTS §4) |
@@ -409,17 +410,21 @@ needs no new provenance version.
 
 ## 8. Tolerance, limits and constants (candidates)
 
-| Constant | Candidate value | Rule |
+Amendment AX-D6 (2026-11-26): the values below are fixed by the author and frozen as
+`bspline-param-lsq-constants/v1`; the heading keeps its original wording so that existing
+references to this section stay valid.
+
+| Constant | Value (fixed by author decision AX-D6, 2026-11-26) | Rule |
 |---|---|---|
 | `q` | `1..7`, default 3 | family limits; `DEGREE_OUT_OF_RANGE` |
 | `N_A` | `q + 1 .. 128`, default 128 | never above the family limit; `POINT_LIMIT_INVALID` |
-| `ε` | explicit, finite, `> 0`, in model units of the document; the dialog proposes `max(10^-6 · diag(bbox(control polygon of data)), 2 · ε_floor)`, with a notice when the floor decides; editable, never applied silently | `TOLERANCE_INVALID` |
+| `ε` | explicit, finite, `> 0`, in model units of the document; the dialog proposes `max(10^-5 · D, 2 · ε_floor)`, `D` the diagonal of the bounding box of the transformed control points (`data`), with a notice when the floor decides; visible, editable, never applied silently and never presented as a certified global bound (amendment AX-D6; the R4 proposal used `10^-6 · D`) | `TOLERANCE_INVALID` |
 | `ε_floor` | `2^-40 · S · max(1, w_max / w_min)`, `S = max_i max(|x_i|, |y_i|)` over `data` | `ε < ε_floor` → `TOLERANCE_BELOW_NUMERICAL_FLOOR` |
 | `K_FIT`, `K_REF`, `K_VER` | `2q + 2`, `4q + 4`, `8q + 8` | §5.5, §5.7, §6.2 |
 | `ρ_rank` | `2^-40` | §5.6 |
 | `R_MAX`, `STAG` | 16, 3 | §5.8 |
 | `W_EVAL_MAX` | `10^7` evaluations | §5.8 |
-| `B_DEPTH_MAX`, `B_WORK_MAX` | 8 levels; budget fixed by `MAINT-A-DXF1b` characterization | §7.2 |
+| `B_DEPTH_MAX`, `B_WORK_MAX` | not fixed by AX-D6: fixed by `MAINT-A-DXF1b` (candidate 8 levels; budget from its characterization) | §7.2 |
 
 All constants are `PENDING_VALIDATION_IN_MAINT_A_DXF1` (decision AX-D6): `MAINT-A-DXF1-S0`
 and `MAINT-A-DXF1` measure success rates and costs on the matrix fixtures before the
@@ -428,6 +433,20 @@ named in the provenance block (§10.1); changing any value is a new constants ve
 the values, and freezing the label `bspline-param-lsq-constants/v1` with them, is a closeout
 gate of `MAINT-A-DXF1`: no block is written with candidate values outside that increment's
 tests.
+
+**Amendment AX-D6 (2026-11-26; authorized by author decision AX-D6, text pending author
+review).** The author fixed the constant set on the measurements of `MAINT-A-DXF1-S0` and
+`MAINT-A-DXF1` (decision AD-3 of the INTEROP author decisions record, with the evidence
+references): `q` in `1..7` with default `3`; `N_A` at most `128`; `ρ_rank = 2^-40`;
+`R_MAX = 16`; `STAG = 3`; `W_EVAL_MAX = 10^7`; `K_FIT = 2q + 2`, `K_REF = 4q + 4`,
+`K_VER = 8q + 8`; `ε_floor = 2^-40 · S · max(1, w_max / w_min)`; and the dialog proposal
+`ε_proposal = max(10^-5 · D, 2 · ε_floor)`, `D` the diagonal of the bounding box of the
+transformed control points. The label `bspline-param-lsq-constants/v1` is frozen with these
+values, so the closeout gate above is met; changing any value is a new constants version. The
+proposal stays visible, editable and in model units; it is never applied silently and never
+read as a certified global bound. Success still requires both `residualMax ≤ ε` and the
+held-out `errorEstimate ≤ ε`, and `VERIFICATION_NOT_PASSED` stays a typed failure (§5.8).
+`B_DEPTH_MAX` and `B_WORK_MAX` are not part of this decision; `MAINT-A-DXF1b` fixes them.
 
 **Error model behind `ε_floor` (design rule, not a derived bound).** The floating evaluation
 of `C` (homogeneous de Boor followed by a division) and of `A` (polynomial de Boor) has a
@@ -726,8 +745,8 @@ measure before the author fixes it.
 | AX-D2 | Certified bound | `MAINT-A-DXF1` without bound (`NOT_COMPUTED`); `MAINT-A-DXF1b` with the exact rational bound of §7, its own procedure and budget | fixed (D-R1-9) |
 | AX-D3 | Measure sets | three disjoint sets: fit samples, refinement grid, held-out verification set evaluated once on the final candidate; success needs residual and held-out estimate `≤ ε`; no ordering claimed; a held-out failure is `VERIFICATION_NOT_PASSED` | fixed (instruction R1 §9) |
 | AX-D4 | Malformed `v1` block | load the object, keep the block, `NOT_INTERPRETABLE` (degrade the guarantee, not the object) | proposed |
-| AX-D5 | Default degree | 3, user choice `1..7` | proposed |
-| AX-D6 | Constants of §8 | candidate values, versioned `bspline-param-lsq-constants/v1` | pending validation |
+| AX-D5 | Default degree | 3, user choice `1..7` | fixed (author decision AX-D6, 2026-11-26) |
+| AX-D6 | Constants of §8 | values of §8 fixed by the author and frozen as `bspline-param-lsq-constants/v1`; dialog proposal `max(10^-5 · D, 2 · ε_floor)`; `B_DEPTH_MAX`, `B_WORK_MAX` left to `MAINT-A-DXF1b` | fixed (author decision AX-D6, 2026-11-26; amendment text pending author review) |
 | AX-D7 | QR implementation | own Householder without pivoting in the pure library | proposed |
 | AX-D8 | Approximating a convertible reference | not in `v1` | proposed |
 | AX-D9 | Input representation | free points set by value; knots as one list defined by shortest decimals (or free numbers by label); integer degree; no exact-decimal numbers (§12.2) | proposed; route confirmed by `MAINT-A-DXF1-S0` |
