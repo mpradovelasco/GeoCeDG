@@ -244,7 +244,7 @@ Use the menu bar to find tools by task. The individual Construction tools are li
 
 | Menu | What you can do |
 |---|---|
-| **[A]** **File** | **[G]** New file and Close. **[G]** Open recent…. **[A]** Open…, Save and Save as… with the native document policy. **[A]** Print preview…, Graphics View as Picture…, PSTricks…, PGF/TikZ… and Asymptote… use the GeoCeDG export area. **[N]** **[!]** Export 2D geometry as DXF…. **[N]** Define export area…, Show export area, Clear export area, Define ISO A export area… and Use selected ISO A border. **[A]** Use Export_1 and Export_2 activates the two-point crop explicitly. **[A]** **[!]** **Insert** brings together certified insertion, expert review, clipboard images and style transfer (section 4.2). **[N]** **[!]** Import DXF Reference…, its last entry, shows the `SPLINE` curves of a DXF file as read-only references of the session (section 11.12). **[N]** **[!]** Open Classic diagnostic session. |
+| **[A]** **File** | **[G]** New file and Close. **[G]** Open recent…. **[A]** Open…, Save and Save as… with the native document policy. **[A]** Print preview…, Graphics View as Picture…, PSTricks…, PGF/TikZ… and Asymptote… use the GeoCeDG export area. **[N]** **[!]** Export 2D geometry as DXF…. **[N]** Define export area…, Show export area, Clear export area, Define ISO A export area… and Use selected ISO A border. **[A]** Use Export_1 and Export_2 activates the two-point crop explicitly. **[A]** **[!]** **Insert** brings together certified insertion, expert review, clipboard images and style transfer (section 4.2). **[N]** **[!]** Import DXF Reference…, its last entry, shows the `SPLINE` curves of a DXF file as read-only references saved with the document (section 11.12). **[N]** **[!]** Open Classic diagnostic session. |
 | **[G]** **Edit** | **[G]** Undo, Redo, Move, Move around Point, Select Objects, Attach / Detach Point and Delete. **[N]** Working Layer selects the layer for new objects in the current session. See [Menus, preferences and shortcuts](#command-and-workflow-reference/16.6). |
 | **[A]** **View** | **[G]** **Views** toggles Algebra, Graphics 2, Spreadsheet, CAS and Object Properties. **[A]** **Visibility and style** includes orientation and control layout. **[G]** Show / Hide Object, Show / Hide Label and Copy Visual Style. **[N]** **[!]** Show orientation cue applies to eligible results. **[A]** **Navigation** includes Zoom to rectangle, Zoom Factor In, Zoom Factor Out and Configure navigation zoom…. **[G]** Move Graphics View, Zoom In, Zoom Out, Standard view and Show all objects. **[A]** **Construction inspection** includes the Construction protocol with adaptive row height. **[G]** Show construction navigation bar. **[N]** Inspect definition… opens the definition without changing Algebra display mode. **[A]** **Restore Construction layout** restores the CeDG Construction workspace. |
 | **[A]** **Construction** | The groups below include the semantic curves and engineering dimensions. |
@@ -2387,9 +2387,10 @@ curves that are not part of the construction.
   and the construction unit of the drawing. Nothing is scaled on its own: by
   default one drawing unit is one model unit. You may choose an explicit
   uniform scale or affine transformation; it moves the control points only.
-- **What a reference is not.** It is not a GeoCeDG object: it has no name, it
-  is not listed in Algebra or in the construction protocol, it cannot be
-  selected, it does not attract the cursor and no tool or command accepts it.
+- **What a reference is not.** It is not a GeoCeDG object: it has no object
+  label (its name is only a display name), it is not listed in Algebra or in
+  the construction protocol, it cannot be selected, it does not attract the
+  cursor and no tool or command accepts it.
   A point clicked on it is an ordinary free point. No length, intersection or
   tangent is published for it, and the DXF and LaTeX exports leave it out.
 - **Pictures.** Visible references of the first Graphics view also appear in its
@@ -2398,19 +2399,43 @@ curves that are not part of the construction.
   as vector paths. Hidden references are left out, and the second Graphics view
   does not draw references. A picture is presentation, never evidence about the
   curve.
-- **Session only.** References belong to the session of the open window.
-  Importing, hiding and removing them creates no Undo step and does not change
-  the construction. Save writes nothing of them and shows a notice; New, Open
-  and Close remove them, so after reopening a drawing you import the file
-  again. The DXF file itself is only read.
+- **Saved with the document.** References are part of the document, outside
+  the construction: Save writes a copy of their data (the values read, the
+  transformed values, the transformation and the provenance) in the document,
+  and Open restores them without the DXF file, with the same order, names,
+  visibility and export preference. Each reference has its own identifier in
+  the document; importing the same file twice gives two references. Importing,
+  hiding, renaming, changing the export preference and removing them mark the
+  document as modified, so New, Open and Close ask before discarding them; none
+  of these creates an Undo step, and Undo and Redo never change references.
+  Copy and paste and **Insert** never transfer references: after an insertion a
+  notice says how many were not inserted. The DXF file itself is only read and
+  is never needed again.
+- **Opening and limits.** On opening, the saved references are checked in full
+  (format, values, transformation and data digests). A document whose references
+  are damaged, use a newer store version or exceed the reference budget of this
+  computer is not opened: a message names the cause and the previous document
+  stays. The initial budget is 10 000 references and 1 500 000 stored values;
+  an import that would exceed it is refused as a whole and the message states
+  what it requires. An administrator can raise the budget with the setting
+  `cedg.references.store.budget` (GeoCeDG preference or system property, value
+  `references,values`). A name or text longer than 1 024 bytes is refused, never
+  shortened.
+- **Older versions and Classic.** GeoCeDG 1.2.2 and earlier open such a document
+  but ignore its references and remove them when they save it again. The Classic
+  diagnostic session keeps the saved references unchanged on every save route.
 - **Inspection.** After an import, a short report names the admitted references
   (layer and handle of the entity) with their nature and brief notices;
   **Details…** shows the file digest, version, counts, transformation, structural
   data and the cause of every rejection. Whenever you run the action again while
   references exist, the **Imported DXF references** window lists them by name,
-  file and nature with **Details…** (read-only: name, nature and visibility first;
-  then contract, closure, structural continuity, provenance with file and data
-  digests, diagnostics and render tolerance), **Show/Hide** and **Remove**.
+  file and nature with **Details…** (read-only: name, nature, visibility and
+  export preference first; then contract, closure, structural continuity,
+  provenance with file and data digests, the identifier in the document, the
+  plane normal groups as read, diagnostics, render tolerance and the use of the
+  reference budget), **Show/Hide**, **Rename…**, **DXF export…** (automatic,
+  always include or never include when references are exported) and **Remove**,
+  which asks for confirmation and cannot be undone.
 
 The curve is drawn from a polyline computed once in model units, within a
 chordal tolerance of 10⁻⁴ times the diagonal of the control polygon's box; it
@@ -2810,8 +2835,8 @@ These are the limitations that affect what you can do in the application today.
   `LWPOLYLINE`.
 - Approximation evidence is `ESTIMATED_ERROR`, not a certified global error
   bound.
-- DXF import shows `SPLINE` entities only as read-only session references
-  (11.12). There is no viewport export, text export, legacy `Locus` export,
+- DXF import shows `SPLINE` entities only as read-only references saved with
+  the document (11.12). There is no viewport export, text export, legacy `Locus` export,
   implicit-curve contouring or 3D export.
 - LaTeX writes Locus V2 and Spline V2 as approximate paths with their evidence;
   there is no exact Bézier or spline output, also for cubic Spline V2 (4.5).

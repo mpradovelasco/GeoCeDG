@@ -5,6 +5,7 @@
 
 package org.geocedg.common.importer.dxf;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -27,6 +28,7 @@ public final class DxfSplineReference {
 
 	/** The contract identifier, also the canonical-encoding tag of both data digests. */
 	public static final String CONTRACT = "dxf-spline-reference/v1";
+	private static final int[] NORMAL_GROUPS = {210, 220, 230};
 
 	private final DxfNature nature;
 	private final boolean rationalFlagSet;
@@ -39,6 +41,7 @@ public final class DxfSplineReference {
 	private final String layer;
 	private final int ordinal;
 	private final @CheckForNull double[] normal;
+	private final boolean[] normalPresent;
 	private final Set<DxfDiagnostic> diagnostics;
 	private final List<Integer> unrecognizedCodes;
 	private final String sourceDigest;
@@ -48,8 +51,9 @@ public final class DxfSplineReference {
 	DxfSplineReference(DxfNature nature, boolean rationalFlagSet, BSplineData sourceData,
 			double planeZ, DxfAffineTransform transform, BSplineData data,
 			DxfFileProvenance file, String handle, String layer, int ordinal,
-			@CheckForNull double[] normal, Set<DxfDiagnostic> diagnostics,
-			List<Integer> unrecognizedCodes, DxfTessellation tessellation) {
+			@CheckForNull double[] normal, boolean[] normalPresent,
+			Set<DxfDiagnostic> diagnostics, List<Integer> unrecognizedCodes,
+			DxfTessellation tessellation) {
 		this.nature = nature;
 		this.rationalFlagSet = rationalFlagSet;
 		this.sourceData = sourceData;
@@ -61,6 +65,7 @@ public final class DxfSplineReference {
 		this.layer = layer;
 		this.ordinal = ordinal;
 		this.normal = normal;
+		this.normalPresent = normalPresent.clone();
 		this.diagnostics = diagnostics.isEmpty() ? Collections.emptySet()
 				: Collections.unmodifiableSet(EnumSet.copyOf(diagnostics));
 		this.unrecognizedCodes = List.copyOf(unrecognizedCodes);
@@ -199,6 +204,65 @@ public final class DxfSplineReference {
 	 */
 	public @CheckForNull double[] normal() {
 		return normal == null ? null : normal.clone();
+	}
+
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-RC (A-IMP-12, author decision D-R4-1): the groups 210, 220 and 230
+	 * that the entity actually carried, in increasing order. Presence comes from the
+	 * occurrence of the group, never from its value: a present {@code 0.0} or {@code -0.0} is
+	 * present.
+	 *
+	 * @return the present groups, possibly empty
+	 */
+	public List<Integer> normalGroups() {
+		List<Integer> groups = new ArrayList<>(3);
+		for (int axis = 0; axis < 3; axis++) {
+			if (normalPresent[axis]) {
+				groups.add(NORMAL_GROUPS[axis]);
+			}
+		}
+		return Collections.unmodifiableList(groups);
+	}
+
+	/**
+	 * @param group 210, 220 or 230
+	 * @return the binary64 value the reader retained for that present group (the last
+	 *         occurrence of a repeated group)
+	 * @throws IllegalArgumentException when the group is not one of the three or was absent
+	 */
+	public double normalGroupValue(int group) {
+		int axis = normalAxis(group);
+		if (axis < 0 || !normalPresent[axis] || normal == null) {
+			throw new IllegalArgumentException("normal group " + group + " is not present");
+		}
+		return normal[axis];
+	}
+
+	/**
+	 * The effective normal of the DXF interpretation (store contract section 5.2 item 11
+	 * case d): an absent 210 or 220 is 0 and an absent 230 is 1. Derived on demand from the
+	 * recorded groups; never stored, never attributed to the source file and never used to
+	 * transform coordinates.
+	 *
+	 * @return a new array {@code (nx, ny, nz)}
+	 */
+	public double[] effectiveNormal() {
+		double[] effective = {0.0, 0.0, 1.0};
+		for (int axis = 0; axis < 3; axis++) {
+			if (normalPresent[axis] && normal != null) {
+				effective[axis] = normal[axis];
+			}
+		}
+		return effective;
+	}
+
+	private static int normalAxis(int group) {
+		for (int axis = 0; axis < 3; axis++) {
+			if (NORMAL_GROUPS[axis] == group) {
+				return axis;
+			}
+		}
+		return -1;
 	}
 
 	/**

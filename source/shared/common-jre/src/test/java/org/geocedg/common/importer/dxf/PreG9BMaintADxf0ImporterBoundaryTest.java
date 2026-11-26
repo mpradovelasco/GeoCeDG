@@ -57,6 +57,11 @@ final class PreG9BMaintADxf0ImporterBoundaryTest {
 						|| name.startsWith("java.nio.charset.")
 						|| "java.nio.ByteBuffer".equals(name) || "java.nio.CharBuffer".equals(name)
 						|| name.startsWith("java.security.")
+						// PRE-G9B-MAINT-A-DXF0-RC: the store codec reads and writes streams
+						// handed to it (cedg-reference-store/v1 section 5.3); it opens nothing
+						|| "java.io.InputStream".equals(name) || "java.io.OutputStream".equals(name)
+						|| "java.io.IOException".equals(name)
+						|| "java.io.ByteArrayOutputStream".equals(name)
 						|| "javax.annotation.CheckForNull".equals(name)
 						|| name.startsWith("org.geocedg.common.math.bspline.");
 				assertTrue(allowed, source.getFileName() + " imports " + name);

@@ -29,6 +29,7 @@ import javax.swing.SwingUtilities;
 
 import org.geocedg.common.importer.dxf.DxfAffineTransform;
 import org.geocedg.common.importer.dxf.DxfImportReport;
+import org.geocedg.common.importer.dxf.DxfStoredReference;
 import org.geocedg.common.importer.dxf.DxfTessellation;
 import org.geocedg.desktop.export.ExportArea;
 import org.geocedg.desktop.export.ExportPresentationOverlay;
@@ -348,7 +349,8 @@ class PreG9BMaintADxf0R1DesktopTest {
 		assertEquals(history, undo.getHistorySize());
 		assertEquals(1, app.getDxfReferenceSession().size());
 		// hidden references are not drawn
-		app.getDxfReferenceSession().setVisible(0, false);
+		app.getDxfReferenceSession().setVisible(
+				app.getDxfReferenceSession().entries().get(0).id(), false);
 		assertTrue(same(pngBefore, PreG9BR6PlusBPictureFidelityTest.png(app, view, 1)),
 				"hidden reference");
 		assertTrue(pathPoints(presentationGroup(PreG9BR6PlusBPictureFidelityTest.svg(app,
@@ -441,24 +443,26 @@ class PreG9BMaintADxf0R1DesktopTest {
 			assertFalse(summary.contains(technical), technical + " in " + summary);
 			assertTrue(details.contains(technical), technical + " in details");
 		}
-		GeoCeDGDxfReferenceSession.Entry entry = app.getDxfReferenceSession().entries().get(0);
+		DxfStoredReference entry = app.getDxfReferenceSession().entries().get(0);
 		String line = GeoCeDGDxfReferenceText.listLine(app, entry);
 		assertTrue(line.startsWith("REF · Q1 ("), line);
 		assertTrue(line.endsWith("Rational spline"), line);
 		assertFalse(line.contains("#"), line);
-		String inspector = GeoCeDGDxfReferenceText.inspector(app, entry);
+		String inspector = GeoCeDGDxfReferenceText.inspector(app, entry,
+				app.getDxfReferenceSession().snapshot());
 		String[] parts = inspector.split("\nDetails\n", 2);
 		assertEquals(2, parts.length, inspector);
 		assertTrue(parts[0].contains("Reference: REF · Q1"), parts[0]);
 		assertTrue(parts[0].contains("Nature: Rational spline"), parts[0]);
-		assertTrue(parts[0].contains("Visible in this session: yes"), parts[0]);
+		assertTrue(parts[0].contains("Visible: yes"), parts[0]);
 		assertFalse(parts[0].contains("SHA-256"), parts[0]);
 		assertTrue(parts[1].contains("dxf-spline-reference/v1, RATIONAL"), parts[1]);
 		assertTrue(parts[1].contains("SHA-256"), parts[1]);
 		app.setLanguage(Locale.forLanguageTag("es"));
 		try {
 			assertTrue(GeoCeDGDxfReferenceText.listLine(app, entry).endsWith("Spline racional"));
-			assertTrue(GeoCeDGDxfReferenceText.inspector(app, entry).contains("\nDetalles\n"));
+			assertTrue(GeoCeDGDxfReferenceText.inspector(app, entry,
+					app.getDxfReferenceSession().snapshot()).contains("\nDetalles\n"));
 		} finally {
 			app.setLanguage(Locale.ENGLISH);
 		}

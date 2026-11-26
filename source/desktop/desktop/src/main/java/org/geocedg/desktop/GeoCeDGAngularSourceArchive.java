@@ -36,6 +36,9 @@ import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 
+import org.geocedg.common.importer.dxf.DxfReferenceStoreCodec;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreException;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
 import org.geocedg.common.kernel.geos.V2StyleDefaults;
 import org.geogebra.common.geogebra3D.kernel3D.ConstructionDefaults3D;
 import org.geogebra.common.io.XMLParseException;
@@ -51,7 +54,6 @@ import org.geogebra.desktop.headless.GFileHandler;
 /** Non-evaluating source guard for the cross-mode CU4 insertion class. */
 final class GeoCeDGAngularSourceArchive {
 	private static final int UNKNOWN_MODE = -1;
-	private static final int MAX_ARCHIVE_BYTES = 8 * 1024 * 1024;
 	private static final int MAX_INFLATED_BYTES = 8 * 1024 * 1024;
 	private static final int MAX_ENTRY_BYTES = 4 * 1024 * 1024;
 	private static final int MAX_ENTRIES = 32;
@@ -145,7 +147,14 @@ final class GeoCeDGAngularSourceArchive {
 	/** Inspect the operation's captured bytes without starting any native reader. */
 	static Inspection inspect(byte[] bytes, int targetMode) {
 		XmlScan main = new XmlScan(Section.DOCUMENT);
-		boolean safe = bytes.length <= MAX_ARCHIVE_BYTES && scanZip(bytes, main);
+		boolean safe = bytes.length <= GeoCeDGInspectionArchive.archiveLimit()
+				&& scanZip(bytes, main);
+		if (main.storeRejected) {
+			// PRE-G9B-MAINT-A-DXF0-RC (OBS-RC-S0-2): a store that fails the policy never lets
+			// the scan end as ORDINARY, wherever it stands in the archive
+			return new Inspection(Status.REJECTED, main.sourceMode, false, main.findings(),
+					main.detail);
+		}
 		boolean identifiedMode = main.documentEntries == 1 && main.modeTags == 1
 				&& main.kernels == 1 && main.sourceMode != UNKNOWN_MODE;
 		if (!main.angleSlider || identifiedMode && main.sourceMode == targetMode) {
@@ -181,6 +190,16 @@ final class GeoCeDGAngularSourceArchive {
 				}
 				if (XML_FILE.equals(name)) {
 					main.documentEntries++;
+				}
+				if (DxfReferenceStoreSnapshot.ENTRY_NAME.equals(name)) {
+					// PRE-G9B-MAINT-A-DXF0-RC (cedg-reference-store/v1 section 5.3): the store is
+					// recognized and validated under the station policy from the inflating
+					// stream; its budget is added to the archive totals, never the 4 MiB cap
+					if (!safeReferenceStore(zip, main)) {
+						return false;
+					}
+					zip.closeEntry();
+					continue;
 				}
 				int limit = Math.min(remaining, MAX_ENTRY_BYTES);
 				byte[] raw = zip.readNBytes(limit + 1);
@@ -238,6 +257,17 @@ final class GeoCeDGAngularSourceArchive {
 		case XML_FILE_THUMBNAIL -> true;
 		default -> main.checkStructure(false, safeDiagnosticName(name));
 		};
+	}
+
+	private static boolean safeReferenceStore(ZipInputStream zip, XmlScan main) {
+		try {
+			DxfReferenceStoreCodec.validate(zip, GeoCeDGDxfReferenceSession.stationPolicy());
+			return true;
+		} catch (DxfReferenceStoreException | IOException invalid) {
+			main.storeRejected = true;
+			main.refuse(Refusal.INVALID, null);
+			return false;
+		}
 	}
 
 	private static boolean safeCurveDefaults(byte[] raw) throws IOException {
@@ -307,6 +337,7 @@ final class GeoCeDGAngularSourceArchive {
 		private final Set<String> macroNames = new LinkedHashSet<>();
 		private final Map<Refusal, Set<String>> refusals = new EnumMap<>(Refusal.class);
 		private boolean safe = true;
+		private boolean storeRejected;
 		private boolean angleElement;
 		private boolean angleElementHasSlider;
 		private boolean angleSlider;

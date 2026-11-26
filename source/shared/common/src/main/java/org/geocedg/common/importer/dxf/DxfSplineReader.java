@@ -392,6 +392,11 @@ public final class DxfSplineReader {
 		private final List<Double> ys = new ArrayList<>();
 		private final List<Double> zs = new ArrayList<>();
 		private final double[] normal = new double[3];
+		/**
+		 * PRE-G9B-MAINT-A-DXF0-RC (A-IMP-12, author decision D-R4-1): whether each of the
+		 * groups 210, 220 and 230 occurred; set by the occurrence, never by the value.
+		 */
+		private final boolean[] normalPresent = new boolean[3];
 		private boolean hasNormal;
 		private int fitPoints;
 		private boolean tolerances;
@@ -485,14 +490,17 @@ public final class DxfSplineReader {
 				break;
 			case 210:
 				normal[0] = value;
+				normalPresent[0] = true;
 				hasNormal = true;
 				break;
 			case 220:
 				normal[1] = value;
+				normalPresent[1] = true;
 				hasNormal = true;
 				break;
 			case 230:
 				normal[2] = value;
+				normalPresent[2] = true;
 				hasNormal = true;
 				break;
 			case 12:
@@ -659,7 +667,7 @@ public final class DxfSplineReader {
 			}
 			return new DxfSplineReference(nature, rationalFlag, source,
 					zs.isEmpty() ? 0.0 : zs.get(0), transform, data, file, handle, layer,
-					ordinal, hasNormal ? normal.clone() : null, diagnostics,
+					ordinal, hasNormal ? normal.clone() : null, normalPresent.clone(), diagnostics,
 					new ArrayList<>(unrecognized), tessellation);
 		}
 

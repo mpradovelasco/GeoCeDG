@@ -10,16 +10,16 @@
     {
       "module": "shared",
       "gradle_task": ":shared:common-jre:test",
-      "discovery_evidence_sha256": "235814cf3fe21f7e942f9841f83ec95d620cb944fdc0f0159fca744d3fe1998b",
-      "discovered_identity_count": 7230,
-      "discovered_identities_sha256": "63e227c3e41de4b85580ea015a2bc8d92d9a931668893aadf6d0a70fad8312bb"
+      "discovery_evidence_sha256": "61e1a3910e8a329edfd7c614089f3e13ad013bffa58d0bf3d4a913efccfc2e69",
+      "discovered_identity_count": 7241,
+      "discovered_identities_sha256": "e539dd97789b0e8f2e3147b54655e63674757ceb409ee0b75b5785178b353f6a"
     },
     {
       "module": "desktop",
       "gradle_task": ":desktop:desktop:test",
-      "discovery_evidence_sha256": "4cb547837e05e249040ec954f6014d470698e6cce6ee1d6ce1da91cff8854100",
-      "discovered_identity_count": 2650,
-      "discovered_identities_sha256": "db9a1be985a4c4eab25e8551b7e609c9a922a999f8ca58688ff2fec93c1aec49"
+      "discovery_evidence_sha256": "851c213496cd21d70a45d61a61022d21b13fb6151f1ebd2bad0a3e1946d632fa",
+      "discovered_identity_count": 2688,
+      "discovered_identities_sha256": "77af17737c1d274a4446d28c19a2fff7d405ea99d2ad8fa3b10d63f9de32f5e7"
     }
   ],
   "selections": [
@@ -173,8 +173,8 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 7230,
-      "expected_identities_sha256": "63e227c3e41de4b85580ea015a2bc8d92d9a931668893aadf6d0a70fad8312bb",
+      "expected_identity_count": 7241,
+      "expected_identities_sha256": "e539dd97789b0e8f2e3147b54655e63674757ceb409ee0b75b5785178b353f6a",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
@@ -206,8 +206,8 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 2650,
-      "expected_identities_sha256": "db9a1be985a4c4eab25e8551b7e609c9a922a999f8ca58688ff2fec93c1aec49",
+      "expected_identity_count": 2688,
+      "expected_identities_sha256": "77af17737c1d274a4446d28c19a2fff7d405ea99d2ad8fa3b10d63f9de32f5e7",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
@@ -239,8 +239,8 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 8207,
-      "expected_identities_sha256": "308e5f95309625d9a22e27c3cbbf0519759dcb91ed03ed23c6626dc5c31dd4d4",
+      "expected_identity_count": 8218,
+      "expected_identities_sha256": "ee50aaaab4437ee05e7113546f97d6b1a7c2883ea5503f8b26cc63f7957708bd",
       "not_applicable_allowlist": [
         {
           "identity": "shared::org.geogebra.common.euclidian.EuclidianConstantsTest::allModesShouldHaveHelpPage()::invocation[1/1]",
@@ -341,6 +341,10 @@
         {
           "commit": "5db64ad27e97b1f6c1e095a37f76c73a56d7060c",
           "tree": "a4d0bf1055fbc34efc71a55b6391ab3a120e12ce"
+        },
+        {
+          "commit": "571cd19c56b80762d75bfe525eecc475c4631667",
+          "tree": "ddb6c7c5859c205a7588949258a49d65ebadfa46"
         }
       ]
     },
@@ -5335,13 +5339,17 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 60,
-      "expected_identities_sha256": "b4361ef09c5ad791b22cb9c010e2990e033271727f1c8dd3fc27b7e3dd6a4f87",
+      "expected_identity_count": 90,
+      "expected_identities_sha256": "3e9fcff6fba42b83db29dc67ffa384a2b07beea9b6a6c6041171cee8afa139ea",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
           "commit": "919fd56649574b9a2fdf4e8fe75f4a43c2d51cc2",
           "tree": "25caaaf41c5a31b94618888a15345f1a1d87e114"
+        },
+        {
+          "commit": "571cd19c56b80762d75bfe525eecc475c4631667",
+          "tree": "ddb6c7c5859c205a7588949258a49d65ebadfa46"
         }
       ]
     },
@@ -5437,12 +5445,170 @@
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
       "expected_identity_count": 313,
-      "expected_identities_sha256": "cf47d14ad46331a5a8b3f9ddb6c6104d565895bb6e092130cf1c095b13d85a0a",
+      "expected_identities_sha256": "1d7d078c4b04b7c81ae1c6875509dad2b79bb21bce1bcdb9680f6d4146bea359",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
           "commit": "7203e72da850aa13d891a87531625e2a9f8f0349",
           "tree": "81ef9070d8d33681968fbb9e9fc20812322f4992"
+        },
+        {
+          "commit": "571cd19c56b80762d75bfe525eecc475c4631667",
+          "tree": "ddb6c7c5859c205a7588949258a49d65ebadfa46"
+        }
+      ]
+    },
+    {
+      "selection_id": "pre-g9b-maint-a-dxf0-rc-s0.desktop",
+      "module": "desktop",
+      "gradle_task": ":desktop:desktop:test",
+      "test_filters": [
+        "org.geocedg.desktop.PreG9BMaintADxf0RcS0OpenRoutesTest",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcS0ClassicAndScannerTest"
+      ],
+      "excluded_test_filters": [],
+      "effective_arguments": [
+        ":desktop:desktop:test",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcS0OpenRoutesTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcS0ClassicAndScannerTest",
+        "--rerun-tasks",
+        "--no-build-cache",
+        "--no-daemon",
+        "--no-problems-report",
+        "--console=plain",
+        "-Dorg.gradle.java.installations.auto-download=false"
+      ],
+      "expected_identity_count": 39,
+      "expected_identities_sha256": "28666c8c69986fb68c2df984977d4399841736c52cb7e53c48ee7e272073bd18",
+      "not_applicable_allowlist": [],
+      "input_identities": [
+        {
+          "commit": "63a0ca11ec81556d46850b333c18c863be306349",
+          "tree": "077317b6b934ba4663bdf401f2e3d0be3b090593"
+        },
+        {
+          "commit": "571cd19c56b80762d75bfe525eecc475c4631667",
+          "tree": "ddb6c7c5859c205a7588949258a49d65ebadfa46"
+        }
+      ]
+    },
+    {
+      "selection_id": "pre-g9b-maint-a-dxf0-rc.shared",
+      "module": "shared",
+      "gradle_task": ":shared:common-jre:test",
+      "test_filters": [
+        "org.geocedg.common.importer.dxf.*"
+      ],
+      "excluded_test_filters": [],
+      "effective_arguments": [
+        ":shared:common-jre:test",
+        "--tests",
+        "org.geocedg.common.importer.dxf.*",
+        "--rerun-tasks",
+        "--no-build-cache",
+        "--no-daemon",
+        "--no-problems-report",
+        "--console=plain",
+        "-Dorg.gradle.java.installations.auto-download=false"
+      ],
+      "expected_identity_count": 45,
+      "expected_identities_sha256": "bac52b8ed073dc2f51db84e8e70e74d11c2f739df40c348c1e4fef48b7a2299b",
+      "not_applicable_allowlist": [],
+      "input_identities": [
+        {
+          "commit": "571cd19c56b80762d75bfe525eecc475c4631667",
+          "tree": "ddb6c7c5859c205a7588949258a49d65ebadfa46"
+        }
+      ]
+    },
+    {
+      "selection_id": "pre-g9b-maint-a-dxf0-rc.desktop",
+      "module": "desktop",
+      "gradle_task": ":desktop:desktop:test",
+      "test_filters": [
+        "org.geocedg.desktop.PreG9BMaintADxf0RcDesktopTest",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcBudgetTest",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcS0OpenRoutesTest",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcS0ClassicAndScannerTest",
+        "org.geocedg.desktop.PreG9BMaintADxf0DesktopTest",
+        "org.geocedg.desktop.PreG9BMaintADxf0R1DesktopTest",
+        "org.geocedg.desktop.PreG9BR6PlusA2HiddenLayerPersistenceTest",
+        "org.geocedg.desktop.PreG9BR6PlusCDrawingScaleTest",
+        "org.geocedg.desktop.PreG9BR6PlusGR1OpenRouteSessionTest",
+        "org.geocedg.desktop.GeoCeDGInspectionArchiveTest",
+        "org.geocedg.desktop.GeoCeDGLiveInspectionSnapshotTest",
+        "org.geocedg.desktop.PreG9BR6PlusF3InsertionTest",
+        "org.geocedg.desktop.PreG9BR6PlusF3RecoverySnapshotTest",
+        "org.geocedg.desktop.PreG9BR6PlusF3RecoveryTest",
+        "org.geocedg.desktop.GeoCeDGDocumentLifecycleTest",
+        "org.geocedg.desktop.Cu8ControlLayoutClassicTest",
+        "org.geocedg.desktop.PreG9BCu0GuideCoverageMatrixTest",
+        "org.geocedg.desktop.PreG9BR5AGuideOutlineTest",
+        "org.geocedg.desktop.PostP1BilingualUserGuideTest",
+        "org.geocedg.desktop.PreG9BR6PlusGProductMetadataTest",
+        "org.geocedg.desktop.GeoCeDGProfileTest"
+      ],
+      "excluded_test_filters": [],
+      "effective_arguments": [
+        ":desktop:desktop:test",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcDesktopTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcBudgetTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcS0OpenRoutesTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcS0ClassicAndScannerTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0DesktopTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0R1DesktopTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR6PlusA2HiddenLayerPersistenceTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR6PlusCDrawingScaleTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR6PlusGR1OpenRouteSessionTest",
+        "--tests",
+        "org.geocedg.desktop.GeoCeDGInspectionArchiveTest",
+        "--tests",
+        "org.geocedg.desktop.GeoCeDGLiveInspectionSnapshotTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR6PlusF3InsertionTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR6PlusF3RecoverySnapshotTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR6PlusF3RecoveryTest",
+        "--tests",
+        "org.geocedg.desktop.GeoCeDGDocumentLifecycleTest",
+        "--tests",
+        "org.geocedg.desktop.Cu8ControlLayoutClassicTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BCu0GuideCoverageMatrixTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR5AGuideOutlineTest",
+        "--tests",
+        "org.geocedg.desktop.PostP1BilingualUserGuideTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR6PlusGProductMetadataTest",
+        "--tests",
+        "org.geocedg.desktop.GeoCeDGProfileTest",
+        "--rerun-tasks",
+        "--no-build-cache",
+        "--no-daemon",
+        "--no-problems-report",
+        "--console=plain",
+        "-Dorg.gradle.java.installations.auto-download=false"
+      ],
+      "expected_identity_count": 235,
+      "expected_identities_sha256": "7eb76a9edf3c60391e4c5a45716f820d19eb25e8d98684db161fa982f808fc9f",
+      "not_applicable_allowlist": [],
+      "input_identities": [
+        {
+          "commit": "571cd19c56b80762d75bfe525eecc475c4631667",
+          "tree": "ddb6c7c5859c205a7588949258a49d65ebadfa46"
         }
       ]
     },
