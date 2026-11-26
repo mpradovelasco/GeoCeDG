@@ -2392,7 +2392,38 @@ curves that are not part of the construction.
   the construction protocol, it cannot be selected, it does not attract the
   cursor and no tool or command accepts it.
   A point clicked on it is an ordinary free point. No length, intersection or
-  tangent is published for it, and the DXF and LaTeX exports leave it out.
+  tangent is published for it; the LaTeX export leaves it out, and the DXF
+  export writes it only when you choose to (next item).
+- **DXF export of references.** In the extended DXF export (section 11), when
+  the document has references, the dialog offers **Include imported DXF
+  references**, off by default; with it off the export is exactly as before.
+  With it on, one line says how many references will be included and how many
+  are already represented by constructions and are not duplicated. **Review…**
+  lists each reference with its nature and state (No CeDG representation,
+  Converted, Approximated, Related construction modified, Association
+  unresolved) and an **Include** box for this export only; the lasting choice is
+  **DXF export…** in the references window. Included references are written
+  after the construction, one `SPLINE` each on the layer `GEOCEDG_REF`, with
+  their imported definition unchanged (degree, knots, control points and, when
+  not all equal to 1, weights). They are external data, not CeDG geometry, and
+  the paired sidecar (schema version 4) records every written reference and
+  every excluded one with its cause. The export may contain references only,
+  also with an empty selection. A reference with a value whose decimal form
+  would need a three-digit exponent cannot be written
+  (`EXPONENT_NOT_PORTABLE`): the export stops without writing any file until you
+  exclude it in **Review…**. A reference outside the interoperability envelope
+  tested with AutoCAD 2026 (a weight below 1.0E-8, a coordinate above 1.0E70 in
+  magnitude, or a knot span narrower than 1.0E-8) is still written unchanged,
+  but **Review…**, the report and the sidecar warn that AutoCAD may reject the
+  spline or the whole drawing, stop responding while opening it, or
+  significantly change its geometry. Two further conditions name a concrete
+  risk: the end points of an open spline closer than 1.0E-8 (**inferred
+  closure**: AutoCAD may treat it as closed), and a knot span narrower than one
+  hundredth of the larger magnitude of its two knots (**geometric deviation**).
+  Neither changes a knot, an end point or a weight. The envelope is
+  experimental: it is no guarantee for every curve inside it nor for other
+  AutoCAD versions. The legacy
+  DXF export (`--enableExtendedDxf=false`) never writes references.
 - **Pictures.** Visible references of the first Graphics view also appear in its
   picture outputs (PNG, PDF, SVG, EMF, print, print preview and the clipboard
   image), with the same style, inside the export area. PDF, SVG and EMF keep them

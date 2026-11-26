@@ -16,6 +16,26 @@
   name the references-only export amendment of the foundation (pre-adoption audit M2, M3).
 - R2 changes: decision 6 records the levels of evidence and the AutoCAD acceptance criteria
   (RX-D18) and decision 8 the non-portable exponent rule (RX-D19), both decided by the author.
+- Amendment RX-A1 (authorized by author decision D-EXP-1 «Record limits + warning» of
+  2026-11-26; amendment text prepared by `MAINT-A-DXF0-EXP`, pending author review): decision 6 is complemented by `cedg-reference-export/v1` §12.4: three conformance
+  levels (DXF structurally valid; `REFERENCE_DEFINITION` verified by exact ezdxf re-reading;
+  AutoCAD 2026 interoperability limited to the cases checked), an experimental AutoCAD 2026
+  (`ACADVER` 25.1) envelope (weights ≥ `1.0E-8`, coordinates ≤ `1.0E70`, knot spans ≥ `1.0E-8`)
+  that is neither a universal guarantee nor extrapolated to other versions, documented reader
+  limitations distinguished from writer defects, the non-blocking warning
+  `AUTOCAD_ENVELOPE_EXCEEDED` with data written unchanged, the bit-16 normalization of a closed
+  degree-1 spline accepted under conditions, and the refined stop condition of §14. Decision 8
+  (RX-D19) is unchanged. No geometric contract changes
+  ([amendment record](../validation/pre_g9b_maint_a_dxf0_exp_amendment_record.md)).
+- Amendment RX-A2 (authorized by author decision RX-A2 of 2026-11-26; amendment text and
+  thresholds prepared by `MAINT-A-DXF0-EXP`, pending author review): the experimental AutoCAD
+  envelope of `cedg-reference-export/v1` §12.4 gains two relative conditions after independent
+  validation: C1 end-point distance of an open reference ≥ `1.0E-8` (inferred closure is a
+  structural alteration, never an accepted normalization) and C2 every non-empty knot span ≥
+  `1.0E-2` times the larger magnitude of its knots; the warnings name the concrete risk; §14
+  uses the extended envelope; the two sweeps that revealed the conditions stay negative
+  evidence. No geometric contract changes
+  ([amendment record](../validation/pre_g9b_maint_a_dxf0_exp_rx_a2_amendment_record.md)).
 - Date: 2026-11-25.
 - Authorization of the design work: author instruction «GeoCeDG — PRE-G9B-MAINT-A-N2»
   (2026-11-25); execution contract

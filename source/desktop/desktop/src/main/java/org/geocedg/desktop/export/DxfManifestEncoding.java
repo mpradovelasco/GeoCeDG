@@ -20,6 +20,11 @@ public final class DxfManifestEncoding {
 	private static final String HEADER =
 			"{\"schema\":\"org.geocedg.dxf.fidelity-manifest\","
 					+ "\"schema_version\":3,";
+	// PRE-G9B-MAINT-A-DXF0-EXP (cedg-reference-export/v1 section 10): version 4, written only
+	// with the reference option, adds the section external_references
+	private static final String HEADER_WITH_REFERENCES =
+			"{\"schema\":\"org.geocedg.dxf.fidelity-manifest\","
+					+ "\"schema_version\":4,";
 	private static final Pattern SHA_256 = Pattern.compile("[0-9a-f]{64}");
 	private final byte[] bytes;
 	private final String dxfSha256;
@@ -50,7 +55,9 @@ public final class DxfManifestEncoding {
 			throw new IllegalArgumentException(
 					"Manifest must use canonical LF text with a final newline");
 		}
-		if (!text.startsWith(HEADER) || !text.endsWith("}\n")
+		boolean withReferences = text.startsWith(HEADER_WITH_REFERENCES);
+		if (!text.startsWith(HEADER) && !withReferences || !text.endsWith("}\n")
+				|| withReferences && !text.contains(",\"external_references\":{")
 				|| !text.contains("\"sha256\":\"" + dxfSha256 + "\"")) {
 			throw new IllegalArgumentException(
 					"Manifest schema and paired DXF hash are required");

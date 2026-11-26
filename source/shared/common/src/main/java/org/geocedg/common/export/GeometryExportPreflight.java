@@ -38,15 +38,26 @@ public final class GeometryExportPreflight {
 	private final int incompleteSemanticCoverageCount;
 	private final boolean sidecarRequired;
 	private final boolean writable;
+	private final DxfReferencePopulation references;
 
 	GeometryExportPreflight(GeometryExportRequest request,
 			GeometryExportModel model, List<SourceRevisionGuard> revisionGuards) {
+		this(request, model, revisionGuards, null);
+	}
+
+	// PRE-G9B-MAINT-A-DXF0-EXP (cedg-reference-export/v1 section 9): the preflight with the
+	// separate reference population of the option, or without it (null) exactly as the
+	// approved rule.
+	private GeometryExportPreflight(GeometryExportRequest request,
+			GeometryExportModel model, List<SourceRevisionGuard> revisionGuards,
+			DxfReferencePopulation references) {
 		if (request == null || model == null || revisionGuards == null) {
 			throw new IllegalArgumentException(
 					"Request, model, and source revision guards are required");
 		}
 		this.request = request;
 		this.model = model;
+		this.references = references;
 		this.revisionGuards = Collections.unmodifiableList(
 				new ArrayList<>(revisionGuards));
 		int exact = 0;
@@ -99,12 +110,42 @@ public final class GeometryExportPreflight {
 		incompleteSemanticCoverageCount = incompleteCoverage;
 		// PRE-G9B-R6-plus-C (DQ-C11): a usm construction unit makes the paired
 		// sidecar mandatory; export-area filtering alone never does (DQ-C13).
+		// PRE-G9B-MAINT-A-DXF0-EXP (section 10, RX-D12): with the reference option the
+		// sidecar is mandatory in situations A and B; situation C writes nothing.
 		sidecarRequired = request.isSidecarRequested()
 				|| model.hasFidelityReduction() || incompleteCoverage > 0
-				|| model.getTargetUnit() == GeometryExportModel.Unit.USM;
+				|| model.getTargetUnit() == GeometryExportModel.Unit.USM
+				|| references != null;
+		// Section 9 (amendment A-GEF-1): writable when the construction contributes an
+		// entity or an included reference is writable; an included reference that is not
+		// writable rejects the whole strict operation (section 7.3).
+		boolean contributes = !model.getEntities().isEmpty()
+				|| references != null && references.getWrittenCount() > 0;
 		writable = !request.isPartialOutputAllowed()
-				&& !model.getEntities().isEmpty() && unsupported == 0
-				&& invalid == 0;
+				&& contributes && unsupported == 0
+				&& invalid == 0
+				&& (references == null || references.getNotWritableCount() == 0);
+	}
+
+	/**
+	 * @param population the separate reference population of the option
+	 * @return the same construction preflight with the population and its staleness check
+	 */
+	GeometryExportPreflight withReferences(DxfReferencePopulation population) {
+		if (population == null || references != null) {
+			throw new IllegalArgumentException("One reference population is required");
+		}
+		List<SourceRevisionGuard> guards = new ArrayList<>(revisionGuards);
+		guards.add(population::isCurrent);
+		return new GeometryExportPreflight(request, model, guards, population);
+	}
+
+	/**
+	 * @return the reference population of the option, or null when the option is off or the
+	 *         document has no reference (the approved route, unchanged)
+	 */
+	public DxfReferencePopulation getReferences() {
+		return references;
 	}
 
 	public GeometryExportRequest getRequest() {
