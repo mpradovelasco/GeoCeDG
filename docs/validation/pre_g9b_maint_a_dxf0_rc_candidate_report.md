@@ -246,5 +246,23 @@ its `input_identities` (the two RC selections replace their registration placeho
 `final.desktop` is not refreshed (historical CU2 failure, section 8). Registry pin of the
 inventory: `48d46a853391f0988f2418ea501d105e8bfd06e5178156bac8ac35b7e05a50e9`.
 
-Verification identities of the frozen candidate (STATIC, PHASE, INTEGRATION): recorded by the
-documentary descendant of the technical candidate.
+Verification of the frozen technical candidate `2dd5a852d044657b1d170cd6ecce9f1f3497fba5`
+(tree `b131ea2c5e39378e062707f0f79d1a949183692c`), recorded by its documentary descendant.
+`git diff --check d601457036a7 2dd5a852d044` is clean (exit 0).
+
+| Profile | Run id | Acceptance / coverage | Result hash | Log root |
+|---|---|---|---|---|
+| `STATIC` | `verification-daaa89e0ebf748979d1a636b01446acd` | `ACCEPTED` / `COMPLETE` (3 satisfied) | `ef1572046ca3382ef0191f6bfe96d378540c47a4385d641ba291297b1e692b2d` | `artifacts/agent/pre-g9b-maint-a-dxf0-rc-static-2dd5a852` |
+| `PHASE -Phase PRE-G9B-MAINT-A-DXF0-RC` | `verification-0fdf8785778549c5a1cf0633a48d148f` | `ACCEPTED` / `COMPLETE` (6 satisfied) | `f839fede3380c350f3dbcf847059758e6c3b0f49ef6c213638c3d64c7f8d92f8` | `artifacts/agent/pre-g9b-maint-a-dxf0-rc-phase-2dd5a852` |
+| `INTEGRATION` | `verification-3bd0eaf36fc140de822a09f388c7d636` | `ACCEPTED` / `COMPLETE` (18 satisfied) | `801bcd7b9d0be25279edd1df563582806d9c447d48aa19d5aee46b0b7e052429` | `artifacts/agent/pre-g9b-maint-a-dxf0-rc-integration-2dd5a852` |
+
+JUnit executed: PHASE `pre-g9b-maint-a-dxf0-rc.shared` 45 and `pre-g9b-maint-a-dxf0-rc.desktop` 235;
+INTEGRATION `core.shared` 453 and `core.desktop` 126; no failure, error or skip. Diagnostics: the
+standing `diagnostic.governance` finding (recovery protocol) and `diagnostic.historical-consistency`
+unavailable; every other diagnostic, including the four Checkstyle projections, clear.
+
+A development `INFRA_UNIT` on the uncommitted freeze (run `verification-d650398c74d04a62a9ace4de0a51b3f7`)
+satisfied 21 of 22 checks; the one violation is the pre-existing `assets-manifest.yml` pin in
+`infra.static-semantic` (section 8).
+
+These are technical results; they do not close RC, whose C-4 closeout gate is not met (section 6).
