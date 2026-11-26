@@ -5601,6 +5601,115 @@
       ]
     },
     {
+      "selection_id": "pre-g9b-maint-a-dxf0-exp.shared",
+      "module": "shared",
+      "gradle_task": ":shared:common-jre:test",
+      "test_filters": [
+        "org.geocedg.common.export.*",
+        "org.geocedg.common.importer.dxf.*",
+        "org.geocedg.common.kernel.bspline.PreG9BMaintADxf1*"
+      ],
+      "excluded_test_filters": [],
+      "effective_arguments": [
+        ":shared:common-jre:test",
+        "--tests",
+        "org.geocedg.common.export.*",
+        "--tests",
+        "org.geocedg.common.importer.dxf.*",
+        "--tests",
+        "org.geocedg.common.kernel.bspline.PreG9BMaintADxf1*",
+        "--rerun-tasks",
+        "--no-build-cache",
+        "--no-daemon",
+        "--no-problems-report",
+        "--console=plain",
+        "-Dorg.gradle.java.installations.auto-download=false"
+      ],
+      "expected_identity_count": 1,
+      "expected_identities_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "not_applicable_allowlist": [],
+      "input_identities": [
+        {
+          "commit": "0000000000000000000000000000000000000000",
+          "tree": "0000000000000000000000000000000000000000"
+        }
+      ]
+    },
+    {
+      "selection_id": "pre-g9b-maint-a-dxf0-exp.desktop",
+      "module": "desktop",
+      "gradle_task": ":desktop:desktop:test",
+      "test_filters": [
+        "org.geocedg.desktop.export.*",
+        "org.geocedg.desktop.PreG9BMaintADxf0ExpControllerTest",
+        "org.geocedg.desktop.PreG9BMaintADxf0ExpRealStoreTest",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcDesktopTest",
+        "org.geocedg.desktop.PreG9BMaintADxf0DesktopTest",
+        "org.geocedg.desktop.PreG9BMaintADxf0R1DesktopTest",
+        "org.geocedg.desktop.PreG9BS1AuthorDxfReproductionTest",
+        "org.geocedg.desktop.PreG9BR6PlusCDxfDesktopTest",
+        "org.geocedg.desktop.PreG9BR6PlusE3R1ExportInteroperabilityTest",
+        "org.geocedg.desktop.PreG9BR6PlusBExportSurfaceTest",
+        "org.geocedg.desktop.PreG9BCu2ExportDeclarationTest",
+        "org.geocedg.desktop.PreG9BCu0GuideCoverageMatrixTest",
+        "org.geocedg.desktop.PreG9BR5AGuideOutlineTest",
+        "org.geocedg.desktop.PostP1BilingualUserGuideTest",
+        "org.geocedg.desktop.PreG9BR6PlusGProductMetadataTest",
+        "org.geocedg.desktop.GeoCeDGProfileTest"
+      ],
+      "excluded_test_filters": [],
+      "effective_arguments": [
+        ":desktop:desktop:test",
+        "--tests",
+        "org.geocedg.desktop.export.*",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0ExpControllerTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0ExpRealStoreTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcDesktopTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0DesktopTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0R1DesktopTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BS1AuthorDxfReproductionTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR6PlusCDxfDesktopTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR6PlusE3R1ExportInteroperabilityTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR6PlusBExportSurfaceTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BCu2ExportDeclarationTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BCu0GuideCoverageMatrixTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR5AGuideOutlineTest",
+        "--tests",
+        "org.geocedg.desktop.PostP1BilingualUserGuideTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR6PlusGProductMetadataTest",
+        "--tests",
+        "org.geocedg.desktop.GeoCeDGProfileTest",
+        "--rerun-tasks",
+        "--no-build-cache",
+        "--no-daemon",
+        "--no-problems-report",
+        "--console=plain",
+        "-Dorg.gradle.java.installations.auto-download=false"
+      ],
+      "expected_identity_count": 1,
+      "expected_identities_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "not_applicable_allowlist": [],
+      "input_identities": [
+        {
+          "commit": "0000000000000000000000000000000000000000",
+          "tree": "0000000000000000000000000000000000000000"
+        }
+      ]
+    },
+    {
       "selection_id": "pre-g9b-maint-u2.shared",
       "module": "shared",
       "gradle_task": ":shared:common-jre:test",
