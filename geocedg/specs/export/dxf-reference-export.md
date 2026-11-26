@@ -5,6 +5,7 @@
 | Status | **APPROVED — NORMATIVE CONTRACT `cedg-reference-export/v1`, REVISION R4, AUTHOR APPROVED (2026-11-26)** with ADR 0045 accepted and the group-X amendments applied to the approved export contracts ([approval record](../../../docs/validation/pre_g9b_maint_a_n2_author_approval_record.md)). The approved text is that of commit `9c7e612294a2a0521a2c21d8f9c4580cb3b34efb` (tree `7faccc1fc`). `selfApproved=false`. Approval is not implementation. `MAINT-A-DXF0-EXP` is not authorized; the external conformance evidence (RX-16, RX-17, RX-19) remains an obligation of that increment. Where the sections below call this document a candidate, proposed or ready for adoption, or speak of amendments «when accepted», that records the stage at which they were written and is superseded by this status |
 | Revision | R4 (2026-11-26, independent R3 audit m-1 to m-3): the two informative reads of the provenance block (§6); RX-D19 not extended to references excluded for other causes (author decision); the empty-population guard of the current controller recorded (§2) with the references-only route as an obligation of `MAINT-A-DXF0-EXP` (§9.1, RX-15 (e)); the output normal `0/0/1` is never attributed to the source DXF (§4). R1 (2026-11-25): state 4 fixed as alternative A (D-R1-6); no failure state and no store derivation history (D-R1-5); resolved-state model §6.4 with the eight cases mapped in §6.5; conformance with AutoCAD Core Console and ezdxf (D-R1-7, §12.1); no novelty flag (D-R1-10). R2 (2026-11-25): RX-D18 (levels of evidence and AutoCAD acceptance criteria, §12.3) and RX-D19 (`EXPONENT_NOT_PORTABLE`, §5.2) decided by the author. R3 (2026-11-25, pre-adoption audit): sidecar situations A, B and C (§10, M2); references-only export bounded by writable references (§9, M3); 4 ulp tied to AutoCAD 2026; feature identifiers. The A-N2 text is commit `874286e95`; the R1 text is commit `228d91d44`; the R2 text is commit `101f574ab` |
 | Amendment RX-A1 | **AUTHORIZED BY AUTHOR DECISION D-EXP-1 «Record limits + warning» (2026-11-26); amendment text prepared by `MAINT-A-DXF0-EXP`, PENDING AUTHOR REVIEW** ([amendment record](../../../docs/validation/pre_g9b_maint_a_dxf0_exp_amendment_record.md)): focal normative amendment that distinguishes documented reader limitations from writer defects, after the external conformance evidence of `MAINT-A-DXF0-EXP` STAGE 1. It amends only §10 (one diagnostic), §11 (one warning in «Review…»), §12.3 (one added sentence), the new §12.4, §13 (row X-10), §14 (refined stop condition) and §15 (decision RX-D20); every other normative sentence is unchanged, and no geometric contract is changed |
+| Amendment RX-A2 | **AUTHORIZED BY AUTHOR DECISION RX-A2 (2026-11-26); amendment text and thresholds prepared by `MAINT-A-DXF0-EXP`, PENDING AUTHOR REVIEW** ([amendment record](../../../docs/validation/pre_g9b_maint_a_dxf0_exp_rx_a2_amendment_record.md)): adds two relative conditions to the experimental AutoCAD envelope (inferred closure, narrow knot spans) after independent validation. It amends only §10 (two exceeded conditions of `AUTOCAD_ENVELOPE_EXCEEDED`), §12.3 (one added sentence), §12.4 items 2 and 4, §14 (the envelope of the stop condition) and §15 (decision RX-D21); every other normative sentence is unchanged, and no geometric contract is changed |
 | Contract identifier | `cedg-reference-export/v1` (policy and population); fidelity class `REFERENCE_DEFINITION` |
 | Base | `main` `a9ee803bf4be92c58ab7e120111ebacc70055487` |
 | Architectural layer | Export adapter outside the geometric kernel (AGENTS §4, §13); a separate read-only reference adapter beside the construction adapters |
@@ -382,6 +383,10 @@ any `MAINT-A3` amendment; version 3 keeps its meaning). New section `external_re
   the evidence (AutoCAD 2026, `ACADVER` 25.1) and the warning text of §12.4 item 4. It is a
   non-blocking warning: it never excludes the reference, never changes its data or its fidelity
   `REFERENCE_DEFINITION`, and never changes the situation A, B or C of the operation.
+  (RX-A2, 2026-11-26) Two further exceeded conditions name the relative conditions of §12.4
+  item 2: `CLOSURE_GAP_BELOW_ENVELOPE` (with the end-point distance) and
+  `RELATIVE_SPAN_BELOW_ENVELOPE` (with the index, width and knot magnitude of the first offending
+  span); each names its concrete risk (inferred closure, geometric deviation).
 
 The DXF SHA-256 link, paired output and rollback follow the DXF contract §8 unchanged.
 
@@ -510,7 +515,11 @@ AutoCAD conformance criteria (alternative A of RX-D18, with the author's conditi
    unchanged). AutoCAD's own normalizations recorded in §12.2 (inferred closure reported as
    `70 = 15` without periodic treatment, ignored 42/43) are accepted only as listed there.
    (RX-A1, 2026-11-26) The normalization of §12.4 item 5 (bit 16 on a closed spline of degree
-   1) is also accepted, only under the conditions stated there.
+   1) is also accepted, only under the conditions stated there. (RX-A2, 2026-11-26) Closure
+   inferred by the reader on an open spline (code 70 bit 1 added, or the reader's curve
+   reported closed, while `P_0 != P_n` in binary64) is a structural alteration and never an
+   accepted normalization; AutoCAD conformance is declared only for the domain characterized in
+   §12.4 and the version tested.
 4. **Geometric criterion**, required in addition: the points AutoCAD evaluates at the declared
    parameters agree with the exact-rational reference within the test tolerance (relative to
    the largest control-point magnitude), including at multiple knots and at the ends.
@@ -545,6 +554,19 @@ collapsed, while ezdxf read every definition exactly. The author decided:
    envelope is not extrapolated to other AutoCAD versions, and being inside it is not a claim that
    every curve inside it is admitted or evaluated correctly by AutoCAD; it bounds only where the
    evidence of §12.3 was obtained.
+   (RX-A2, 2026-11-26) Two relative conditions complete the envelope, with the same status:
+   **(C1) end-point distance**: for an open reference (`P_0 != P_n` in binary64) the exact
+   Euclidean distance `|P_n − P_0|` is at least `1.0E-8`; **(C2) narrow spans**: every
+   non-empty knot span satisfies `u_{i+1} − u_i ≥ 1.0E-2 · max(|u_i|, |u_{i+1}|)`, computed
+   exactly from the binary64 knots. Discovery and independent validation (amendment record)
+   showed that AutoCAD 2026 infers closure on an open spline only for end-point distances of
+   about `2.4e-10` or less, whatever the curve size, the coordinate magnitude or the ratios of
+   the distance to either (C1 is therefore an absolute distance; the ratios are recorded,
+   not used), and that its geometric deviations above `1e-12` occur only where a knot read up
+   to 2 ulp off meets a span narrow relative to the knot magnitude (up to `2e-5` of it), not
+   relative to the parametric domain: translating the knots of the same curve changes the
+   result, scaling them does not. The thresholds keep a margin of more than 40 (C1) and 500
+   (C2) over the largest failing value observed.
 3. **Writer defects versus documented reader limitations.** A **writer defect** is any inexact
    definition reading by ezdxf, any change of data, structure, weights, knots, coordinates or
    parametrization by the writer, any failure of the write round-trip check reaching a written
@@ -567,6 +589,10 @@ collapsed, while ezdxf read every definition exactly. The author decided:
    `EXPONENT_NOT_PORTABLE` (§5.2, RX-D19) is unchanged and takes precedence: a non-portable value
    is never written, inside or outside the envelope. This decision revokes no export prohibition
    approved before it.
+   (RX-A2, 2026-11-26) For the relative conditions the warning also names the concrete risk:
+   for C1, that AutoCAD may treat the open spline as closed; for C2, that AutoCAD may evaluate the
+   curve with a significant geometric deviation. No knot is normalized or translated, no end
+   point moved, no weight changed and no polyline generated for this cause.
 5. **Bit 16 on a closed spline of degree 1.** AutoCAD may report code 70 with bit 16 (linear)
    added for a closed `SPLINE` of degree 1. This is accepted as a normalization specific to that
    reader only when the checks of §12.3 show that the mathematical definition (degree, knots,
@@ -605,6 +631,12 @@ limitation: it is recorded with its fixtures, versions, limits and results under
 and 6 and is not a stop condition; the normalization of §12.4 item 5 under its conditions is not
 a structural failure.
 
+(RX-A2, 2026-11-26) The envelope of the stop condition is that of §12.4 item 2 including the
+relative conditions C1 and C2; an inferred closure on an open spline inside it is a structural
+failure and a stop. The two sweeps that revealed C1 and C2 (`rx16-envelope-sweep-coordinates`
+and `rx16-envelope-sweep-knots`) stay recorded as negative evidence and are never reclassified
+as conformant.
+
 ## 15. Open decisions
 
 | Id | Question | Recommendation | Consequence |
@@ -629,3 +661,4 @@ a structural failure.
 | RX-D15 | References with identical data (case 7) | both included by default as distinct references; the summary line and «Review…» flag them with `SAME_DATA_AS_REFERENCE`; the user may exclude either | deduplicating by data would be an association by coordinates (D-A-N2-3); the automatic-duplication rule concerns a reference and a construction that represents it |
 | RX-D14 | Normative form | this contract + amendments + ADR 0045 | — |
 | RX-D20 | AutoCAD limits found by the STAGE 1 conformance evidence (drawing rejected for weights of `1.0E-10` and below, failure to open at coordinates of `1.0E99`, spans of width `1.0E-10` and below evaluated as collapsed, bit 16 on a closed degree-1 spline; `1.0E-8` weights, `1.0E70` coordinates and `1.0E-8` spans passed) | «Record limits + warning»: three conformance levels; experimental AutoCAD 2026 envelope (weights ≥ `1.0E-8`, coordinates ≤ `1.0E70`, knot spans ≥ `1.0E-8`), not universal and not extrapolated; documented reader limitations distinguished from writer defects; non-blocking `AUTOCAD_ENVELOPE_EXCEEDED` warning; bit 16 accepted under conditions; §14 refined (§12.4) | **fixed by the author** (decision D-EXP-1 of 2026-11-26, amendment RX-A1) |
+| RX-D21 | Two AutoCAD failures inside the RX-A1 envelope (inferred closure on an open spline with nearly coincident end points; geometric deviation with spans narrow relative to the knot magnitude) | «Add relative conditions» with independent validation: C1 end-point distance ≥ `1.0E-8`; C2 span ≥ `1.0E-2` · knot magnitude; inferred closure never an accepted normalization; warnings name the concrete risk; failing sweeps kept as negative evidence | **decided by the author** (decision RX-A2 of 2026-11-26; thresholds prepared by `MAINT-A-DXF0-EXP`, pending author review) |

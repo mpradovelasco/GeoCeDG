@@ -27,6 +27,15 @@
   degree-1 spline accepted under conditions, and the refined stop condition of §14. Decision 8
   (RX-D19) is unchanged. No geometric contract changes
   ([amendment record](../validation/pre_g9b_maint_a_dxf0_exp_amendment_record.md)).
+- Amendment RX-A2 (authorized by author decision RX-A2 of 2026-11-26; amendment text and
+  thresholds prepared by `MAINT-A-DXF0-EXP`, pending author review): the experimental AutoCAD
+  envelope of `cedg-reference-export/v1` §12.4 gains two relative conditions after independent
+  validation: C1 end-point distance of an open reference ≥ `1.0E-8` (inferred closure is a
+  structural alteration, never an accepted normalization) and C2 every non-empty knot span ≥
+  `1.0E-2` times the larger magnitude of its knots; the warnings name the concrete risk; §14
+  uses the extended envelope; the two sweeps that revealed the conditions stay negative
+  evidence. No geometric contract changes
+  ([amendment record](../validation/pre_g9b_maint_a_dxf0_exp_rx_a2_amendment_record.md)).
 - Date: 2026-11-25.
 - Authorization of the design work: author instruction «GeoCeDG — PRE-G9B-MAINT-A-N2»
   (2026-11-25); execution contract
