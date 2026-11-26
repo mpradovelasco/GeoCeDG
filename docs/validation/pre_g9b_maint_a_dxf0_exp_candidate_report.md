@@ -286,6 +286,31 @@ The frozen technical candidate is the commit that adds this report. Its STATIC, 
 INTEGRATION results are recorded by its documentary descendant (the verification ids cannot be
 written into the candidate they verify).
 
+**Recorded by the documentary descendant.** Frozen technical candidate
+`c4de52e56ddaa478637001b171d7434fa1949c16` (tree `3c1a47c773fc9955badef2e52793706c08a9d67d`).
+`git diff --check d601457036a7 c4de52e56dda` is clean (exit 0).
+
+| Profile | Run id | Acceptance / coverage | Result hash | Log root |
+|---|---|---|---|---|
+| `STATIC` | `verification-16765a5474374a27bef2ad248b750d7c` | `ACCEPTED` / `COMPLETE` (3 satisfied) | `e6a16fdc721a4cdd097652d6d6b02c082d209da9eb8aac59fea2bdb70a39af58` | `artifacts/agent/pre-g9b-maint-a-dxf0-exp-static-c4de52e5` |
+| `PHASE -Phase PRE-G9B-MAINT-A-DXF0-EXP` | `verification-3a063e24f75e4b339066d979b771db05` | `ACCEPTED` / `COMPLETE` (6 satisfied) | `12c5734aec1aa1b3fd49fea9f665e9fd9722c037588d65d30dba25a4554925d0` | `artifacts/agent/pre-g9b-maint-a-dxf0-exp-phase-c4de52e5` |
+| `INTEGRATION` | `verification-3d785e1bbec64a168016ccb3b3635442` | `ACCEPTED` / `COMPLETE` (18 satisfied) | `659834a9aa57a62c5672ecf446c0da1e8a8720ecfa7f33f43ddbe8d4130130b6` | `artifacts/agent/pre-g9b-maint-a-dxf0-exp-integration-c4de52e5` |
+
+JUnit tests executed, with no failure, error or skip:
+
+- PHASE: `pre-g9b-maint-a-dxf0-exp.shared` 166 and `pre-g9b-maint-a-dxf0-exp.desktop` 174.
+- INTEGRATION: `core.shared` 453 and `core.desktop` 126.
+
+Diagnostics:
+
+- STATIC and INTEGRATION: the standing `diagnostic.governance` finding, and
+  `diagnostic.historical-consistency` unavailable. Every other diagnostic is clear, including
+  the Checkstyle projections in INTEGRATION.
+- PHASE: no diagnostic leaf.
+
+These are technical results. They are not author approval, and they do not close EXP before
+the author reviews the amendments RX-A1 and RX-A2 and the items AR-1 and AR-2.
+
 ## 11. Smoke guide
 
 [`pre_g9b_maint_a_dxf0_exp_author_smoke_guide.md`](pre_g9b_maint_a_dxf0_exp_author_smoke_guide.md).
