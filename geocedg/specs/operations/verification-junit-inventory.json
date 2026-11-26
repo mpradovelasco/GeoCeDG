@@ -6135,6 +6135,76 @@
           "tree": "89d9255cc61d7a2eef696560b3910aed5cc2011a"
         }
       ]
+    },
+    {
+      "selection_id": "pre-g9b-maint-a-dxf1-s0.shared",
+      "module": "shared",
+      "gradle_task": ":shared:common-jre:test",
+      "test_filters": [
+        "org.geocedg.common.kernel.bspline.PreG9BMaintADxf1S0NumericPersistenceTest",
+        "org.geocedg.common.math.bspline.PreG9BMaintADxf1S0LsqConstantsCharacterizationTest",
+        "org.geocedg.common.kernel.bspline.MaintA2BSplinePersistenceTest",
+        "org.geocedg.common.kernel.bspline.MaintA2BSplineContractCodecTest"
+      ],
+      "excluded_test_filters": [],
+      "effective_arguments": [
+        ":shared:common-jre:test",
+        "--tests",
+        "org.geocedg.common.kernel.bspline.PreG9BMaintADxf1S0NumericPersistenceTest",
+        "--tests",
+        "org.geocedg.common.math.bspline.PreG9BMaintADxf1S0LsqConstantsCharacterizationTest",
+        "--tests",
+        "org.geocedg.common.kernel.bspline.MaintA2BSplinePersistenceTest",
+        "--tests",
+        "org.geocedg.common.kernel.bspline.MaintA2BSplineContractCodecTest",
+        "--rerun-tasks",
+        "--no-build-cache",
+        "--no-daemon",
+        "--no-problems-report",
+        "--console=plain",
+        "-Dorg.gradle.java.installations.auto-download=false"
+      ],
+      "expected_identity_count": 1,
+      "expected_identities_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "not_applicable_allowlist": [],
+      "input_identities": [
+        {
+          "commit": "0000000000000000000000000000000000000000",
+          "tree": "0000000000000000000000000000000000000000"
+        }
+      ]
+    },
+    {
+      "selection_id": "pre-g9b-maint-a-dxf1-s0.desktop",
+      "module": "desktop",
+      "gradle_task": ":desktop:desktop:test",
+      "test_filters": [
+        "org.geocedg.desktop.PreG9BMaintADxf1S0DesktopPersistenceTest",
+        "org.geocedg.desktop.MaintA2BSplineNativeArchiveTest"
+      ],
+      "excluded_test_filters": [],
+      "effective_arguments": [
+        ":desktop:desktop:test",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf1S0DesktopPersistenceTest",
+        "--tests",
+        "org.geocedg.desktop.MaintA2BSplineNativeArchiveTest",
+        "--rerun-tasks",
+        "--no-build-cache",
+        "--no-daemon",
+        "--no-problems-report",
+        "--console=plain",
+        "-Dorg.gradle.java.installations.auto-download=false"
+      ],
+      "expected_identity_count": 1,
+      "expected_identities_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "not_applicable_allowlist": [],
+      "input_identities": [
+        {
+          "commit": "0000000000000000000000000000000000000000",
+          "tree": "0000000000000000000000000000000000000000"
+        }
+      ]
     }
   ]
 }
