@@ -18,7 +18,6 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
@@ -29,6 +28,7 @@ import org.geocedg.common.math.bspline.BSplineData;
 import org.geocedg.common.math.bspline.BSplineLimits;
 import org.geocedg.common.math.bspline.BSplineValidation;
 import org.geocedg.common.math.bspline.BSplineWeightMode;
+import org.geocedg.common.text.CodePointEscape;
 
 /**
  * Codec of the archive entry {@code geocedg_references.xml} ({@code cedg-reference-store/v1},
@@ -162,7 +162,7 @@ public final class DxfReferenceStoreCodec {
 	 * @return its escaped form
 	 */
 	public static String escape(String text) {
-		String escaped = escapeCodePoints(text);
+		String escaped = CodePointEscape.escape(text);
 		StringBuilder out = new StringBuilder(escaped.length() + 8);
 		for (int i = 0; i < escaped.length(); i++) {
 			char c = escaped.charAt(i);
@@ -179,80 +179,6 @@ public final class DxfReferenceStoreCodec {
 			}
 		}
 		return out.toString();
-	}
-
-	private static boolean needsCodePointEscape(char c) {
-		return c < 0x20 || c == '\\' || c == 0xFFFE || c == 0xFFFF
-				|| Character.isSurrogate(c);
-	}
-
-	/**
-	 * Section 5.2 item 6, the code-point part only (XML entities are left to the XML writer):
-	 * the backslash and every character XML 1.0 cannot carry in an attribute become a
-	 * backslash, the letter u and one to six uppercase hexadecimal digits in braces. The single
-	 * implementation of the rule, shared by the store and by the provenance block of
-	 * {@code dxf-spline-approximation/v1} section 10.1 (PRE-G9B-MAINT-A-DXF1).
-	 *
-	 * @param text decoded string
-	 * @return its canonical code-point escaped form
-	 */
-	public static String escapeCodePoints(String text) {
-		StringBuilder out = new StringBuilder(text.length());
-		for (int i = 0; i < text.length(); i++) {
-			char c = text.charAt(i);
-			if (Character.isHighSurrogate(c) && i + 1 < text.length()
-					&& Character.isLowSurrogate(text.charAt(i + 1))) {
-				out.append(c).append(text.charAt(i + 1));
-				i++;
-			} else if (needsCodePointEscape(c)) {
-				out.append('\\').append('u').append('{')
-						.append(Integer.toHexString(c).toUpperCase(Locale.ROOT)).append('}');
-			} else {
-				out.append(c);
-			}
-		}
-		return out.toString();
-	}
-
-	/**
-	 * Strict reading of {@link #escapeCodePoints(String)}: only that escape is accepted, every
-	 * other backslash sequence is refused, and the text must be the canonical escape of its
-	 * value (PRE-G9B-MAINT-A-DXF1: single implementation shared with the provenance block).
-	 *
-	 * @param text code-point escaped string, XML entities already decoded
-	 * @return the decoded string, or null when the escape is invalid or not canonical
-	 */
-	public static @CheckForNull String decodeCodePoints(String text) {
-		StringBuilder decoded = new StringBuilder(text.length());
-		for (int i = 0; i < text.length(); i++) {
-			char c = text.charAt(i);
-			if (c != '\\') {
-				decoded.append(c);
-				continue;
-			}
-			int close = text.indexOf('}', i);
-			if (!text.startsWith("\\u{", i) || close < 0 || close - i - 3 < 1
-					|| close - i - 3 > 6) {
-				return null;
-			}
-			int codePoint = 0;
-			for (int j = i + 3; j < close; j++) {
-				char h = text.charAt(j);
-				int digit = h >= '0' && h <= '9' ? h - '0'
-						: h >= 'A' && h <= 'F' ? h - 'A' + 10 : -1;
-				if (digit < 0) {
-					return null;
-				}
-				codePoint = codePoint * 16 + digit;
-			}
-			if (codePoint > Character.MAX_CODE_POINT) {
-				return null;
-			}
-			decoded.appendCodePoint(codePoint);
-			i = close;
-		}
-		String result = decoded.toString();
-		return escapeCodePoints(result).equals(text) ? result : null;
 	}
 
 	/**
@@ -1108,7 +1034,7 @@ public final class DxfReferenceStoreCodec {
 			if (text == null) {
 				throw malformed(where, "missing string");
 			}
-			String result = decodeCodePoints(text);
+			String result = CodePointEscape.decode(text);
 			if (result == null) {
 				// only the escape of section 5.2 item 6, in canonical form (the stored text is
 				// exactly the escape of its value)

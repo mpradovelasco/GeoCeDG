@@ -15,11 +15,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import org.geocedg.common.importer.dxf.DxfReferenceStoreCodec;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance.Approximation;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance.BoundStatus;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance.Operation;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance.SourceNature;
+import org.geocedg.common.text.CodePointEscape;
 
 /**
  * Typed, read-only parse of the passive provenance block of one {@code BSpline}
@@ -541,13 +541,13 @@ public final class BSplineProvenanceBlock {
 
 	/**
 	 * Decodes the code-point escape of {@code cedg-reference-store/v1} section 5.2 through the
-	 * single implementation of the store codec ({@link DxfReferenceStoreCodec#decodeCodePoints}):
+	 * single implementation of the rule ({@link CodePointEscape#decode}):
 	 * only that escape, in canonical form, is accepted; any other backslash sequence is refused.
 	 *
 	 * @param value text with XML entities already decoded
 	 * @return decoded text, or null when an escape is malformed or not canonical
 	 */
 	static String decodeEscapes(String value) {
-		return DxfReferenceStoreCodec.decodeCodePoints(value);
+		return CodePointEscape.decode(value);
 	}
 }

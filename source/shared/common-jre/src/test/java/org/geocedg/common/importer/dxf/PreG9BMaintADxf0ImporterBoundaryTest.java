@@ -63,7 +63,10 @@ final class PreG9BMaintADxf0ImporterBoundaryTest {
 						|| "java.io.IOException".equals(name)
 						|| "java.io.ByteArrayOutputStream".equals(name)
 						|| "javax.annotation.CheckForNull".equals(name)
-						|| name.startsWith("org.geocedg.common.math.bspline.");
+						|| name.startsWith("org.geocedg.common.math.bspline.")
+						// PRE-G9B-MAINT-A-DXF1: the pure code-point escape shared with the
+						// BSpline provenance block (no kernel, importer or view type)
+						|| name.startsWith("org.geocedg.common.text.");
 				assertTrue(allowed, source.getFileName() + " imports " + name);
 			}
 			for (String forbidden : new String[] {"Construction", "GeoElement",
