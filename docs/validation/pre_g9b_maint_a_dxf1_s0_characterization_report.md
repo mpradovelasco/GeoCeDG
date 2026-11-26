@@ -292,3 +292,19 @@ con `Get-VerificationCanonicalTextSha256`.
 
 Ningún archivo de producto, especificación aprobada, `AGENTS.md`, `CLAUDE.md` ni prompt canónico
 cambia. La implementación provisional del método vive sólo en fuentes de prueba y lleva su marca.
+
+## 11. Identidades de verificación del candidato congelado
+
+Añadidas por el commit documental descendiente (sólo este informe cambia); el candidato técnico es
+`72b4a5194d9734e6f1e58df69321e9fe42cda372` (árbol `905f2470ea58b36de2559571916ef22b4606f8f8`),
+sobre la base `d601457036a7`. Consolas en el directorio de trabajo de la sesión.
+
+| Ejecución | Orden | Salida | Resultado |
+|---|---|---|---|
+| `git diff --check d601457036a7 HEAD` | sobre `72b4a5194` | 0 | limpio |
+| `INFRA_UNIT` de desarrollo (árbol preparado antes de congelar, `-LogDirectory` en el directorio de trabajo de la sesión) | `& tools/agent/verify.ps1 -Profile INFRA_UNIT` | 3 | `REJECTED_VERIFICATION_CORE` / `COMPLETE`, 0 diagnósticos; único fallo `infra.static-semantic`: «hash differs geocedg/resources/assets-manifest.yml», deuda preexistente (ni `assets-manifest.yml` ni `verification-static-contracts.json` difieren de la base); `infra.final-coverage` y las demás hojas pasan |
+| `STATIC` | `& tools/agent/verify.ps1 -Profile STATIC -LogDirectory artifacts\agent\pre-g9b-maint-a-dxf1-s0-static-72b4a519` | 0 | `verification-9fe874d969594ab1891820ac18808a10`, `ACCEPTED` / `COMPLETE`, plan `25dfacc8b0c5…`; diagnósticos: 1 hallazgo de gobierno y 1 histórico no disponible (permanentes), 4 limpios |
+| `PHASE PRE-G9B-MAINT-A-DXF1-S0` | `& tools/agent/verify.ps1 -Profile PHASE -Phase PRE-G9B-MAINT-A-DXF1-S0 -LogDirectory artifacts\agent\pre-g9b-maint-a-dxf1-s0-phase-72b4a519` | 0 | `verification-5210793948b34603a535a46423ac7d04`, `ACCEPTED` / `COMPLETE`, plan `57c0d3230aab…`, 0 diagnósticos; seis contratos: `repository.boundary-safety`, `compile.shared.semantic`, `compile.desktop.semantic`, `workspace-profile.product`, `junit.shared.pre-g9b-maint-a-dxf1-s0.semantic`, `junit.desktop.pre-g9b-maint-a-dxf1-s0.semantic` |
+
+`FINAL` e `INTEGRATION` no se ejecutan (no autorizados para esta fase). Ninguna de estas
+ejecuciones implica aprobación del autor.
