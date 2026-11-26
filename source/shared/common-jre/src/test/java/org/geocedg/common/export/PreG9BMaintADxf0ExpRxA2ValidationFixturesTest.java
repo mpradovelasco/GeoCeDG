@@ -185,8 +185,17 @@ class PreG9BMaintADxf0ExpRxA2ValidationFixturesTest extends BaseUnitTest {
 				}
 			}
 		}
-		if (!DxfReferenceAutoCadEnvelope.check(data).isEmpty()) {
-			outside.add("ABSOLUTE_ENVELOPE");
+		for (DxfReferenceAutoCadEnvelope.Violation violation
+				: DxfReferenceAutoCadEnvelope.check(data)) {
+			// the absolute RX-A1 conditions only: the pinned manifest predates the product
+			// implementation of C1 and C2, which proposedConditions mirrors independently
+			DxfReferenceAutoCadEnvelope.Condition condition = violation.getCondition();
+			if (condition != DxfReferenceAutoCadEnvelope.Condition.CLOSURE_GAP_BELOW_ENVELOPE
+					&& condition != DxfReferenceAutoCadEnvelope.Condition
+							.RELATIVE_SPAN_BELOW_ENVELOPE) {
+				outside.add("ABSOLUTE_ENVELOPE");
+				break;
+			}
 		}
 		return outside;
 	}
@@ -289,6 +298,19 @@ class PreG9BMaintADxf0ExpRxA2ValidationFixturesTest extends BaseUnitTest {
 			DxfSplineReference record = read(c.source);
 			List<String> conditions = proposedConditions(record);
 			String side = conditions.isEmpty() ? "inside" : "outside";
+			// the product implementation of C1 and C2 agrees with this independent mirror
+			List<String> relative = new ArrayList<>(conditions);
+			relative.remove("ABSOLUTE_ENVELOPE");
+			List<String> product = new ArrayList<>();
+			for (DxfReferenceAutoCadEnvelope.Violation violation
+					: DxfReferenceAutoCadEnvelope.check(record.data())) {
+				if (violation.getCondition() == DxfReferenceAutoCadEnvelope.Condition
+						.CLOSURE_GAP_BELOW_ENVELOPE || violation.getCondition()
+						== DxfReferenceAutoCadEnvelope.Condition.RELATIVE_SPAN_BELOW_ENVELOPE) {
+					product.add(violation.getCondition().name());
+				}
+			}
+			assertEquals(relative, product, c.name);
 			if (!"computed".equals(c.expected)) {
 				assertEquals(c.expected, side, c.name + " " + conditions);
 			}

@@ -920,7 +920,8 @@ final class GeoCeDGDxfExportController {
 					.append(violation.getFieldKind()).append('[').append(violation.getIndex())
 					.append("] = ").append(violation.getValue());
 		}
-		return text.append("): ").append(DxfReferenceAutoCadEnvelope.WARNING).toString();
+		return text.append("): ").append(DxfReferenceAutoCadEnvelope.message(violations))
+				.toString();
 	}
 
 	/**

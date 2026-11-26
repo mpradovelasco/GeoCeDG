@@ -39,7 +39,20 @@ public final class DxfReferenceAutoCadEnvelope {
 			+ "AutoCAD may reject this spline or the whole drawing, stop responding while "
 			+ "opening it, or significantly change its geometry. The reference is written "
 			+ "unchanged with its imported definition.";
+	/**
+	 * RX-A2 (C1): smallest end-point distance of an open reference, the binary64 value of
+	 * {@code 1.0E-8}; AutoCAD 2026 inferred closure only up to about {@code 2.4e-10}.
+	 */
+	public static final double MIN_CLOSURE_GAP = 1.0E-8;
+	/**
+	 * RX-A2 (C2): smallest knot span width relative to the larger magnitude of its two knots,
+	 * the binary64 value of {@code 1.0E-2}.
+	 */
+	public static final double MIN_RELATIVE_SPAN = 1.0E-2;
 	private static final BigDecimal MIN_SPAN_EXACT = new BigDecimal(MIN_SPAN);
+	private static final BigDecimal MIN_CLOSURE_GAP_SQUARED =
+			new BigDecimal(MIN_CLOSURE_GAP).pow(2);
+	private static final BigDecimal MIN_RELATIVE_SPAN_EXACT = new BigDecimal(MIN_RELATIVE_SPAN);
 
 	/** Exceeded condition; the constant names are the written tokens. */
 	public enum Condition {
@@ -48,7 +61,32 @@ public final class DxfReferenceAutoCadEnvelope {
 		/** A control-point coordinate of magnitude above {@link #MAX_COORDINATE}. */
 		COORDINATE_ABOVE_ENVELOPE,
 		/** A knot span narrower than {@link #MIN_SPAN} (exact difference of the knots). */
-		KNOT_SPAN_BELOW_ENVELOPE
+		KNOT_SPAN_BELOW_ENVELOPE,
+		/**
+		 * RX-A2 (C1): the end points of an open reference closer than
+		 * {@link #MIN_CLOSURE_GAP}; risk: inferred closure.
+		 */
+		CLOSURE_GAP_BELOW_ENVELOPE,
+		/**
+		 * RX-A2 (C2): a knot span narrower than {@link #MIN_RELATIVE_SPAN} times the larger
+		 * magnitude of its two knots; risk: geometric deviation.
+		 */
+		RELATIVE_SPAN_BELOW_ENVELOPE;
+
+		/** @return the concrete risk of this condition (section 12.4 item 4) */
+		public String getRisk() {
+			switch (this) {
+			case CLOSURE_GAP_BELOW_ENVELOPE:
+				return "Inferred closure: AutoCAD may treat this open spline as closed.";
+			case RELATIVE_SPAN_BELOW_ENVELOPE:
+				return "Geometric deviation: AutoCAD may evaluate this spline with a "
+						+ "significant geometric deviation (a knot span is narrow relative to "
+						+ "the magnitude of its knots).";
+			default:
+				return "AutoCAD may reject this spline or the whole drawing, stop responding "
+						+ "while opening it, or significantly change its geometry.";
+			}
+		}
 	}
 
 	/** First offending datum of one exceeded condition. */
@@ -57,12 +95,27 @@ public final class DxfReferenceAutoCadEnvelope {
 		private final FieldKind fieldKind;
 		private final int index;
 		private final double value;
+		private final double scale;
 
 		Violation(Condition condition, FieldKind fieldKind, int index, double value) {
+			this(condition, fieldKind, index, value, Double.NaN);
+		}
+
+		Violation(Condition condition, FieldKind fieldKind, int index, double value,
+				double scale) {
 			this.condition = Objects.requireNonNull(condition, "condition");
 			this.fieldKind = Objects.requireNonNull(fieldKind, "fieldKind");
 			this.index = index;
 			this.value = value;
+			this.scale = scale;
+		}
+
+		/**
+		 * @return for {@link Condition#RELATIVE_SPAN_BELOW_ENVELOPE}, the larger magnitude of
+		 *         the two knots of the span; otherwise NaN
+		 */
+		public double getScale() {
+			return scale;
 		}
 
 		/** @return exceeded condition */
@@ -101,6 +154,22 @@ public final class DxfReferenceAutoCadEnvelope {
 	}
 
 	/**
+	 * @param violations exceeded conditions
+	 * @return the warning of section 12.4 item 4 followed by the concrete risk of each
+	 *         relative condition (RX-A2)
+	 */
+	public static String message(List<Violation> violations) {
+		StringBuilder text = new StringBuilder(WARNING);
+		for (Violation violation : violations) {
+			if (violation.getCondition() == Condition.CLOSURE_GAP_BELOW_ENVELOPE
+					|| violation.getCondition() == Condition.RELATIVE_SPAN_BELOW_ENVELOPE) {
+				text.append(' ').append(violation.getCondition().getRisk());
+			}
+		}
+		return text.toString();
+	}
+
+	/**
 	 * @param data record data as written
 	 * @return the first offending datum of every exceeded condition, in the order of
 	 *         {@link Condition}; empty inside the envelope
@@ -127,6 +196,16 @@ public final class DxfReferenceAutoCadEnvelope {
 		if (coordinate != null) {
 			violations.add(coordinate);
 		}
+		// RX-A2 (C1): exact Euclidean distance of the binary64 end points of an open reference
+		int last = data.controlPointCount() - 1;
+		BigDecimal dx = new BigDecimal(data.x(last)).subtract(new BigDecimal(data.x(0)));
+		BigDecimal dy = new BigDecimal(data.y(last)).subtract(new BigDecimal(data.y(0)));
+		BigDecimal squared = dx.multiply(dx).add(dy.multiply(dy));
+		if (squared.signum() != 0 && squared.compareTo(MIN_CLOSURE_GAP_SQUARED) < 0) {
+			violations.add(new Violation(Condition.CLOSURE_GAP_BELOW_ENVELOPE,
+					FieldKind.CONTROL_POINT_X, last, Math.hypot(data.x(last) - data.x(0),
+							data.y(last) - data.y(0))));
+		}
 		for (int i = 0; i + 1 < data.knotCount(); i++) {
 			double lower = data.knot(i);
 			double upper = data.knot(i + 1);
@@ -135,6 +214,21 @@ public final class DxfReferenceAutoCadEnvelope {
 				violations.add(new Violation(Condition.KNOT_SPAN_BELOW_ENVELOPE,
 						FieldKind.KNOT, i, upper - lower));
 				break;
+			}
+		}
+		// RX-A2 (C2): span width relative to the larger magnitude of its knots, exactly
+		for (int i = 0; i + 1 < data.knotCount(); i++) {
+			double lower = data.knot(i);
+			double upper = data.knot(i + 1);
+			if (lower < upper) {
+				double magnitude = Math.max(Math.abs(lower), Math.abs(upper));
+				BigDecimal width = new BigDecimal(upper).subtract(new BigDecimal(lower));
+				if (width.compareTo(new BigDecimal(magnitude).multiply(MIN_RELATIVE_SPAN_EXACT))
+						< 0) {
+					violations.add(new Violation(Condition.RELATIVE_SPAN_BELOW_ENVELOPE,
+							FieldKind.KNOT, i, upper - lower, magnitude));
+					break;
+				}
 			}
 		}
 		return Collections.unmodifiableList(violations);

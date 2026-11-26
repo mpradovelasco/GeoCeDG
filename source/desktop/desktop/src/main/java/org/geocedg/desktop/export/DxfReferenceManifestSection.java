@@ -159,7 +159,8 @@ final class DxfReferenceManifestSection {
 		value.put("status", "experimental, not a universal guarantee");
 		value.put("inside", violations.isEmpty());
 		value.put("conditions", conditions(violations));
-		value.put("warning", violations.isEmpty() ? null : DxfReferenceAutoCadEnvelope.WARNING);
+		value.put("warning", violations.isEmpty() ? null
+				: DxfReferenceAutoCadEnvelope.message(violations));
 		return value;
 	}
 
@@ -172,6 +173,10 @@ final class DxfReferenceManifestSection {
 			value.put("field_kind", violation.getFieldKind().name().toLowerCase(Locale.ROOT));
 			value.put("index", violation.getIndex());
 			value.put("value", violation.getValue());
+			if (!Double.isNaN(violation.getScale())) {
+				value.put("knot_magnitude", violation.getScale());
+			}
+			value.put("risk", violation.getCondition().getRisk());
 			values.add(value);
 		}
 		return values;

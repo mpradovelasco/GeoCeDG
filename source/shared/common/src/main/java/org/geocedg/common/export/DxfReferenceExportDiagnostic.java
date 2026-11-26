@@ -140,7 +140,7 @@ public final class DxfReferenceExportDiagnostic {
 	static DxfReferenceExportDiagnostic envelope(String referenceId,
 			List<DxfReferenceAutoCadEnvelope.Violation> violations) {
 		return new DxfReferenceExportDiagnostic(Code.AUTOCAD_ENVELOPE_EXCEEDED, referenceId,
-				null, null, null, DxfReferenceAutoCadEnvelope.WARNING, violations);
+				null, null, null, DxfReferenceAutoCadEnvelope.message(violations), violations);
 	}
 
 	/**

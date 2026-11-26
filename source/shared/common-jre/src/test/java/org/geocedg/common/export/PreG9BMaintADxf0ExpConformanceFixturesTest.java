@@ -236,11 +236,14 @@ class PreG9BMaintADxf0ExpConformanceFixturesTest extends BaseUnitTest {
 					.handle("WE" + r))));
 		}
 		files.put("rx16-envelope-sweep-weights", export(weightsInside));
-		for (Map.Entry<String, String> file : files.entrySet()) {
-			if (file.getKey().startsWith("rx16-envelope")) {
-				assertEnvelope(file.getValue(), true);
-			}
-		}
+		// the weights sweep is inside the envelope; the coordinates and knots sweeps revealed
+		// the RX-A2 relative conditions and stay negative evidence: under RX-A2 each holds
+		// references outside (C1, C2), never reclassified as conformant
+		assertEnvelope(files.get("rx16-envelope-sweep-weights"), true);
+		assertSomeOutside(files.get("rx16-envelope-sweep-coordinates"),
+				DxfReferenceAutoCadEnvelope.Condition.CLOSURE_GAP_BELOW_ENVELOPE);
+		assertSomeOutside(files.get("rx16-envelope-sweep-knots"),
+				DxfReferenceAutoCadEnvelope.Condition.RELATIVE_SPAN_BELOW_ENVELOPE);
 		return files;
 	}
 
@@ -250,6 +253,19 @@ class PreG9BMaintADxf0ExpConformanceFixturesTest extends BaseUnitTest {
 			assertEquals(inside, DxfReferenceAutoCadEnvelope.check(record.sourceData())
 					.isEmpty(), record.handle());
 		}
+	}
+
+	private static void assertSomeOutside(String text,
+			DxfReferenceAutoCadEnvelope.Condition condition) {
+		boolean found = false;
+		for (org.geocedg.common.importer.dxf.DxfSplineReference record
+				: PreG9BMaintADxf0ExpFixtures.reimport(text)) {
+			for (DxfReferenceAutoCadEnvelope.Violation violation
+					: DxfReferenceAutoCadEnvelope.check(record.sourceData())) {
+				found |= violation.getCondition() == condition;
+			}
+		}
+		assertTrue(found, condition.name());
 	}
 
 	private static String sha256(String text) {

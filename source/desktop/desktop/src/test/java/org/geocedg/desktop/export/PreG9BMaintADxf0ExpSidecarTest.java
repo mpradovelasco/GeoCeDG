@@ -155,7 +155,9 @@ class PreG9BMaintADxf0ExpSidecarTest extends BaseUnitTest {
 				+ "\"AutoCAD 2026 (ACADVER 25.1)\",\"status\":\"experimental, not a universal "
 				+ "guarantee\",\"inside\":false,\"conditions\":[{\"condition\":"
 				+ "\"WEIGHT_BELOW_ENVELOPE\",\"field_kind\":\"weight\",\"index\":0,"
-				+ "\"value\":1.0E-9}],\"warning\":\"Outside the tested AutoCAD 2026 "
+				+ "\"value\":1.0E-9,\"risk\":\"AutoCAD may reject this spline or the whole "
+				+ "drawing, stop responding while opening it, or significantly change its "
+				+ "geometry.\"}],\"warning\":\"Outside the tested AutoCAD 2026 "
 				+ "interoperability envelope");
 		assertContains(text, "AutoCAD may reject this spline or the whole drawing, stop "
 				+ "responding while opening it, or significantly change its geometry.");

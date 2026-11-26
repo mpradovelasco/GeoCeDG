@@ -165,6 +165,87 @@ class PreG9BMaintADxf0ExpEnvelopeTest extends BaseUnitTest {
 	}
 
 	@Test
+	void rx20RelativeClosureConditionC1() {
+		double[] knots = {0, 0, 0, 1, 1, 1};
+		// end-point distance exactly 1.0E-8: inside; one ulp below: outside; equal: closed
+		Source boundary = source(2, knots, new double[] {0, 1, 1.0E-8},
+				new double[] {0, 1, 0});
+		Source below = source(2, knots, new double[] {0, 1, Math.nextDown(1.0E-8)},
+				new double[] {0, 1, 0});
+		Source diagonal = source(2, knots, new double[] {5, 6, 5 + 6.0E-9},
+				new double[] {5, 6, 5 + 6.0E-9});
+		Source closed = source(2, knots, new double[] {0, 1, 0}, new double[] {0, 1, 0});
+		assertEquals(Collections.emptyList(), conditions(read(boundary)));
+		assertEquals(Collections.singletonList(Condition.CLOSURE_GAP_BELOW_ENVELOPE),
+				conditions(read(below)));
+		assertEquals(Collections.singletonList(Condition.CLOSURE_GAP_BELOW_ENVELOPE),
+				conditions(read(diagonal)), "Euclidean distance 8.5e-9");
+		assertEquals(Collections.emptyList(), conditions(read(closed)),
+				"an exactly closed reference is not open");
+		DxfReferenceAutoCadEnvelope.Violation violation =
+				DxfReferenceAutoCadEnvelope.check(read(below).data()).get(0);
+		assertEquals(2, violation.getIndex());
+		assertTrue(violation.getValue() == Math.nextDown(1.0E-8));
+		assertTrue(Double.isNaN(violation.getScale()));
+		assertTrue(Condition.CLOSURE_GAP_BELOW_ENVELOPE.getRisk().contains(
+				"AutoCAD may treat this open spline as closed"));
+	}
+
+	@Test
+	void rx20RelativeSpanConditionC2AndTranslatedTwin() {
+		double[] xs = {0, 1, 2, 3};
+		double[] ys = {0, 1, 0, 1};
+		// span [100, 101.5] relative to 101.5: 1.48e-2, inside; [100, 100.99]: 9.8e-3, outside
+		Source inside = source(1, new double[] {0, 0, 100, 101.5, 200, 200}, xs, ys);
+		Source outside = source(1, new double[] {0, 0, 100, 100.99, 200, 200}, xs, ys);
+		// the same curve with every knot translated by 1e4 (an affine reparametrization)
+		Source translated = source(1, new double[] {1e4, 1e4, 1e4 + 100, 1e4 + 101.5,
+			1e4 + 200, 1e4 + 200}, xs, ys);
+		Source scaled = source(1, new double[] {0, 0, 1e4, 1.015e4, 2e4, 2e4}, xs, ys);
+		assertEquals(Collections.emptyList(), conditions(read(inside)));
+		assertEquals(Collections.singletonList(Condition.RELATIVE_SPAN_BELOW_ENVELOPE),
+				conditions(read(outside)));
+		assertEquals(Collections.singletonList(Condition.RELATIVE_SPAN_BELOW_ENVELOPE),
+				conditions(read(translated)), "translation changes the condition");
+		assertEquals(Collections.emptyList(), conditions(read(scaled)),
+				"scaling does not");
+		DxfReferenceAutoCadEnvelope.Violation violation =
+				DxfReferenceAutoCadEnvelope.check(read(outside).data()).get(0);
+		assertEquals(2, violation.getIndex());
+		assertTrue(violation.getScale() == 100.99);
+		assertTrue(Condition.RELATIVE_SPAN_BELOW_ENVELOPE.getRisk().contains(
+				"significant geometric deviation"));
+	}
+
+	@Test
+	void rx20RelativeConditionsWarnWithoutChangingData() {
+		Source both = source(1, new double[] {0, 0, 100, 100.5, 200, 200},
+				new double[] {0, 1, 2, 5.0E-9}, new double[] {0, 1, 0, 0});
+		DxfSplineReference record = read(both);
+		GeometryExportPreflight preflight = preflight(service, Collections.emptyList(),
+				GeometryExportContext.UNSPECIFIED, new Store().set(stored(1, record)),
+				getConstruction(), Collections.emptyMap());
+		assertTrue(preflight.isWritable());
+		DxfReferenceExportItem item = preflight.getReferences().getItems().get(0);
+		assertEquals(Disposition.WRITTEN, item.getDisposition());
+		assertEquals(2, item.getEnvelopeViolations().size());
+		String message = null;
+		for (DxfReferenceExportDiagnostic diagnostic : preflight.getReferences()
+				.getDiagnostics()) {
+			if (diagnostic.getCode() == Code.AUTOCAD_ENVELOPE_EXCEEDED) {
+				message = diagnostic.getMessage();
+			}
+		}
+		assertTrue(message.startsWith(DxfReferenceAutoCadEnvelope.WARNING), message);
+		assertTrue(message.contains("Inferred closure"), message);
+		assertTrue(message.contains("Geometric deviation"), message);
+		Pairs written = entities(service.encode(preflight).getDxfText(), "SPLINE").get(0);
+		assertEquals(Arrays.asList(tokens(0, 0, 100, 100.5, 200, 200)), written.all(40));
+		assertEquals(Arrays.asList("0.0", "1.0", "2.0", "5.0E-9"), written.all(10));
+		assertEquals("8", written.first(70), "no closure flag is written");
+	}
+
+	@Test
 	void rx20NonPortableValuesKeepTheirPrecedence() {
 		DxfSplineReference both = read(coordinate(1.0E100));
 		GeometryExportPreflight preflight = preflight(service, Collections.emptyList(),
@@ -178,5 +259,19 @@ class PreG9BMaintADxf0ExpEnvelopeTest extends BaseUnitTest {
 		assertFalse(preflight.isWritable());
 		assertEquals(DxfReferencePopulation.Situation.REJECTED,
 				preflight.getReferences().getSituation());
+		// relative conditions (RX-A2) do not override RX-D19 either: the end-point gap
+		// 1.0E-100 is below C1 and the span [100, 100.5] below C2, but the token is not portable
+		DxfSplineReference relative = read(source(1, new double[] {0, 0, 100, 100.5, 200, 200},
+				new double[] {0, 1, 2, 1.0E-100}, new double[] {0, 1, 0, 0}));
+		GeometryExportPreflight second = preflight(service, Collections.emptyList(),
+				GeometryExportContext.UNSPECIFIED, new Store().set(stored(1, relative)),
+				getConstruction(), Collections.emptyMap());
+		DxfReferenceExportItem secondItem = second.getReferences().getItems().get(0);
+		assertEquals(Disposition.NOT_WRITABLE, secondItem.getDisposition());
+		assertEquals(DxfReferenceExportItem.NotWritableReason.EXPONENT_NOT_PORTABLE,
+				secondItem.getNotWritableReason());
+		assertEquals(Arrays.asList(Condition.CLOSURE_GAP_BELOW_ENVELOPE,
+				Condition.RELATIVE_SPAN_BELOW_ENVELOPE), conditions(relative));
+		assertFalse(second.isWritable());
 	}
 }
