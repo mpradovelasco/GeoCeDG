@@ -16,8 +16,8 @@
   name the references-only export amendment of the foundation (pre-adoption audit M2, M3).
 - R2 changes: decision 6 records the levels of evidence and the AutoCAD acceptance criteria
   (RX-D18) and decision 8 the non-portable exponent rule (RX-D19), both decided by the author.
-- Amendment RX-A1 (2026-11-26, author decision D-EXP-1 «Record limits + warning», AUTHOR
-  APPROVED): decision 6 is complemented by `cedg-reference-export/v1` §12.4: three conformance
+- Amendment RX-A1 (authorized by author decision D-EXP-1 «Record limits + warning» of
+  2026-11-26; amendment text prepared by `MAINT-A-DXF0-EXP`, pending author review): decision 6 is complemented by `cedg-reference-export/v1` §12.4: three conformance
   levels (DXF structurally valid; `REFERENCE_DEFINITION` verified by exact ezdxf re-reading;
   AutoCAD 2026 interoperability limited to the cases checked), an experimental AutoCAD 2026
   (`ACADVER` 25.1) envelope (weights ≥ `1.0E-8`, coordinates ≤ `1.0E70`, knot spans ≥ `1.0E-8`)

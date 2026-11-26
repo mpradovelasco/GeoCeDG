@@ -6,7 +6,7 @@
 | Amended contracts | [`cedg-reference-export/v1`](../../geocedg/specs/export/dxf-reference-export.md), [ADR 0045](../adr/0045-separate-dxf-export-of-imported-references.md), [A-N2 validation matrix](pre_g9b_maint_a_n2_validation_matrix.md) |
 | Branch and base | `phase/pre-g9b-maint-a-dxf0-exp`, after the STAGE 1 technical commits `1a9cf1e96`, `d8f8c8efe` and `7864e1ec1` (base `32fdeed11`) |
 | Geometric contracts | **Not changed.** No geometric, kernel, import or store contract is amended; `dxf-spline-approximation/v1`, `cedg-reference-store/v1`, `dxf-spline-reference/v1`, `bspline-2d` and the approved export contracts keep their text |
-| Status | Documentation only. `selfApproved=false`. The amendment does not approve the increment: acceptance of `MAINT-A-DXF0-EXP` stays subject to its verifications and to the final author review |
+| Status | Documentation only. `selfApproved=false`. The decision D-EXP-1 and its content are fixed by the author; the amendment text was prepared by `MAINT-A-DXF0-EXP` and is **PENDING AUTHOR REVIEW**. The amendment does not approve the increment: acceptance of `MAINT-A-DXF0-EXP` stays subject to its verifications and to the final author review |
 
 ## 1. Author decision (verbatim, 2026-11-26)
 
