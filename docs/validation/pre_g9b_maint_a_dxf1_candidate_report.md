@@ -192,6 +192,31 @@ Earlier `STATIC` runs on intermediate commits: `verification-d1bd13b0e1c64d17aad
 (`4a2a8397ce24`) and `verification-f7ba092b82c6406185bf8efa0e03f5b4` (`4acd3ba6a739`), both
 `ACCEPTED` / `COMPLETE`.
 
+**Recorded by the documentary descendant.** Frozen technical candidate
+`a185b761e4cb590cde2fc780a5f640c4d95c543e` (tree `e77fccf77acd476fb637547b7a12e4fd0968929e`).
+`git diff --check d601457036a7 a185b761e4cb` is clean (exit 0).
+
+| Profile | Run id | Acceptance / coverage | Result hash | Log root |
+|---|---|---|---|---|
+| `STATIC` | `verification-8a50973896444ed9bee26a1f23845e43` | `ACCEPTED` / `COMPLETE` (3 satisfied) | `4a9f12a3f86a5a10d51847e3d7d114fed1ed501a87063f8cc8ded1e20ad7be12` | `artifacts/agent/pre-g9b-maint-a-dxf1-static-a185b761` |
+| `PHASE -Phase PRE-G9B-MAINT-A-DXF1` | `verification-3329bb8bffb949ffa80970f8a3ff474d` | `ACCEPTED` / `COMPLETE` (6 satisfied) | `3e20bce6ed8bd31fd9e48161eec5a9eb93a978393d68565e2f60812d7b2d3dc1` | `artifacts/agent/pre-g9b-maint-a-dxf1-phase-a185b761` |
+| `INTEGRATION` | `verification-1b049f544de24e8f8a3fab816fa9a188` | `ACCEPTED` / `COMPLETE` (18 satisfied) | `b84dfcd3c0e2534439870e8894a52d271f3ae23689c5a0a5ad91eed3d3acbb02` | `artifacts/agent/pre-g9b-maint-a-dxf1-integration-a185b761` |
+
+JUnit tests executed, with no failure, error or skip:
+
+- PHASE: `pre-g9b-maint-a-dxf1.shared` 106 and `pre-g9b-maint-a-dxf1.desktop` 75.
+- INTEGRATION: `core.shared` 453 and `core.desktop` 126.
+
+Diagnostics:
+
+- STATIC and INTEGRATION: the standing `diagnostic.governance` finding, and
+  `diagnostic.historical-consistency` unavailable. Every other diagnostic is clear, including
+  the four Checkstyle projections in INTEGRATION.
+- PHASE: no diagnostic leaf.
+
+These are technical results. They are not author approval, and they do not close DXF1 before
+the author reviews the AX-D6 amendment text and decides D-INT-1.
+
 ## 8. Known debts and notes
 
 - `final.desktop` keeps its previous fingerprint: the updater rejects executed evidence with the
