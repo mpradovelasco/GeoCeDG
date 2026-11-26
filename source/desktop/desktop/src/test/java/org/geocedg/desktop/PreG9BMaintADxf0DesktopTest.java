@@ -41,6 +41,7 @@ import org.geocedg.common.export.GeometryExportModel.SelectionMode;
 import org.geocedg.common.export.GeometryExportService;
 import org.geocedg.common.importer.dxf.DxfAffineTransform;
 import org.geocedg.common.importer.dxf.DxfImportReport;
+import org.geocedg.common.importer.dxf.DxfReferenceId;
 import org.geocedg.common.importer.dxf.DxfSplineReference;
 import org.geocedg.common.importer.dxf.DxfTessellation;
 import org.geogebra.common.awt.GPoint;
@@ -64,8 +65,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
  * construction XML and Undo history untouched by import, hide, removal, Undo and Redo), DX-6
  * (no hit, no snap, no incidence for a Point-tool click; semantic exports without
  * references), the Q-DXF-3 characterization of picture exports, DX-7 (same tessellation at
- * two zooms and two DPI; live paint only) and DX-12 (session lifecycle R-a: New, Open,
- * Close, Save notice, Undo/Redo).
+ * two zooms and two DPI; live paint only) and DX-12, whose session-only lifecycle R-a is
+ * superseded by the document store R-c (PRE-G9B-MAINT-A-DXF0-RC, cedg-reference-store/v1
+ * section 7): Save writes the store, Open restores it, New and Close clear it, Undo/Redo never
+ * touch it, and the A-DXF0 session-only notice is withdrawn (section 12).
  */
 @ExtendWith({G9U1TestApp.Lifecycle.class,
 		PreG9BR6PlusD1DocumentUnitsTest.EmptyUnitPreferences.class,
@@ -236,12 +239,14 @@ class PreG9BMaintADxf0DesktopTest {
 		assertTrue(shown.get(0).contains("Admitted references: 2"), shown.get(0));
 		assertTrue(shown.get(0).contains("Q1 [REF] RATIONAL"), shown.get(0));
 		String inspector = GeoCeDGDxfReferenceText.inspector(app,
-				app.getDxfReferenceSession().entries().get(0));
+				app.getDxfReferenceSession().entries().get(0),
+				app.getDxfReferenceSession().snapshot());
 		assertTrue(inspector.startsWith("Imported reference, read-only"), inspector);
 		assertTrue(inspector.contains("dxf-spline-reference/v1"));
 		app.setLanguage(Locale.forLanguageTag("es"));
 		assertTrue(GeoCeDGDxfReferenceText.inspector(app,
-				app.getDxfReferenceSession().entries().get(0))
+				app.getDxfReferenceSession().entries().get(0),
+				app.getDxfReferenceSession().snapshot())
 				.startsWith("Referencia importada, solo lectura"));
 		app.setLanguage(Locale.ENGLISH);
 	}
@@ -263,8 +268,8 @@ class PreG9BMaintADxf0DesktopTest {
 		boolean undoPossible = undo.undoPossible();
 		final boolean redoPossible = undo.redoPossible();
 		importFile(app, file);
-		app.getDxfReferenceSession().setVisible(0, false);
-		app.getDxfReferenceSession().remove(1);
+		app.getDxfReferenceSession().setVisible(id(app, 0), false);
+		app.getDxfReferenceSession().remove(id(app, 1));
 		assertEquals(1, app.getDxfReferenceSession().size());
 		assertEquals(xml, constructionXml(app));
 		assertEquals(history, undo.getHistorySize());
@@ -451,59 +456,72 @@ class PreG9BMaintADxf0DesktopTest {
 				assertTrue(found, "device scale 2, font " + font + " scale " + scale);
 			}
 		}
-		app.getDxfReferenceSession().setVisible(0, false);
-		app.getDxfReferenceSession().setVisible(1, false);
+		app.getDxfReferenceSession().setVisible(id(app, 0), false);
+		app.getDxfReferenceSession().setVisible(id(app, 1), false);
 		assertEquals(0, referencePixels(paint(view)), "hidden references are not drawn");
 	}
 
 	@Test
-	void dx12SessionLifecycle() throws Exception {
+	void dx12ReferencesFollowTheDocumentStoreLifecycle() throws Exception {
 		AppGeoCeDG app = app();
 		File file = dxfFile();
 		geo(app, "A=(0,0)");
 		importFile(app, file);
 		assertEquals(2, app.getDxfReferenceSession().size());
-		// Save: nothing of the references is written; a non-blocking notice says so.
+		// RC (section 7): Save writes the store entry, outside the construction XML; the
+		// A-DXF0 session-only notice is withdrawn (section 12).
 		JLabel notice = app.getStatusBar().getSegment(GeoCeDGStatusBar.PASTE_NOTICE_SEGMENT);
+		app.getStatusBar().clearPasteNotice();
 		File saved = Files.createTempFile("a-dxf0-", ".cedg").toFile();
 		saved.deleteOnExit();
 		assertTrue(app.saveGeoGebraFile(saved));
-		assertEquals("Imported DXF references are session-only: they were not saved and must"
-				+ " be imported again after reopening.", notice.getText());
-		assertTrue(notice.isVisible());
-		assertEquals(2, app.getDxfReferenceSession().size(), "Save keeps the session store");
-		int entries = 0;
+		assertFalse(notice.isVisible(), "no session-only notice");
+		assertEquals(2, app.getDxfReferenceSession().size(), "Save keeps the store");
+		int stores = 0;
 		try (ZipInputStream zip = new ZipInputStream(Files.newInputStream(saved.toPath()))) {
 			ZipEntry entry;
 			while ((entry = zip.getNextEntry()) != null) {
 				String content = new String(zip.readAllBytes(), StandardCharsets.ISO_8859_1);
-				assertFalse(content.contains("dxf-spline-reference"), entry.getName());
-				assertFalse(content.contains("SPLINE"), entry.getName());
-				entries++;
+				if ("geocedg_references.xml".equals(entry.getName())) {
+					stores++;
+					assertTrue(content.contains("dxf-spline-reference/v1"), content);
+				} else {
+					assertFalse(content.contains("dxf-spline-reference"), entry.getName());
+				}
 			}
 		}
-		assertTrue(entries > 0, "the native document is an archive");
+		assertEquals(1, stores, "exactly one store entry");
+		List<String> ids = List.of(id(app, 0).hex(), id(app, 1).hex());
 		// New clears the store.
 		app.setSaved();
 		app.fileNew();
 		assertTrue(app.getDxfReferenceSession().isEmpty(), "New");
-		// Open clears the store, and reopening needs a new import.
+		// Open replaces the store with the document's own: the same ids, without the DXF.
 		importFile(app, file);
 		app.setSaved();
 		Cu7M08SDesktopEventsTest.edt(() -> assertTrue(app.loadExistingFile(saved, false)));
-		assertTrue(app.getDxfReferenceSession().isEmpty(), "Open");
+		assertEquals(ids, List.of(id(app, 0).hex(), id(app, 1).hex()), "Open");
 		assertNotNull(app.getKernel().lookupLabel("A"));
 		// Close (window-less host route) clears the store.
 		importFile(app, file);
 		app.closeWithoutSavePrompt();
 		assertTrue(app.getDxfReferenceSession().isEmpty(), "Close");
-		// A Save without references shows no session notice.
+		// A Save without references writes no entry (section 5.4).
 		importFile(app, file);
-		app.getDxfReferenceSession().remove(1);
-		app.getDxfReferenceSession().remove(0);
+		app.getDxfReferenceSession().remove(id(app, 1));
+		app.getDxfReferenceSession().remove(id(app, 0));
 		app.getStatusBar().clearPasteNotice();
 		assertTrue(app.saveGeoGebraFile(saved));
 		assertFalse(notice.isVisible());
+		try (ZipInputStream zip = new ZipInputStream(Files.newInputStream(saved.toPath()))) {
+			for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+				assertFalse("geocedg_references.xml".equals(entry.getName()));
+			}
+		}
+	}
+
+	static DxfReferenceId id(AppGeoCeDG app, int index) {
+		return app.getDxfReferenceSession().entries().get(index).id();
 	}
 
 	@Test

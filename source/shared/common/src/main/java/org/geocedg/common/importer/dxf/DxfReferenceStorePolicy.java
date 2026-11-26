@@ -5,6 +5,8 @@
 
 package org.geocedg.common.importer.dxf;
 
+import javax.annotation.CheckForNull;
+
 /**
  * Resource policy of {@code cedg-reference-store/v1} section 5.3, as one immutable value.
  *
@@ -106,6 +108,68 @@ public final class DxfReferenceStorePolicy {
 			throw new IllegalArgumentException("store entry byte budget is not finite");
 		}
 		return new DxfReferenceStorePolicy(maxReferences, maxValues);
+	}
+
+	/**
+	 * The written form of a configured budget (decision RC-D15): two canonical decimal
+	 * integers {@code maxReferences,maxValues}, both positive and finite; the byte budget is
+	 * always derived.
+	 *
+	 * @param text configured value
+	 * @return the policy, or {@code null} when the text is absent or not that form
+	 */
+	public static @CheckForNull DxfReferenceStorePolicy parse(@CheckForNull String text) {
+		if (text == null) {
+			return null;
+		}
+		String[] parts = text.trim().split(",", -1);
+		if (parts.length != 2 || !canonical(parts[0]) || !canonical(parts[1])
+				|| parts[0].length() > 9 || parts[1].length() > 18) {
+			return null;
+		}
+		try {
+			return of(Integer.parseInt(parts[0]), Long.parseLong(parts[1]));
+		} catch (IllegalArgumentException invalid) {
+			return null;
+		}
+	}
+
+	/**
+	 * Section 5.3: the budget of the station. An explicit administrative override (the
+	 * system property {@link #CONFIGURATION_KEY}) wins over the GeoCeDG preference; an
+	 * absent or invalid value falls back to the next source and finally to {@link #INITIAL}.
+	 * Every result is finite.
+	 *
+	 * @param administrative the system property value, or {@code null}
+	 * @param preference the GeoCeDG preference value, or {@code null}
+	 * @return the station budget
+	 */
+	public static DxfReferenceStorePolicy resolve(@CheckForNull String administrative,
+			@CheckForNull String preference) {
+		DxfReferenceStorePolicy policy = parse(administrative);
+		if (policy == null) {
+			policy = parse(preference);
+		}
+		return policy == null ? INITIAL : policy;
+	}
+
+	/**
+	 * @return the written form {@code maxReferences,maxValues}
+	 */
+	public String format() {
+		return maxReferences + "," + maxValues;
+	}
+
+	private static boolean canonical(String text) {
+		if (text.isEmpty() || text.length() > 1 && text.charAt(0) == '0') {
+			return false;
+		}
+		for (int i = 0; i < text.length(); i++) {
+			if (text.charAt(i) < '0' || text.charAt(i) > '9') {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

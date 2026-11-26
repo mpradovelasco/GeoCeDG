@@ -401,6 +401,12 @@ final class GeoCeDGStatusBar extends JPanel {
 		repaint();
 	}
 
+	/** @return the visible paste notice, or an empty text (PRE-G9B-MAINT-A-DXF0-RC) */
+	String pasteNoticeText() {
+		JLabel notice = segments.get(PASTE_NOTICE_SEGMENT);
+		return notice.isVisible() ? notice.getText() : "";
+	}
+
 	/** Clears the paste notice, if any. */
 	void clearPasteNotice() {
 		if (cancelNotice != null) {

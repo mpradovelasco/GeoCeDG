@@ -40,6 +40,13 @@ import java.util.zip.ZipOutputStream;
 
 import org.geocedg.common.document.controls.ControlLayoutException;
 import org.geocedg.common.document.controls.ControlLayoutXml;
+import org.geocedg.common.importer.dxf.DxfImportLimits;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreCause;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreCodec;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreException;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreHost;
+import org.geocedg.common.importer.dxf.DxfReferenceStorePolicy;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
 import org.geocedg.common.kernel.geos.V2StyleDefaults;
 import org.geocedg.common.kernel.spatial.identity.SpatialIdentityRegistry.LoadPurpose;
 import org.geocedg.common.main.settings.config.AppConfigGeoCeDG;
@@ -69,7 +76,10 @@ import org.geogebra.common.util.debug.Log;
  */
 @HasNativeSubclass
 public abstract class MyXMLioJre extends MyXMLio {
+	private static final String GEOCEDG_ENTRY_PREFIX = "geocedg_";
 	private boolean documentLabelingStyle;
+	/** GeoCeDG Classic: the opaque store bytes of the document last read (section 7.2). */
+	private byte[] classicReferenceStore;
 
 	// Use the default (non-validating) parser
 	// private static XMLReaderFactory factory;
@@ -167,6 +177,13 @@ public abstract class MyXMLioJre extends MyXMLio {
 		String geoCeDGLibraryJavaScript = null;
 		boolean javaScriptFound = false;
 		boolean structureFound = false;
+		// GeoCeDG (2026-11-26): PRE-G9B-MAINT-A-DXF0-RC, cedg-reference-store/v1 sections 4,
+		// 7.1 and 7.2: the store entry of a document read is prepared here and handed over
+		// only at the end of a successful read; it never becomes an image.
+		boolean documentRead = !isGGTFile && !kernel.isMacroKernel();
+		boolean referenceEntrySeen = false;
+		DxfReferenceStoreSnapshot preparedReferenceStore = DxfReferenceStoreSnapshot.EMPTY;
+		byte[] opaqueReferenceStore = null;
 
 		// get all entries from the zip archive
 		while (true) {
@@ -181,7 +198,33 @@ public abstract class MyXMLioJre extends MyXMLio {
 			}
 			String name = entry.getName();
 
-			if (name.equals("structure.json")) {
+			if (documentRead && name.startsWith(GEOCEDG_ENTRY_PREFIX)
+					&& !name.equals(V2StyleDefaults.ZIP_ENTRY)) {
+				if (!name.equals(DxfReferenceStoreSnapshot.ENTRY_NAME) || referenceEntrySeen) {
+					throw referenceStoreRejection(new DxfReferenceStoreException(
+							DxfReferenceStoreCause.UNKNOWN_GEOCEDG_ENTRY, name,
+							referenceEntrySeen ? "duplicated store entry" : "unknown entry"));
+				}
+				referenceEntrySeen = true;
+				try {
+					if (geoCeDGDocument) {
+						DxfReferenceStorePolicy policy = ((AppConfigGeoCeDG) app.getConfig())
+								.getReferenceStorePolicy();
+						if (app instanceof DxfReferenceStoreHost) {
+							preparedReferenceStore = DxfReferenceStoreCodec.load(zip, policy,
+									DxfImportLimits.DEFAULT);
+						} else {
+							DxfReferenceStoreCodec.validate(zip, policy);
+						}
+					} else {
+						opaqueReferenceStore = DxfReferenceStoreCodec.readOpaque(zip,
+								DxfReferenceStorePolicy.resolve(System.getProperty(
+										DxfReferenceStorePolicy.CONFIGURATION_KEY), null));
+					}
+				} catch (DxfReferenceStoreException rejection) {
+					throw referenceStoreRejection(rejection);
+				}
+			} else if (name.equals("structure.json")) {
 				structureFound = true;
 			} else if (name.equals(XML_FILE)) {
 				// load xml file into memory first
@@ -311,6 +354,35 @@ public abstract class MyXMLioJre extends MyXMLio {
 		if (macroXmlFileBuffer == null && xmlFileBuffer == null && !structureFound) {
 			throw new IOException("No XML data found in file.");
 		}
+		if (documentRead) {
+			// GeoCeDG (2026-11-26): PRE-G9B-MAINT-A-DXF0-RC hand-over after a successful read
+			if (geoCeDGDocument) {
+				if (app instanceof DxfReferenceStoreHost) {
+					((DxfReferenceStoreHost) app).referenceStorePrepared(preparedReferenceStore);
+				}
+			} else {
+				classicReferenceStore = opaqueReferenceStore;
+			}
+		}
+	}
+
+	private static XMLParseException referenceStoreRejection(
+			DxfReferenceStoreException rejection) {
+		return new XMLParseException(rejection.getMessage(), rejection);
+	}
+
+	/**
+	 * GeoCeDG (2026-11-26): PRE-G9B-MAINT-A-DXF0-RC, cedg-reference-store/v1 section 7.2.
+	 * GeoCeDG Classic drops the opaque store bytes with the rest of the document (New, API
+	 * document replacement).
+	 */
+	public void discardOpaqueReferenceStore() {
+		classicReferenceStore = null;
+	}
+
+	/** @return whether GeoCeDG Classic holds opaque store bytes of the current document */
+	public boolean hasOpaqueReferenceStore() {
+		return classicReferenceStore != null;
 	}
 
 	/** @return whether the most recently read archive supplied its own labeling policy */
@@ -475,6 +547,10 @@ public abstract class MyXMLioJre extends MyXMLio {
 				zip.closeEntry();
 			}
 
+			// GeoCeDG (2026-11-26): PRE-G9B-MAINT-A-DXF0-RC, cedg-reference-store/v1 section
+			// 13: the store (or Classic's opaque bytes) right before the construction XML
+			writeReferenceStore(zip);
+
 			// write XML file for construction
 			zip.putNextEntry(new ZipEntry(XML_FILE));
 			osw.write(getFullXML());
@@ -488,10 +564,28 @@ public abstract class MyXMLioJre extends MyXMLio {
 		}
 	}
 
+	private void writeReferenceStore(ZipOutputStream zip) throws IOException {
+		if (app.getConfig() instanceof AppConfigGeoCeDG) {
+			if (app instanceof DxfReferenceStoreHost) {
+				DxfReferenceStoreSnapshot store = ((DxfReferenceStoreHost) app)
+						.referenceStoreToWrite();
+				if (!store.isEmpty()) {
+					zip.putNextEntry(new ZipEntry(DxfReferenceStoreSnapshot.ENTRY_NAME));
+					DxfReferenceStoreCodec.write(store, zip);
+					zip.closeEntry();
+				}
+			}
+		} else if (classicReferenceStore != null) {
+			zip.putNextEntry(new ZipEntry(DxfReferenceStoreSnapshot.ENTRY_NAME));
+			zip.write(classicReferenceStore);
+			zip.closeEntry();
+		}
+	}
+
 	/**
 	 * Creates a zipped file containing the given macros in xml format plus all
 	 * their external images (e.g. icons).
-	 * 
+	 *
 	 * @param file
 	 *            output file
 	 * @param macros

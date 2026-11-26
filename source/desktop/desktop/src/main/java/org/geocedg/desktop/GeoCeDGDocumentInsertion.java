@@ -887,7 +887,8 @@ final class GeoCeDGDocumentInsertion {
 				throw new IOException("Expert review is no longer current");
 			}
 			if (GeoCeDGDocumentPolicy.insertionRefusal(source) != null || sourceBytes == null
-					|| sourceBytes.length == 0 || sourceBytes.length > GeoCeDGInspectionArchive.MAX_ARCHIVE_BYTES
+					|| sourceBytes.length == 0
+					|| sourceBytes.length > GeoCeDGInspectionArchive.archiveLimit()
 					|| !isSha256(fingerprint) || !isSha256(reportSha256)) {
 				throw new IOException("Expert evidence is incomplete");
 			}
@@ -1683,8 +1684,14 @@ final class GeoCeDGDocumentInsertion {
 		}
 		Transaction tx = new Transaction(name, undo, barrier, admission, before, uuid, tube,
 				saved, null);
+		int sourceReferences = helper.getDxfReferenceSession().size();
 		try {
-			return tx.run(helper, proof, geometry);
+			Result result = tx.run(helper, proof, geometry);
+			if (result.getOutcome() == Outcome.INSERTED) {
+				// PRE-G9B-MAINT-A-DXF0-RC (decision RC-D6): references are never transferred
+				app.referencesNotInsertedNotice(sourceReferences);
+			}
+			return result;
 		} finally {
 			tx.finish();
 		}

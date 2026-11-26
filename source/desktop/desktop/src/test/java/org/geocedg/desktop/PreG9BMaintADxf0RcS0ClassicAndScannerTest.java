@@ -40,8 +40,12 @@ import org.geocedg.common.importer.dxf.DxfAffineTransform;
 import org.geocedg.common.importer.dxf.DxfDiagnostic;
 import org.geocedg.common.importer.dxf.DxfImportLimits;
 import org.geocedg.common.importer.dxf.DxfImportReport;
+import org.geocedg.common.importer.dxf.DxfReferenceId;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreCodec;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
 import org.geocedg.common.importer.dxf.DxfSplineReader;
 import org.geocedg.common.importer.dxf.DxfSplineReference;
+import org.geocedg.common.importer.dxf.DxfStoredReference;
 import org.geocedg.common.math.bspline.BSplineCanonicalEncoding;
 import org.geocedg.common.math.bspline.BSplineData;
 import org.geogebra.common.kernel.Kernel;
@@ -49,7 +53,6 @@ import org.geogebra.common.kernel.geos.GeoAngle;
 import org.geogebra.common.main.HTML5Export;
 import org.geogebra.desktop.CommandLineArguments;
 import org.geogebra.desktop.geogebra3D.App3D;
-import org.geogebra.desktop.gui.MyImageD;
 import org.geogebra.desktop.gui.view.consprotocol.ConstructionProtocolViewD;
 import org.geogebra.desktop.io.DocumentArchivePreflight;
 import org.geogebra.desktop.main.AppD;
@@ -58,12 +61,20 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * PRE-G9B-MAINT-A-DXF0-RC-S0, characterization of {@code cedg-reference-store/v1} section 14
- * on the unchanged product: the fixture entry against the importer, the current GeoCeDG
- * reader and writer with the entry (facts F1, F3), C-3 (GeoCeDG Classic on every save
- * route) and the current-behaviour part of C-5 (expert inspection, angle-mode check of
- * Insert File, expert worker, recovery snapshot). Today's behaviour is pinned, not the
- * behaviour the store contract requires from its implementation.
+ * {@code cedg-reference-store/v1} section 14 with the fixture entry: the fixture against the
+ * importer and the codec, the GeoCeDG reader and writer with the entry, C-3 (GeoCeDG Classic
+ * on every save route) and C-5 (expert inspection, angle-mode check of Insert File, expert
+ * worker, recovery snapshot).
+ *
+ * <p>Written by PRE-G9B-MAINT-A-DXF0-RC-S0 to pin the behaviour before the store existed
+ * (its report stays the historical record). PRE-G9B-MAINT-A-DXF0-RC turned the pins its
+ * implementation changes into regression tests of the contract: GeoCeDG reads the entry into
+ * the store and writes it back byte for byte (RC-S0: empty image, dropped on save, F1/F3);
+ * Classic preserves it opaquely on every save route (section 7.2; RC-S0: silent loss, C-3);
+ * the scanners recognize and validate it under the policy (section 5.3; RC-S0: refused at any
+ * size, C-5), and the angle-mode check no longer lets an invalid store before the XML end as
+ * ORDINARY (OBS-RC-S0-2, for the store; the generic case of another large entry is kept as it
+ * was).</p>
  */
 @ExtendWith({G9U1TestApp.Lifecycle.class,
 		PreG9BR6PlusD1DocumentUnitsTest.EmptyUnitPreferences.class,
@@ -123,6 +134,11 @@ class PreG9BMaintADxf0RcS0ClassicAndScannerTest {
 				PreG9BMaintADxf0RcS0Fixtures.minimalDocument(true)));
 		assertEquals(List.of(STORE_ENTRY, XML_ENTRY),
 				entryNames(PreG9BMaintADxf0RcS0Fixtures.minimalDocument(true)));
+		// RC: the codec writes exactly the fixture bytes for that record and identifier
+		assertArrayEquals(PreG9BMaintADxf0RcS0Fixtures.storeBytes(),
+				DxfReferenceStoreCodec.toBytes(DxfReferenceStoreSnapshot.of(List.of(
+						DxfStoredReference.admitted(DxfReferenceId.parse(
+								PreG9BMaintADxf0RcS0Fixtures.REFERENCE_ID), record)))));
 	}
 
 	static final String FIXTURE_STORE_SHA256 =
@@ -133,12 +149,13 @@ class PreG9BMaintADxf0RcS0ClassicAndScannerTest {
 	// ---------------------------------------------- current GeoCeDG reader and writer
 
 	/**
-	 * F1 and F3 today in GeoCeDG: the preflight accepts the entry, both native-open
-	 * extensions open the document, the entry becomes an empty image and nothing of it is
-	 * written by any save route.
+	 * RC (sections 4, 7, 13): the preflight validates the entry, both native-open extensions
+	 * open the document with its store, the entry is no image, and every save route writes it
+	 * back byte for byte before the construction XML. RC-S0 pinned the empty image (F1) and
+	 * the loss on save (F3).
 	 */
 	@Test
-	void geoCeDGOpensTheEntryAsAnEmptyImageAndNeverWritesItBack() throws Exception {
+	void geoCeDGOpensTheEntryIntoTheStoreAndWritesItBack() throws Exception {
 		AppGeoCeDG author = G9U1TestApp.create();
 		eval(author, "T=(7,7)");
 		byte[] base = archiveOf(author);
@@ -151,20 +168,23 @@ class PreG9BMaintADxf0RcS0ClassicAndScannerTest {
 			AppGeoCeDG app = G9U1TestApp.create();
 			assertTrue(app.loadFile(file.toFile(), false), extension);
 			assertNotNull(app.getKernel().lookupLabel("T"));
-			assertTrue(app.getDxfReferenceSession().isEmpty());
-			Object phantom = externalImages().get(PHANTOM_IMAGE);
-			assertTrue(phantom instanceof MyImageD, extension);
-			assertNull(((MyImageD) phantom).getImage());
+			assertEquals(1, app.getDxfReferenceSession().size());
+			assertNull(externalImages().get(PHANTOM_IMAGE), extension);
 			assertTrue(app.isSaved());
 			assertArrayEquals(archive, Files.readAllBytes(file), "the file is only read");
 			Path saved = temporary.resolve("geocedg-resaved" + extension.replace('.', '-')
 					+ ".cedg");
 			assertTrue(((GuiManagerGeoCeDG) app.getGuiManager()).saveAsTo(saved.toFile()));
-			assertFalse(entryNames(Files.readAllBytes(saved)).contains(STORE_ENTRY));
-			assertEquals(writerInventory(app, true), entryNames(Files.readAllBytes(saved)),
+			List<String> names = entryNames(Files.readAllBytes(saved));
+			assertEquals(names.indexOf(XML_ENTRY) - 1, names.indexOf(STORE_ENTRY),
+					"the store right before the construction XML");
+			assertEquals(writerInventory(app, true), names,
 					"the re-saved inventory is the writer's own, thumbnail included");
-			assertFalse(entryNames(app.getGgbApi().getGGBfile()).contains(STORE_ENTRY));
-			assertFalse(entryNames(Base64.getDecoder().decode(app.getGgbApi().getBase64()))
+			assertArrayEquals(PreG9BMaintADxf0RcS0Fixtures.storeBytes(),
+					PreG9BMaintADxf0RcS0Fixtures.entries(Files.readAllBytes(saved))
+							.get(STORE_ENTRY), "byte-identical entry after reopen and save");
+			assertTrue(entryNames(app.getGgbApi().getGGBfile()).contains(STORE_ENTRY));
+			assertTrue(entryNames(Base64.getDecoder().decode(app.getGgbApi().getBase64()))
 					.contains(STORE_ENTRY));
 		}
 	}
@@ -172,12 +192,13 @@ class PreG9BMaintADxf0RcS0ClassicAndScannerTest {
 	// ------------------------------------------------------------------ C-3 Classic
 
 	/**
-	 * C-3: GeoCeDG Classic opens a document carrying the entry by both extensions and loses
-	 * the entry silently on every save route. Every route writes the same inventory as
-	 * {@code MyXMLioJre.writeGeoGebraFile(OutputStream, boolean)}, the single writer they call.
+	 * C-3 and section 7.2 (decision RC-D4): GeoCeDG Classic opens a document carrying the
+	 * entry by both extensions and writes the entry back unchanged on every save route, all
+	 * of which call the single writer; GeoCeDG reopens the Classic save with its store. RC-S0
+	 * pinned the silent loss on every route. New drops the bytes with the document.
 	 */
 	@Test
-	void classicOpensTheEntryAndDropsItOnEverySaveRoute() throws Exception {
+	void classicPreservesTheEntryOpaquelyOnEverySaveRoute() throws Exception {
 		AppGeoCeDG author = G9U1TestApp.create();
 		eval(author, "T=(7,7)");
 		byte[] archive = withStore(archiveOf(author));
@@ -188,12 +209,12 @@ class PreG9BMaintADxf0RcS0ClassicAndScannerTest {
 			AppD classic = classic();
 			assertTrue(classic.loadFile(file.toFile(), false), extension);
 			assertNotNull(classic.getKernel().lookupLabel("T"), extension);
-			assertTrue(externalImages().get(PHANTOM_IMAGE) instanceof MyImageD, extension);
+			assertNull(externalImages().get(PHANTOM_IMAGE), extension);
 			classicEval(classic, "U=(8,8)");
 
 			List<String> writer = writerInventory(classic, false);
 			List<String> writerWithThumbnail = writerInventory(classic, true);
-			assertFalse(writer.contains(STORE_ENTRY));
+			assertTrue(writer.contains(STORE_ENTRY));
 			Map<String, List<String>> routes = new LinkedHashMap<>();
 			Path save = temporary.resolve("classic-save" + extension.replace('.', '-') + ".cedg");
 			assertTrue(classic.saveGeoGebraFile(save.toFile()), "Save .cedg");
@@ -216,24 +237,33 @@ class PreG9BMaintADxf0RcS0ClassicAndScannerTest {
 			routes.put("ConstructionProtocolViewD.appendBase64",
 					entryNames(Base64.getDecoder().decode(protocolHtml.toString())));
 			for (Map.Entry<String, List<String>> route : routes.entrySet()) {
-				assertFalse(route.getValue().contains(STORE_ENTRY), route.getKey());
+				assertTrue(route.getValue().contains(STORE_ENTRY), route.getKey());
 				boolean thumbnail = route.getKey().startsWith("Save")
 						|| route.getKey().equals("getBase64(true)")
 						|| route.getKey().equals("getGGBfile");
 				assertEquals(thumbnail ? writerWithThumbnail : writer, route.getValue(),
 						route.getKey() + " writes the writer's inventory");
 			}
-			// GeoCeDG reopens the Classic save without any store entry: the loss is silent.
+			assertArrayEquals(PreG9BMaintADxf0RcS0Fixtures.storeBytes(),
+					PreG9BMaintADxf0RcS0Fixtures.entries(Files.readAllBytes(save)).get(STORE_ENTRY),
+					"the opaque bytes are written back unchanged");
+			// GeoCeDG reopens the Classic save with its store.
 			AppGeoCeDG reopened = G9U1TestApp.create();
 			assertTrue(reopened.loadFile(save.toFile(), false));
 			assertNotNull(reopened.getKernel().lookupLabel("U"));
-			assertFalse(entryNames(Files.readAllBytes(save)).contains(STORE_ENTRY));
+			assertEquals(PreG9BMaintADxf0RcS0Fixtures.REFERENCE_ID, reopened
+					.getDxfReferenceSession().entries().get(0).id().hex());
+			// New drops the opaque bytes with the rest of the document
+			classic.setSaved();
+			classic.fileNew();
+			assertFalse(writerInventory(classic, false).contains(STORE_ENTRY), "New");
 		}
 	}
 
 	/**
 	 * C-3: the Classic native-open capture writes with the same writer and the restore
-	 * rereads it; a failed Open in Classic restores the document the user had.
+	 * rereads it; a failed Open in Classic restores the document the user had, its opaque
+	 * store bytes included (section 7.2).
 	 */
 	@Test
 	void classicNativeOpenCaptureUsesTheSameWriterAndRestoresOnFailure() throws Exception {
@@ -242,24 +272,54 @@ class PreG9BMaintADxf0RcS0ClassicAndScannerTest {
 		Path file = temporary.resolve("classic-target.cedg");
 		Files.write(file, withStore(archiveOf(author)));
 		AppD classic = classic();
-		classicEval(classic, "A=(1,2)");
+		Path own = temporary.resolve("classic-own.cedg");
+		AppGeoCeDG ownAuthor = G9U1TestApp.create();
+		eval(ownAuthor, "A=(1,2)");
+		Files.write(own, withStore(archiveOf(ownAuthor)));
+		assertTrue(classic.loadFile(own.toFile(), false));
 		String before = PreG9BMaintADxf0RcS0OpenRoutesTest.constructionSection(classic.getXML());
 		classic.getKernel().setUserStopsLoading(true);
 		assertFalse(classic.loadFile(file.toFile(), false));
 		assertEquals(before,
 				PreG9BMaintADxf0RcS0OpenRoutesTest.constructionSection(classic.getXML()));
 		assertNull(classic.getKernel().lookupLabel("T"));
+		assertTrue(writerInventory(classic, false).contains(STORE_ENTRY),
+				"the restored document keeps its opaque store");
+	}
+
+	/**
+	 * Section 7.2: an entry that exceeds the budget or a safety limit makes Classic refuse to
+	 * open the document, so that nothing can be lost afterwards.
+	 */
+	@Test
+	void classicRefusesAnEntryAboveTheBudgetOrASafetyLimit() throws Exception {
+		AppGeoCeDG author = G9U1TestApp.create();
+		eval(author, "T=(7,7)");
+		byte[] base = archiveOf(author);
+		String store = new String(PreG9BMaintADxf0RcS0Fixtures.storeBytes(),
+				StandardCharsets.UTF_8);
+		for (String bad : new String[] {store.replace("count=\"1\"", "count=\"10001\""),
+			store.replace("layer=\"REF\"", "layer=\"" + "x".repeat(1025) + "\"")}) {
+			Path file = temporary.resolve("classic-bad-" + bad.length() + ".cedg");
+			Files.write(file, withEntry(base, STORE_ENTRY, bad.getBytes(StandardCharsets.UTF_8)));
+			AppD classic = classic();
+			classicEval(classic, "A=(1,2)");
+			assertFalse(classic.loadFile(file.toFile(), false));
+			assertNotNull(classic.getKernel().lookupLabel("A"), "the previous document stays");
+			assertNull(classic.getKernel().lookupLabel("T"));
+		}
 	}
 
 	// ------------------------------------------------------------------ C-5 current
 
 	/**
-	 * C-5, expert inspection gate: the entry is an unknown resource, so a source or a
-	 * receiver archive that carries it is static-only, never loadable, whatever its size;
-	 * above 4 MiB the entry cap reports first.
+	 * C-5 (section 5.3): the expert inspection gate recognizes the entry and validates it
+	 * under the policy; a valid store is document content that is not transported, so source
+	 * and receiver stay loadable; an invalid one is a finding, never the 4 MiB refusal. RC-S0
+	 * pinned the refusal of any store as an unknown resource.
 	 */
 	@Test
-	void expertInspectionRefusesAnyStoreEntry() throws Exception {
+	void expertInspectionRecognizesAndValidatesTheStore() throws Exception {
 		AppGeoCeDG author = G9U1TestApp.create();
 		eval(author, "T=(7,7)");
 		byte[] base = archiveOf(author);
@@ -268,37 +328,34 @@ class PreG9BMaintADxf0RcS0ClassicAndScannerTest {
 		assertTrue(plain.loadable());
 
 		var small = GeoCeDGInspectionArchive.inspect(withStore(base));
-		assertFalse(small.loadable());
-		assertEquals(List.of(new GeoCeDGInspectionArchive.Finding(
-				GeoCeDGInspectionArchive.Code.RESOURCE, STORE_ENTRY,
-				"Resource decoder is outside the pilot")), small.findings());
-		assertEquals(GeoCeDGInspectionArchive.Disposition.STATIC_ONLY, small.entries().stream()
-				.filter(entry -> STORE_ENTRY.equals(entry.name())).findFirst().orElseThrow()
-				.disposition());
+		assertTrue(small.loadable(), String.valueOf(small.findings()));
+		assertTrue(small.findings().isEmpty());
+		assertEquals(GeoCeDGInspectionArchive.Disposition.OMITTED_TRANSPORT, small.entries()
+				.stream().filter(entry -> STORE_ENTRY.equals(entry.name())).findFirst()
+				.orElseThrow().disposition());
 
-		var atCap = GeoCeDGInspectionArchive.inspect(withEntry(base, STORE_ENTRY,
-				padded(FOUR_MIB)));
-		assertEquals(List.of(GeoCeDGInspectionArchive.Code.RESOURCE), codes(atCap));
-		var aboveCap = GeoCeDGInspectionArchive.inspect(withEntry(base, STORE_ENTRY,
+		var invalid = GeoCeDGInspectionArchive.inspect(withEntry(base, STORE_ENTRY,
 				padded(FOUR_MIB + 1)));
 		assertEquals(List.of(new GeoCeDGInspectionArchive.Finding(
-				GeoCeDGInspectionArchive.Code.LIMIT_EXCEEDED, STORE_ENTRY,
-				"Expanded byte limit")), aboveCap.findings());
-		assertFalse(aboveCap.loadable());
+				GeoCeDGInspectionArchive.Code.INVALID_XML, STORE_ENTRY,
+				"Reference store rejected: MALFORMED_STORE")), invalid.findings());
+		assertFalse(invalid.loadable());
 
-		// The receiver gate inspects the live archive: today it never carries the entry.
+		// The receiver gate inspects the live archive, which now carries the store.
 		assertTrue(GeoCeDGInspectionArchive.inspect(archiveOf(author)).loadable());
-		assertFalse(GeoCeDGInspectionArchive.inspect(withStore(archiveOf(author))).loadable(),
-				"a receiver that wrote the entry would be refused");
+		assertTrue(GeoCeDGInspectionArchive.inspect(withStore(archiveOf(author))).loadable(),
+				"a receiver that wrote the store stays loadable");
 	}
 
 	/**
-	 * C-5, angle-mode source check of Insert File: a source without an angle slider is
-	 * ordinary whatever its entries; with an angle slider in another mode the entry turns an
-	 * adaptable source into a refusal; above 4 MiB the outcome depends on the entry order.
+	 * C-5 (section 5.3): the angle-mode source check of Insert File validates the store
+	 * wherever it stands; a valid store changes no classification (RC-S0 pinned the refusal
+	 * of an adaptable source), and an invalid store is refused even before the XML
+	 * (OBS-RC-S0-2 fixed for the store). Another entry above 4 MiB placed before the XML is
+	 * the separate pre-existing debt and keeps its pinned outcome.
 	 */
 	@Test
-	void angleModeSourceCheckRefusesTheEntryOnlyForAngleSliderSources() throws Exception {
+	void angleModeSourceCheckValidatesTheStoreWhereverItStands() throws Exception {
 		AppGeoCeDG plain = G9U1TestApp.create();
 		eval(plain, "T=(7,7)");
 		var ordinary = GeoCeDGAngularSourceArchive.inspect(withStore(archiveOf(plain)),
@@ -318,18 +375,21 @@ class PreG9BMaintADxf0RcS0ClassicAndScannerTest {
 		var adaptable = GeoCeDGAngularSourceArchive.inspect(base, Kernel.ANGLE_RADIANT);
 		assertEquals(GeoCeDGAngularSourceArchive.Status.ADAPTABLE, adaptable.status(),
 				String.valueOf(adaptable.findings()));
-		var refused = GeoCeDGAngularSourceArchive.inspect(withStore(base), Kernel.ANGLE_RADIANT);
-		assertEquals(GeoCeDGAngularSourceArchive.Status.REJECTED, refused.status());
-		assertEquals(List.of(new GeoCeDGAngularSourceArchive.Finding(
-				GeoCeDGAngularSourceArchive.Refusal.UNDETERMINED, "")), refused.findings(),
-				"the refusal does not name the entry");
-		// Above 4 MiB the scan stops at the entry. Placed before geogebra.xml, where the
-		// writer of section 13 puts it, the construction is never scanned, no angle slider
-		// is seen and the mixed-mode source is classified ORDINARY (pre-existing: any large
-		// entry before the XML does the same); placed after it, the source is refused.
+		var withValidStore = GeoCeDGAngularSourceArchive.inspect(withStore(base),
+				Kernel.ANGLE_RADIANT);
+		assertEquals(GeoCeDGAngularSourceArchive.Status.ADAPTABLE, withValidStore.status(),
+				String.valueOf(withValidStore.findings()));
+		// An invalid store placed before geogebra.xml, where the writer puts it, is refused;
+		// the scan never classifies the source ORDINARY because of it.
 		var early = GeoCeDGAngularSourceArchive.inspect(withEntry(base, STORE_ENTRY,
 				padded(FOUR_MIB + 1)), Kernel.ANGLE_RADIANT);
-		assertEquals(GeoCeDGAngularSourceArchive.Status.ORDINARY, early.status());
+		assertEquals(GeoCeDGAngularSourceArchive.Status.REJECTED, early.status());
+		assertEquals(List.of(GeoCeDGAngularSourceArchive.Refusal.INVALID),
+				early.findings().stream().map(GeoCeDGAngularSourceArchive.Finding::cause)
+						.distinct().toList());
+		var plainInvalid = GeoCeDGAngularSourceArchive.inspect(withEntry(archiveOf(plain),
+				STORE_ENTRY, padded(FOUR_MIB + 1)), Kernel.ANGLE_RADIANT);
+		assertEquals(GeoCeDGAngularSourceArchive.Status.REJECTED, plainInvalid.status());
 		var earlyResource = GeoCeDGAngularSourceArchive.inspect(withEntry(base, "large.png",
 				padded(FOUR_MIB + 1)), Kernel.ANGLE_RADIANT);
 		assertEquals(GeoCeDGAngularSourceArchive.Status.ORDINARY, earlyResource.status());
@@ -338,18 +398,18 @@ class PreG9BMaintADxf0RcS0ClassicAndScannerTest {
 		var after = GeoCeDGAngularSourceArchive.inspect(PreG9BMaintADxf0RcS0Fixtures.zip(late),
 				Kernel.ANGLE_RADIANT);
 		assertEquals(GeoCeDGAngularSourceArchive.Status.REJECTED, after.status());
-		assertEquals(List.of(GeoCeDGAngularSourceArchive.Refusal.UNDETERMINED),
+		assertEquals(List.of(GeoCeDGAngularSourceArchive.Refusal.INVALID),
 				after.findings().stream().map(GeoCeDGAngularSourceArchive.Finding::cause)
 						.distinct().toList());
 	}
 
 	/**
-	 * C-5, expert worker: the worker's own inspection reports the entry of the source and
-	 * of the receiver as an unevaluated resource and loads neither; the worker transport
-	 * refuses a source file above 8 MiB before any inspection.
+	 * C-5 (section 5.3): the expert worker's own inspection no longer reports the store of the
+	 * source or of the receiver as an unevaluated resource, and its transport cap is raised by
+	 * the store budget. RC-S0 pinned the RESOURCE diagnostics and the 8 MiB cap.
 	 */
 	@Test
-	void expertWorkerReportsTheEntryAndCapsTheSourceAtEightMiB() throws Exception {
+	void expertWorkerRecognizesTheStoreAndRaisesItsCapByTheBudget() throws Exception {
 		AppGeoCeDG author = G9U1TestApp.create();
 		eval(author, "T=(7,7)");
 		AppGeoCeDG receiverApp = G9U1TestApp.create();
@@ -360,36 +420,28 @@ class PreG9BMaintADxf0RcS0ClassicAndScannerTest {
 		Files.write(receiver, withStore(archiveOf(receiverApp)));
 		AtomicReference<GeoCeDGInspectionResult> result = new AtomicReference<>();
 		onEdt(() -> result.set(new GeoCeDGExpertInspection().inspect(source, receiver)));
-		List<GeoCeDGInspectionResult.Diagnostic> resources = result.get().diagnostics().stream()
-				.filter(d -> "RESOURCE".equals(d.code())).toList();
-		assertEquals(List.of(
-				new GeoCeDGInspectionResult.Diagnostic(GeoCeDGInspectionResult.Phase.SOURCE,
-						GeoCeDGInspectionResult.Status.NOT_EVALUATED, "RESOURCE",
-						STORE_ENTRY + " Resource decoder is outside the pilot"),
-				new GeoCeDGInspectionResult.Diagnostic(GeoCeDGInspectionResult.Phase.RECEIVER,
-						GeoCeDGInspectionResult.Status.NOT_EVALUATED, "RESOURCE",
-						STORE_ENTRY + " Resource decoder is outside the pilot")), resources);
-		assertEquals(GeoCeDGInspectionResult.AdmissionState.NOT_EVALUATED,
-				result.get().admission().state());
-		assertTrue(result.get().stages().stream().allMatch(stage -> stage.objects().isEmpty()),
-				"neither document was loaded");
+		assertTrue(result.get().diagnostics().stream().noneMatch(d -> d.detail() != null
+				&& d.detail().contains(STORE_ENTRY)), String.valueOf(result.get().diagnostics()));
 
 		Path large = temporary.resolve("worker-large.cedg");
 		Files.write(large, storedArchive(archiveOf(author), EIGHT_MIB));
 		assertTrue(Files.size(large) > EIGHT_MIB);
-		IOException capped = assertThrows(IOException.class,
-				() -> GeoCeDGExpertWorker.readBounded(large, GeoCeDGInspectionArchive.MAX_ARCHIVE_BYTES));
-		assertTrue(capped.getMessage().contains("size limit"), capped.getMessage());
-		assertThrows(IOException.class, () -> GeoCeDGInspectionArchive.capture(large));
+		assertTrue(GeoCeDGInspectionArchive.archiveLimit() > Files.size(large));
+		assertEquals(Files.size(large), GeoCeDGExpertWorker.readBounded(large,
+				GeoCeDGInspectionArchive.archiveLimit()).length, "no 8 MiB refusal");
+		var captured = GeoCeDGInspectionArchive.capture(large);
+		assertFalse(captured.loadable(), "random bytes are no valid store");
+		assertEquals(List.of(GeoCeDGInspectionArchive.Code.INVALID_XML), codes(captured));
 	}
 
 	/**
-	 * C-5, recovery snapshot: the live document opened from a file with the entry never
-	 * holds it, so the snapshot accepts and omits it; a snapshot that carries an entry of
-	 * any size, 10 MiB included, passes its preflight verification (no 4 MiB cap).
+	 * C-5 (sections 5.3, 7): the live document opened from a file with the entry holds its
+	 * store, so the recovery snapshot, its copy and the staged receiver carry the entry, and
+	 * the verification validates it under the policy (no 4 MiB cap; an invalid store fails).
+	 * RC-S0 pinned that the snapshot omitted the entry and accepted any bytes.
 	 */
 	@Test
-	void recoverySnapshotAcceptsTheEntryWithoutACap() throws Exception {
+	void recoverySnapshotCarriesAndValidatesTheStore() throws Exception {
 		AppGeoCeDG author = G9U1TestApp.create();
 		eval(author, "T=(7,7)");
 		Path file = temporary.resolve("snapshot-store.cedg");
@@ -398,13 +450,15 @@ class PreG9BMaintADxf0RcS0ClassicAndScannerTest {
 		assertTrue(app.loadFile(file.toFile(), false));
 		GeoCeDGRecoverySnapshot snapshot = GeoCeDGRecoverySnapshot.capture(app, "rc-s0");
 		byte[] held = snapshot.getArchive();
-		assertFalse(entryNames(held).contains(STORE_ENTRY), "the live document lost the entry");
-		GeoCeDGRecoverySnapshot.verify(withStore(held), app, app.getUniqueId());
-		GeoCeDGRecoverySnapshot.verify(withEntry(held, STORE_ENTRY, padded(10 * 1024 * 1024)),
-				app, app.getUniqueId());
+		assertTrue(entryNames(held).contains(STORE_ENTRY), "the live document holds its store");
+		GeoCeDGRecoverySnapshot.verify(held, app, app.getUniqueId());
+		byte[] withoutStore = archiveOf(author);
+		assertThrows(GeoCeDGRecoverySnapshot.SnapshotException.class,
+				() -> GeoCeDGRecoverySnapshot.verify(withEntry(withoutStore, STORE_ENTRY,
+						padded(10 * 1024 * 1024)), app, author.getUniqueId()));
 		Path copy = temporary.resolve("snapshot-copy.cedg");
 		snapshot.writeCopy(copy, app);
-		assertFalse(entryNames(Files.readAllBytes(copy)).contains(STORE_ENTRY));
+		assertTrue(entryNames(Files.readAllBytes(copy)).contains(STORE_ENTRY));
 		snapshot.release();
 		Path staged = temporary.resolve("live-staged.cedg");
 		onEdt(() -> {
@@ -412,7 +466,7 @@ class PreG9BMaintADxf0RcS0ClassicAndScannerTest {
 				live.stageReceiver(staged);
 			}
 		});
-		assertFalse(entryNames(Files.readAllBytes(staged)).contains(STORE_ENTRY));
+		assertTrue(entryNames(Files.readAllBytes(staged)).contains(STORE_ENTRY));
 	}
 
 	// ------------------------------------------------------------------ harness

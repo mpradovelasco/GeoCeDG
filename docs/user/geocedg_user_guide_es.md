@@ -251,7 +251,7 @@ Use la barra de menús para encontrar herramientas por tarea. Las herramientas d
 
 | Menú | Acciones disponibles |
 |---|---|
-| **[A]** **Archivo** | **[G]** Nuevo archivo y Cerrar. **[G]** Abrir reciente…. **[A]** Abrir…, Guardar y Guardar como… con la política de documento nativo. **[A]** Vista previa de impresión…, Vista gráfica como imagen…, PSTricks…, PGF/TikZ… y Asymptote… usan el área de exportación de GeoCeDG. **[N]** **[!]** Exportar geometría 2D como DXF…. **[N]** Definir área de exportación…, Mostrar área de exportación, Borrar área de exportación, Definir área de exportación ISO A… y Usar el marco ISO A seleccionado. **[A]** Usar Export_1 y Export_2 activa explícitamente el recorte entre los dos puntos. **[A]** **[!]** **Insertar** reúne la inserción certificada, la revisión experta, las imágenes del portapapeles y la transferencia de estilos (sección 4.2). **[N]** **[!]** Importar referencia DXF…, su última entrada, muestra las curvas `SPLINE` de un archivo DXF como referencias de solo lectura de la sesión (sección 11.12). **[N]** **[!]** Abrir sesión de diagnóstico Classic. |
+| **[A]** **Archivo** | **[G]** Nuevo archivo y Cerrar. **[G]** Abrir reciente…. **[A]** Abrir…, Guardar y Guardar como… con la política de documento nativo. **[A]** Vista previa de impresión…, Vista gráfica como imagen…, PSTricks…, PGF/TikZ… y Asymptote… usan el área de exportación de GeoCeDG. **[N]** **[!]** Exportar geometría 2D como DXF…. **[N]** Definir área de exportación…, Mostrar área de exportación, Borrar área de exportación, Definir área de exportación ISO A… y Usar el marco ISO A seleccionado. **[A]** Usar Export_1 y Export_2 activa explícitamente el recorte entre los dos puntos. **[A]** **[!]** **Insertar** reúne la inserción certificada, la revisión experta, las imágenes del portapapeles y la transferencia de estilos (sección 4.2). **[N]** **[!]** Importar referencia DXF…, su última entrada, muestra las curvas `SPLINE` de un archivo DXF como referencias de solo lectura guardadas con el documento (sección 11.12). **[N]** **[!]** Abrir sesión de diagnóstico Classic. |
 | **[G]** **Editar** | **[G]** Deshacer, Rehacer, Mueve, Gira en torno a un punto, Seleccionar objetos, Limitar/liberar punto y Borrar. **[N]** Capa de trabajo elige la capa de los objetos nuevos de la sesión. Consulte [Menús, preferencias y atajos](#command-and-workflow-reference/16.6). |
 | **[A]** **Vista** | **[G]** **Views** activa o desactiva Álgebra, Graphics2 (segunda vista gráfica), Hoja de Cálculo, Cálculo Simbólico (CAS) y Propiedades del objeto. **[A]** **Visibilidad y estilo** incluye la orientación y la disposición de controles. **[G]** Mostrar/ocultar objeto, Mostrar/ocultar etiqueta y Copiar estilo visual. **[N]** **[!]** Mostrar indicación de orientación se aplica a resultados admitidos. **[A]** **Navegación** incluye Zoom por rectángulo, Acercar por factor, Alejar por factor y Configurar zoom de navegación…. **[G]** Desplaza Vista Gráfica, Aproximar, Alejar, Vista estándar y Mostrar todos los objetos. **[A]** **Inspección de la construcción** incluye el Protocolo de construcción con altura de filas adaptativa. **[G]** Mostrar barra de navegación de la construcción. **[N]** Inspeccionar definición… abre la definición sin cambiar el modo de Álgebra. **[A]** **Restaurar distribución de Construcción** restaura el espacio de Construcción CeDG. |
 | **[A]** **Construcción** | Los grupos de abajo incluyen las curvas semánticas y las cotas de ingeniería. |
@@ -2507,9 +2507,10 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   solo: por defecto una unidad de dibujo es una unidad del modelo. Puede elegir
   una escala uniforme o una transformación afín explícitas; solo mueven los
   puntos de control.
-- **Qué no es una referencia.** No es un objeto de GeoCeDG: no tiene nombre, no
-  aparece en Álgebra ni en el protocolo de construcción, no se puede
-  seleccionar, no atrae el cursor y ninguna herramienta ni comando la acepta.
+- **Qué no es una referencia.** No es un objeto de GeoCeDG: no tiene etiqueta de
+  objeto (su nombre es solo un nombre visible), no aparece en Álgebra ni en el
+  protocolo de construcción, no se puede seleccionar, no atrae el cursor y
+  ninguna herramienta ni comando la acepta.
   Un punto pulsado sobre ella es un punto libre corriente. No se publica para
   ella ninguna longitud, intersección ni tangente, y las exportaciones DXF y
   LaTeX la omiten.
@@ -2519,21 +2520,48 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   de exportación. PDF, SVG y EMF las conservan como trayectorias vectoriales. Las
   referencias ocultas se omiten y la segunda vista gráfica no dibuja referencias.
   Una imagen es presentación, nunca una prueba sobre la curva.
-- **Solo de sesión.** Las referencias pertenecen a la sesión de la ventana
-  abierta. Importarlas, ocultarlas y quitarlas no crea ningún paso de Deshacer
-  ni cambia la construcción. Guardar no escribe nada de ellas y muestra un
-  aviso; Nuevo, Abrir y Cerrar las retiran, de modo que al reabrir un dibujo
-  hay que importar de nuevo el archivo. El archivo DXF solo se lee.
+- **Guardadas con el documento.** Las referencias forman parte del documento,
+  fuera de la construcción: Guardar escribe en el documento una copia de sus
+  datos (los valores leídos, los valores transformados, la transformación y la
+  procedencia), y Abrir las restituye sin el archivo DXF, con el mismo orden,
+  nombres, visibilidad y preferencia de exportación. Cada referencia tiene su
+  propio identificador en el documento; importar dos veces el mismo archivo da
+  dos referencias. Importarlas, ocultarlas, renombrarlas, cambiar su preferencia
+  de exportación y quitarlas marcan el documento como modificado, de modo que
+  Nuevo, Abrir y Cerrar preguntan antes de descartarlas; nada de ello crea un
+  paso de Deshacer, y Deshacer y Rehacer nunca cambian las referencias. Copiar y
+  pegar e **Insertar** nunca transfieren referencias: tras una inserción un aviso
+  dice cuántas no se han insertado. El archivo DXF solo se lee y ya no se
+  necesita.
+- **Apertura y límites.** Al abrir, las referencias guardadas se comprueban por
+  completo (formato, valores, transformación y resúmenes de los datos). Un
+  documento cuyas referencias están dañadas, usan una versión más reciente del
+  almacén o superan el presupuesto de referencias de este equipo no se abre: un
+  mensaje nombra la causa y se conserva el documento anterior. El presupuesto
+  inicial es de 10 000 referencias y 1 500 000 valores guardados; una
+  importación que lo superaría se rechaza entera y el mensaje indica lo que
+  necesita. Un administrador puede aumentarlo con el ajuste
+  `cedg.references.store.budget` (preferencia de GeoCeDG o propiedad del
+  sistema, valor `referencias,valores`). Un nombre o texto de más de 1 024 bytes
+  se rechaza, nunca se recorta.
+- **Versiones anteriores y Classic.** GeoCeDG 1.2.2 y anteriores abren ese
+  documento, pero ignoran sus referencias y las eliminan al volver a guardarlo.
+  La sesión de diagnóstico Classic conserva sin cambios las referencias guardadas
+  en todas sus rutas de guardado.
 - **Inspección.** Tras una importación, un informe breve nombra las referencias
   admitidas (capa e identificador de la entidad) con su naturaleza y avisos
   breves; **Detalles…** muestra el resumen del archivo, la versión, los
   recuentos, la transformación, los datos estructurales y la causa de cada
   rechazo. Siempre que vuelva a ejecutar la acción con referencias presentes, la
   ventana **Referencias DXF importadas** las lista por nombre, archivo y
-  naturaleza con **Detalles…** (solo lectura: primero nombre, naturaleza y
-  visibilidad; después contrato, cierre, continuidad estructural, procedencia con
-  resúmenes del archivo y de los datos, diagnósticos y tolerancia del render),
-  **Mostrar/Ocultar** y **Quitar**.
+  naturaleza con **Detalles…** (solo lectura: primero nombre, naturaleza,
+  visibilidad y preferencia de exportación; después contrato, cierre,
+  continuidad estructural, procedencia con resúmenes del archivo y de los datos,
+  el identificador en el documento, los grupos de normal del plano leídos,
+  diagnósticos, tolerancia del render y el uso del presupuesto de referencias),
+  **Mostrar/Ocultar**, **Renombrar…**, **Exportación DXF…** (automática, incluir
+  siempre o no incluir nunca cuando se exportan referencias) y **Quitar**, que
+  pide confirmación y no se puede deshacer.
 
 La curva se dibuja a partir de una poligonal calculada una sola vez en unidades
 del modelo, con una tolerancia cordal de 10⁻⁴ veces la diagonal de la caja del
@@ -2956,8 +2984,8 @@ Estas son las limitaciones que afectan a lo que hoy puede hacer en la aplicació
   `LWPOLYLINE` aproximada.
 - La evidencia de aproximación es `ESTIMATED_ERROR`, no una cota de error global
   certificada.
-- La importación DXF solo muestra entidades `SPLINE` como referencias de
-  sesión de solo lectura (11.12). No hay exportación de viewport, exportación
+- La importación DXF solo muestra entidades `SPLINE` como referencias de solo
+  lectura guardadas con el documento (11.12). No hay exportación de viewport, exportación
   de texto, exportación del `Locus` heredado, contorneado de curvas implícitas
   ni exportación 3D.
 - LaTeX escribe Locus V2 y Spline V2 como trayectos aproximados con su

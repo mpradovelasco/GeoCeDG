@@ -35,6 +35,10 @@ import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 
 import org.geocedg.common.export.PhysicalExportScale;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreException;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreHost;
+import org.geocedg.common.importer.dxf.DxfReferenceStorePolicy;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
 import org.geocedg.common.kernel.bspline.BSplineContractException;
 import org.geocedg.common.kernel.layers.HiddenLayerMetadataException;
 import org.geocedg.common.kernel.layers.HiddenLayerSet;
@@ -114,7 +118,8 @@ import org.geogebra.editor.share.util.KeyCodes;
 /**
  * Desktop application instance bound to the GeoCeDG product profile.
  */
-public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
+public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
+		DxfReferenceStoreHost {
 	private static final Pattern TEXT_ARGUMENT = Pattern.compile("%[0-9]");
 
 	private GeoCeDGPresentationPreferences presentationPreferences;
@@ -144,6 +149,16 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 	private ExportAreaSession exportAreaSession;
 	private GeoCeDGDxfReferenceSession dxfReferenceSession;
 	private GeoCeDGDxfReferenceImport dxfReferenceImport;
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-RC (cedg-reference-store/v1 section 7.1): the store prepared by the
+	 * last successful document archive read, installed only by a committed document
+	 * transition. A startup file is read inside the host constructor, so these fields have
+	 * no initializer.
+	 */
+	private DxfReferenceStoreSnapshot preparedReferenceStore;
+	private boolean archiveBytesRoute;
+	private boolean apiDocumentParseCompleted;
+
 	private PictureExportService pictureExportService;
 	private GeoCeDGExportAreaPrompt exportAreaPrompt = GeoCeDGExportAreaPrompt.dialog();
 	private GeoCeDGIsoABorderPrompt isoABorderPrompt = GeoCeDGIsoABorderPrompt.swing();
@@ -425,6 +440,11 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 	 *         (DQ-A2-4) metadata defect, or null for any other failure
 	 */
 	private String metadataLoadErrorText(Throwable failure, String documentName) {
+		// PRE-G9B-MAINT-A-DXF0-RC (cedg-reference-store/v1 section 10): a store rejection
+		DxfReferenceStoreException store = DxfReferenceStoreException.find(failure);
+		if (store != null) {
+			return referenceStoreLoadErrorText(store, documentName);
+		}
 		UnitMetadataException units = UnitMetadataException.find(failure);
 		if (units != null) {
 			return unitLoadErrorText(units, documentName);
@@ -447,6 +467,47 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 			String documentName) {
 		return layerText("Workspace.Layer.LoadError." + rejection.getCode().name(), documentName,
 				Integer.toString(getLayerWorkspace().getMaxLayer()));
+	}
+
+	/**
+	 * @param rejection store rejection
+	 * @param documentName file or document name
+	 * @return the localized message naming the typed cause and, for a budget rejection, the
+	 *         required values and how to raise the budget
+	 */
+	String referenceStoreLoadErrorText(DxfReferenceStoreException rejection,
+			String documentName) {
+		String message = layerText("DxfReference.LoadError." + rejection.storeCause().name(),
+				documentName);
+		DxfReferenceStorePolicy policy = rejection.policy();
+		if (policy != null) {
+			message += "\n" + layerText("DxfReference.LoadError.Budget",
+					known(rejection.requiredReferences()), known(rejection.requiredValues()),
+					known(rejection.requiredBytes()), Integer.toString(policy.maxReferences()),
+					Long.toString(policy.maxValues()), Long.toString(policy.maxEntryBytes()),
+					DxfReferenceStorePolicy.CONFIGURATION_KEY);
+		}
+		return message;
+	}
+
+	private static String known(long value) {
+		return value < 0 ? "-" : Long.toString(value);
+	}
+
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-RC (decision RC-D6): Insert File never transfers references; an
+	 * informative notice states how many were not inserted.
+	 *
+	 * @param count references of the source document
+	 */
+	void referencesNotInsertedNotice(int count) {
+		if (count <= 0) {
+			return;
+		}
+		GeoCeDGStatusBar bar = getStatusBar();
+		String text = layerText("DxfReference.NotInserted", Integer.toString(count));
+		String current = bar.pasteNoticeText();
+		bar.showPasteNotice(current.isEmpty() ? text : current + " " + text);
 	}
 
 	private void showUnitLoadError(String message) {
@@ -488,6 +549,10 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 		workspace.commitOpenedDocument(blankStartupDocument || parsedHiddenLayers == null
 				? HiddenLayerSet.EMPTY : parsedHiddenLayers);
 		parsedHiddenLayers = null;
+		// PRE-G9B-MAINT-A-DXF0-RC (section 7.1 row 2): the first document's store
+		getDxfReferenceSession().install(blankStartupDocument || preparedReferenceStore == null
+				? DxfReferenceStoreSnapshot.EMPTY : preparedReferenceStore);
+		preparedReferenceStore = null;
 		layerChooser = GeoCeDGWorkingLayerChooser.dialog(this);
 		workspace.addListener(() -> {
 			// Presentation: repaint the views; this never marks the document changed.
@@ -519,7 +584,9 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 	/** PRE-G9B-R6-plus-A-2 (DQ-A2-2): a non-empty hidden set is save-relevant. */
 	@Override
 	protected boolean hasSaveRelevantDocumentPresentation() {
-		return layerWorkspace != null && !layerWorkspace.getHiddenLayers().isEmpty();
+		// PRE-G9B-MAINT-A-DXF0-RC (cedg-reference-store/v1 section 8): a non-empty store too
+		return layerWorkspace != null && !layerWorkspace.getHiddenLayers().isEmpty()
+				|| dxfReferenceSession != null && !dxfReferenceSession.isEmpty();
 	}
 
 	/** Committed native-document load transaction: every .cedg/.ggb Open route. */
@@ -532,8 +599,9 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 		resetDrawingScale();
 		if (layerWorkspaceActive) {
 			// PRE-G9B-R6-plus-G-R1 (AQ-X2, DQ-A2-6): every committed native Open, the API
-			// file and URL routes included, starts a new export-area session
-			resetDocumentSession(true);
+			// file and URL routes included, starts a new export-area session; an
+			// archive-bytes route (PRE-G9B-MAINT-A-DXF0-RC) is transport like before
+			resetDocumentSession(!archiveBytesRoute || openRouteRunning);
 		}
 	}
 
@@ -564,6 +632,7 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 	 */
 	private boolean runDocumentLoad(GeoCeDGLayerWorkspace.DocumentTransition load) {
 		parsedHiddenLayers = null;
+		preparedReferenceStore = null;
 		documentTransitionCommitted = false;
 		boolean loaded = layerWorkspace.runDocumentTransition(load);
 		if (loaded && !documentTransitionCommitted) {
@@ -604,8 +673,9 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 		documentSessionReset = true;
 		closeControlLayout();
 		clearExpertSaveState();
-		// PRE-G9B-MAINT-A-DXF0 R-a: references never survive a document replacement
-		clearDxfReferences();
+		// PRE-G9B-MAINT-A-DXF0-RC (section 7.1 item 2): the committed transition installs the
+		// prepared store by a non-throwing swap; a route without an archive installs none
+		installPreparedReferenceStore();
 		if (openRoute) {
 			getExportAreaSession().resetForDocument();
 		}
@@ -615,11 +685,56 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 		}
 	}
 
-	/** PRE-G9B-MAINT-A-DXF0 R-a: New, Open and Close clear the session references. */
+	/** PRE-G9B-MAINT-A-DXF0-RC: New, Reset without file and Close clear the store. */
 	private void clearDxfReferences() {
+		preparedReferenceStore = null;
 		if (dxfReferenceSession != null) {
 			dxfReferenceSession.clear();
 		}
+	}
+
+	private void installPreparedReferenceStore() {
+		DxfReferenceStoreSnapshot store = preparedReferenceStore;
+		preparedReferenceStore = null;
+		getDxfReferenceSession().install(store == null ? DxfReferenceStoreSnapshot.EMPTY
+				: store);
+	}
+
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-RC (cedg-reference-store/v1 section 7.1 item 1): the pending slot of
+	 * the reading operation; the live store is untouched.
+	 */
+	@Override
+	public void referenceStorePrepared(DxfReferenceStoreSnapshot store) {
+		preparedReferenceStore = store;
+	}
+
+	@Override
+	public DxfReferenceStoreSnapshot referenceStoreToWrite() {
+		return dxfReferenceSession == null ? DxfReferenceStoreSnapshot.EMPTY
+				: dxfReferenceSession.snapshot();
+	}
+
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-RC (section 7.1 row 3): archive bytes load like a native open;
+	 * the transition is transport and keeps the export area unless an Open route runs it.
+	 */
+	@Override
+	public boolean loadArchiveBytes(byte[] archive, boolean reportFailure) {
+		boolean outer = archiveBytesRoute;
+		archiveBytesRoute = true;
+		preparedReferenceStore = null;
+		try {
+			return super.loadArchiveBytes(archive, reportFailure);
+		} finally {
+			archiveBytesRoute = outer;
+			preparedReferenceStore = null;
+		}
+	}
+
+	@Override
+	protected boolean loadsArchiveBytesNatively() {
+		return true;
 	}
 
 	void closeControlLayout() {
@@ -651,6 +766,7 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 		}
 		openRouteRunning = true;
 		documentSessionReset = false;
+		preparedReferenceStore = null;
 		boolean opened = false;
 		try {
 			opened = route.getAsBoolean();
@@ -661,6 +777,7 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 		} finally {
 			openRouteRunning = outerRunning;
 			documentSessionReset = outerReset || opened;
+			preparedReferenceStore = null;
 		}
 	}
 
@@ -676,10 +793,12 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 			return;
 		}
 		parsedHiddenLayers = null;
+		preparedReferenceStore = null;
 		super.setXML(xml, clearAll);
 		if (parsedHiddenLayers != null) {
 			commitLoadedDocument();
 			if (apiDocumentReplacement) {
+				apiDocumentParseCompleted = true;
 				// PRE-G9B-R6-plus-C (DQ-C7) E5: the API document replacement whose
 				// parse completed; a tool-replacement reload carries no marker
 				resetDrawingScale();
@@ -698,11 +817,27 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 	@Override
 	public void runApiDocumentReplacement(Runnable replacement) {
 		boolean outer = apiDocumentReplacement;
+		boolean outerCompleted = apiDocumentParseCompleted;
 		apiDocumentReplacement = true;
+		apiDocumentParseCompleted = false;
+		preparedReferenceStore = null;
 		try {
-			replacement.run();
+			if (!layerWorkspaceActive) {
+				replacement.run();
+				return;
+			}
+			// PRE-G9B-MAINT-A-DXF0-RC (cedg-reference-store/v1 section 7.1 row 4): the API
+			// clearing setXML runs inside the native capture and restore; on success the
+			// session reset installs an empty store, on failure construction, file and
+			// saved state are restored and the live store never changed
+			runCapturedDocumentReplacement(() -> {
+				replacement.run();
+				return apiDocumentParseCompleted;
+			});
 		} finally {
 			apiDocumentReplacement = outer;
+			apiDocumentParseCompleted = outerCompleted;
+			preparedReferenceStore = null;
 		}
 	}
 
@@ -820,14 +955,16 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 	}
 
 	/**
-	 * @return PRE-G9B-MAINT-A-DXF0 session store R-a of imported DXF references; never part
-	 *         of the construction, its XML or its Undo history
+	 * @return PRE-G9B-MAINT-A-DXF0-RC document store R-c of imported DXF references; never
+	 *         part of the construction, its XML or its Undo history
 	 */
 	GeoCeDGDxfReferenceSession getDxfReferenceSession() {
 		if (dxfReferenceSession == null) {
 			dxfReferenceSession = new GeoCeDGDxfReferenceSession();
-			// presentation only: the overlay repaints, the document never changes
 			dxfReferenceSession.addListener(() -> getKernel().notifyRepaint());
+			// PRE-G9B-MAINT-A-DXF0-RC (section 8): every store change marks the document
+			// modified; no Undo step is stored
+			dxfReferenceSession.addModificationListener(this::setUnsaved);
 		}
 		return dxfReferenceSession;
 	}
@@ -838,6 +975,11 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 			dxfReferenceImport = new GeoCeDGDxfReferenceImport(this);
 		}
 		return dxfReferenceImport;
+	}
+
+	/** @return PRE-G9B-MAINT-A-DXF0-RC station budget of the reference store (section 5.3) */
+	DxfReferenceStorePolicy referenceStorePolicy() {
+		return ((AppConfigGeoCeDG) getConfig()).getReferenceStorePolicy();
 	}
 
 	/** File -> Import DXF reference... (import.dxf-reference). */
@@ -2581,19 +2723,18 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 		if (saved && expert) {
 			expertSaveState.savedCopy();
 		}
-		if (saved && dxfReferenceSession != null && !dxfReferenceSession.isEmpty()) {
-			// PRE-G9B-MAINT-A-DXF0 R-a: nothing of the references was written (non-blocking)
-			getStatusBar().showPasteNotice(layerText("DxfReference.SessionOnly"));
-		}
 		return saved;
 	}
 
 	@Override
 	protected AppConfig createDocumentPreflightConfig() {
 		AppConfigGeoCeDG config = (AppConfigGeoCeDG) getConfig();
-		return new AppConfigGeoCeDG(config.getRuntimeFeatureService()
+		AppConfigGeoCeDG preflight = new AppConfigGeoCeDG(config.getRuntimeFeatureService()
 				.isLocusV2CreationEnabled(), config.getRuntimeFeatureService()
 						.isExtendedDxfEnabled());
+		// PRE-G9B-MAINT-A-DXF0-RC: the preflight applies the same station budget
+		preflight.setReferenceStorePolicy(config.getReferenceStorePolicy());
+		return preflight;
 	}
 
 	/**
@@ -2606,13 +2747,16 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 	 * changes durable identity, serialization or geometric meaning.
 	 */
 	private static AppConfigGeoCeDG createConfig(CommandLineArguments args) {
-		return new AppConfigGeoCeDG(
+		AppConfigGeoCeDG config = new AppConfigGeoCeDG(
 				args == null ? AppConfigGeoCeDG.DEFAULT_LOCUS_V2_CREATION_ENABLED
 						: args.getBooleanValue(RuntimeFeatureService.LOCUS_V2_ARGUMENT,
 								AppConfigGeoCeDG.DEFAULT_LOCUS_V2_CREATION_ENABLED),
 				args == null ? AppConfigGeoCeDG.DEFAULT_EXTENDED_DXF_ENABLED
 						: args.getBooleanValue(RuntimeFeatureService.EXTENDED_DXF_ARGUMENT,
 								AppConfigGeoCeDG.DEFAULT_EXTENDED_DXF_ENABLED));
+		// PRE-G9B-MAINT-A-DXF0-RC (cedg-reference-store/v1 section 5.3): the station budget
+		config.setReferenceStorePolicy(GeoCeDGDxfReferenceSession.stationPolicy());
+		return config;
 	}
 
 	private void bindFeatureService(AppConfigGeoCeDG config) {
@@ -2630,6 +2774,8 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder {
 
 	@Override
 	protected void prepareNativeDocumentAppearance() {
+		// PRE-G9B-MAINT-A-DXF0-RC (section 7.1 item 1): every native load starts empty-handed
+		preparedReferenceStore = null;
 		if (GeoGebraPreferencesD.getPref() instanceof GeoGebraPortablePreferences portable) {
 			setLabelingStyle(portable.getFactoryLabelingStyle(this).getValue());
 		}

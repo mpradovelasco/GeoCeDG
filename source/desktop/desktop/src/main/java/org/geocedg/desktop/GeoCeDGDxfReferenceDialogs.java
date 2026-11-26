@@ -11,6 +11,7 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.io.File;
 import java.util.List;
+import java.util.function.Supplier;
 
 import javax.annotation.CheckForNull;
 import javax.swing.BorderFactory;
@@ -33,10 +34,12 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 
 import org.geocedg.common.importer.dxf.DxfAffineTransform;
 import org.geocedg.common.importer.dxf.DxfImportReport;
+import org.geocedg.common.importer.dxf.DxfReferenceExportPreference;
+import org.geocedg.common.importer.dxf.DxfStoredReference;
 
 /**
  * Swing projections of the DXF reference import: file chooser, units and transformation
- * dialog, read-only text window and the session manager. Texts come from the product
+ * dialog, read-only text window and the reference manager. Texts come from the product
  * profile ({@code localized_text}). Thin by design: the behaviour lives in
  * {@link GeoCeDGDxfReferenceImport} and {@link GeoCeDGDxfReferenceSession}.
  */
@@ -177,59 +180,111 @@ final class GeoCeDGDxfReferenceDialogs {
 				JOptionPane.INFORMATION_MESSAGE);
 	}
 
-	/** Modal session manager: list, inspect (read-only), show/hide, remove, import, close. */
+	/**
+	 * Modal reference manager (PRE-G9B-MAINT-A-DXF0-RC): list, Details... (read-only), show or
+	 * hide, rename, export preference, remove with confirmation, import, close. Every
+	 * operation addresses the reference by its identifier (store contract section 6).
+	 */
 	static void openManager(AppGeoCeDG app) {
 		JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(app.getMainComponent()),
 				app.layerText("DxfReference.Title"), Dialog.ModalityType.APPLICATION_MODAL);
 		DefaultListModel<String> model = new DefaultListModel<>();
 		JList<String> list = new JList<>(model);
 		list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		GeoCeDGDxfReferenceSession store = app.getDxfReferenceSession();
 		Runnable refill = () -> {
+			int selected = list.getSelectedIndex();
 			model.clear();
-			List<GeoCeDGDxfReferenceSession.Entry> entries = app.getDxfReferenceSession()
-					.entries();
-			for (GeoCeDGDxfReferenceSession.Entry entry : entries) {
-				// PRE-G9B-MAINT-A-DXF0-R1: recognizable name, nature and visibility only
+			List<DxfStoredReference> entries = store.entries();
+			for (DxfStoredReference entry : entries) {
 				model.addElement(GeoCeDGDxfReferenceText.listLine(app, entry));
 			}
 			if (entries.isEmpty()) {
 				model.addElement(app.layerText("DxfReference.Empty"));
+			} else if (selected >= 0) {
+				list.setSelectedIndex(Math.min(selected, entries.size() - 1));
 			}
+		};
+		Supplier<DxfStoredReference> selection = () -> {
+			int index = list.getSelectedIndex();
+			List<DxfStoredReference> entries = store.entries();
+			return index >= 0 && index < entries.size() ? entries.get(index) : null;
 		};
 		refill.run();
 		JButton importButton = new JButton(app.layerText("DxfReference.Import"));
 		JButton inspect = new JButton(app.layerText("DxfReference.Inspect"));
 		JButton visibility = new JButton(app.layerText("DxfReference.ToggleVisibility"));
+		JButton rename = new JButton(app.layerText("DxfReference.Rename"));
+		JButton export = new JButton(app.layerText("DxfReference.ExportPreference"));
 		JButton remove = new JButton(app.layerText("DxfReference.Remove"));
 		JButton close = new JButton(app.layerText("DxfReference.Close"));
 		importButton.addActionListener(event -> {
 			File file = chooseFile(app);
 			if (file != null) {
-				new GeoCeDGDxfReferenceImport(app).importFile(file);
+				app.getDxfReferenceImport().importFile(file);
 			}
 			refill.run();
 		});
 		inspect.addActionListener(event -> {
-			int index = list.getSelectedIndex();
-			if (index >= 0 && index < app.getDxfReferenceSession().size()) {
+			DxfStoredReference stored = selection.get();
+			if (stored != null) {
 				showText(app, app.layerText("DxfReference.Inspector.Title"),
-						GeoCeDGDxfReferenceText.inspector(app,
-								app.getDxfReferenceSession().entries().get(index)));
+						GeoCeDGDxfReferenceText.inspector(app, stored, store.snapshot()));
 			}
 		});
 		visibility.addActionListener(event -> {
-			int index = list.getSelectedIndex();
-			if (index >= 0 && index < app.getDxfReferenceSession().size()) {
-				app.getDxfReferenceSession().setVisible(index,
-						!app.getDxfReferenceSession().entries().get(index).isVisible());
+			DxfStoredReference stored = selection.get();
+			if (stored != null) {
+				store.setVisible(stored.id(), !stored.visible());
 				refill.run();
-				list.setSelectedIndex(index);
 			}
 		});
+		rename.addActionListener(event -> {
+			DxfStoredReference stored = selection.get();
+			if (stored == null) {
+				return;
+			}
+			Object answer = JOptionPane.showInputDialog(dialog,
+					app.layerText("DxfReference.Rename.Prompt"),
+					app.layerText("DxfReference.Rename"), JOptionPane.PLAIN_MESSAGE, null, null,
+					GeoCeDGDxfReferenceText.displayName(stored));
+			if (answer != null) {
+				String text = answer.toString();
+				refuse(app, GeoCeDGDxfReferenceImport.rename(app, stored.id(),
+						text.isEmpty() ? null : text));
+				refill.run();
+			}
+		});
+		export.addActionListener(event -> {
+			DxfStoredReference stored = selection.get();
+			if (stored == null) {
+				return;
+			}
+			DxfReferenceExportPreference[] preferences = DxfReferenceExportPreference.values();
+			String[] labels = new String[preferences.length];
+			for (int i = 0; i < preferences.length; i++) {
+				labels[i] = GeoCeDGDxfReferenceText.exportLabel(app, preferences[i]);
+			}
+			Object answer = JOptionPane.showInputDialog(dialog,
+					app.layerText("DxfReference.ExportPreference.Prompt"),
+					app.layerText("DxfReference.ExportPreference"), JOptionPane.PLAIN_MESSAGE,
+					null, labels, labels[stored.exportPreference().ordinal()]);
+			for (int i = 0; answer != null && i < labels.length; i++) {
+				if (labels[i].equals(answer)) {
+					refuse(app, GeoCeDGDxfReferenceImport.setExportPreference(app, stored.id(),
+							preferences[i]));
+				}
+			}
+			refill.run();
+		});
 		remove.addActionListener(event -> {
-			int index = list.getSelectedIndex();
-			if (index >= 0 && index < app.getDxfReferenceSession().size()) {
-				app.getDxfReferenceSession().remove(index);
+			DxfStoredReference stored = selection.get();
+			if (stored != null && JOptionPane.showConfirmDialog(dialog,
+					GeoCeDGDxfReferenceText.removeConfirmation(app, stored,
+							store.derivedConstructionCount(stored.id())),
+					app.layerText("DxfReference.Remove"), JOptionPane.OK_CANCEL_OPTION,
+					JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION) {
+				store.remove(stored.id());
 				refill.run();
 			}
 		});
@@ -238,17 +293,24 @@ final class GeoCeDGDxfReferenceDialogs {
 		buttons.add(importButton);
 		buttons.add(inspect);
 		buttons.add(visibility);
+		buttons.add(rename);
+		buttons.add(export);
 		buttons.add(remove);
 		buttons.add(close);
 		JPanel content = new JPanel(new BorderLayout(6, 6));
 		content.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-		content.add(new JLabel(app.layerText("DxfReference.SessionOnlyHint")),
-				BorderLayout.NORTH);
+		content.add(new JLabel(app.layerText("DxfReference.StoredHint")), BorderLayout.NORTH);
 		content.add(new JScrollPane(list), BorderLayout.CENTER);
 		content.add(buttons, BorderLayout.SOUTH);
 		dialog.setContentPane(content);
 		dialog.pack();
 		dialog.setLocationRelativeTo(app.getMainComponent());
 		dialog.setVisible(true);
+	}
+
+	private static void refuse(AppGeoCeDG app, @CheckForNull String message) {
+		if (message != null) {
+			showText(app, app.layerText("DxfReference.Title"), message);
+		}
 	}
 }

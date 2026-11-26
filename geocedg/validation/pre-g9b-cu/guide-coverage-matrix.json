@@ -2459,7 +2459,7 @@
           "dxf-export/11.12"
         ]
       },
-      "notes": "PRE-G9B-MAINT-A-DXF0 (R1: last entry of File > Insert): the entry is listed in section 3.2; section 11.12 gives the admitted entities, units and transformation, the read-only session behaviour and the inspector.",
+      "notes": "PRE-G9B-MAINT-A-DXF0 (R1: last entry of File > Insert): the entry is listed in section 3.2; section 11.12 gives the admitted entities, units and transformation, the references saved with the document (PRE-G9B-MAINT-A-DXF0-RC, cedg-reference-store/v1), their limits and the inspector.",
       "label_es": "Importar referencia DXF…",
       "classification_group": "file-dxf-reference"
     },

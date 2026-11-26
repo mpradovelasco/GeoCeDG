@@ -37,13 +37,14 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import org.geocedg.common.importer.dxf.DxfAffineTransform;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
+import org.geocedg.common.importer.dxf.DxfStoredReference;
 import org.geocedg.common.kernel.layers.HiddenLayerSet;
 import org.geocedg.common.main.settings.config.AppConfigGeoCeDG;
 import org.geogebra.common.jre.io.MyXMLioJre;
 import org.geogebra.desktop.CommandLineArguments;
 import org.geogebra.desktop.gui.FileDropTargetListener;
 import org.geogebra.desktop.gui.GuiManagerD;
-import org.geogebra.desktop.gui.MyImageD;
 import org.geogebra.desktop.gui.menubar.LoadFileListener;
 import org.geogebra.desktop.main.AppD;
 import org.geogebra.desktop.main.LocalizationD;
@@ -60,15 +61,18 @@ import org.mockito.Mockito;
 import com.sun.net.httpserver.HttpServer;
 
 /**
- * PRE-G9B-MAINT-A-DXF0-RC-S0, C-1 of {@code cedg-reference-store/v1} section 14: every
- * document route of section 7.1, characterized on the unchanged product with a document
- * that carries the {@code geocedg_references.xml} entry and with a failure injected after the
- * archive entries were read. The session store {@code R-a} stands for the future document
- * store: today it is cleared exactly where a committed transition resets the document
- * session, so its survival or loss shows where a prepared store could be committed.
+ * C-1 of {@code cedg-reference-store/v1} section 14: every document route of section 7.1 with
+ * a document that carries the {@code geocedg_references.xml} entry and a failure injected
+ * after the archive entries were read.
  *
- * <p>These tests pin today's behaviour; they make no product change and assert nothing the
- * store contract would require from the implementation.</p>
+ * <p>Written by PRE-G9B-MAINT-A-DXF0-RC-S0 to pin the behaviour before the store existed
+ * (its report stays the historical record). PRE-G9B-MAINT-A-DXF0-RC turned the pins its
+ * implementation changes into regression tests of the contract (section 7.1): every route,
+ * the four former F8 routes and the API clearing {@code setXML} included, now restores
+ * construction, file and saved state together on failure; the entry is never registered as
+ * an image (F1); a committed transition installs the prepared store of the new document
+ * instead of clearing the session store; the writer writes the store back (F3); a non-empty
+ * store is save-relevant (section 8). Pins that RC does not change are kept as they were.</p>
  */
 @ExtendWith({G9U1TestApp.Lifecycle.class,
 		PreG9BR6PlusD1DocumentUnitsTest.EmptyUnitPreferences.class,
@@ -104,22 +108,26 @@ class PreG9BMaintADxf0RcS0OpenRoutesTest {
 	}
 
 	/** Observable document state a route may replace or must leave alone. */
-	private record State(String construction,
-			List<GeoCeDGDxfReferenceSession.Entry> references, File currentFile,
-			boolean saved) {
+	private record State(String construction, DxfReferenceStoreSnapshot store,
+			File currentFile, boolean saved) {
 		static State of(AppGeoCeDG app) {
 			return new State(constructionSection(app.getXML()),
-					app.getDxfReferenceSession().entries(), app.getCurrentFile(), app.isSaved());
+					app.getDxfReferenceSession().snapshot(), app.getCurrentFile(), app.isSaved());
+		}
+
+		List<DxfStoredReference> references() {
+			return store.references();
 		}
 	}
 
 	// ------------------------------------------------------------------ C-1, routes
 
 	/**
-	 * A failure injected into the live parse, after the archive loop read the store entry:
-	 * transactional routes restore construction, file and saved state and never reach the
-	 * session reset, so the references survive; the routes without a transaction (F8) lose
-	 * the construction while the references survive, paired with an empty document.
+	 * A failure injected into the live parse, after the archive loop read the store entry.
+	 * RC (section 7.1): every route restores construction, file and saved state and never
+	 * installs the prepared store, so the live store is the same snapshot. RC-S0 pinned that
+	 * the four untransacted routes (F8) lost the construction and that the entry became an
+	 * empty image (F1); both pins are now the contract regressions below.
 	 */
 	@ParameterizedTest
 	@EnumSource(Route.class)
@@ -130,7 +138,7 @@ class PreG9BMaintADxf0RcS0OpenRoutesTest {
 		Target target = target(live, route);
 		State before = State.of(app);
 		assertEquals(2, before.references().size());
-		assertTrue(before.saved(), "importing references does not mark the document modified");
+		assertTrue(before.saved(), "the live document with its references is saved");
 		externalImages().remove(PHANTOM_IMAGE);
 
 		app.getKernel().setUserStopsLoading(true);
@@ -139,45 +147,49 @@ class PreG9BMaintADxf0RcS0OpenRoutesTest {
 
 		State after = State.of(app);
 		assertReferencesUnchanged(before, after, route.name());
-		if (route.transactional) {
-			assertEquals(before.construction(), after.construction(), route + ": restored");
-			assertEquals(before.currentFile(), after.currentFile(), route.name());
-			assertEquals(before.saved(), after.saved(), route.name());
-		} else {
-			assertNull(app.getKernel().lookupLabel("A"), route + ": construction lost (F8)");
-			assertNull(app.getKernel().lookupLabel("T"), route + ": nothing loaded");
-			assertNull(after.currentFile(), route + ": the current file was reset");
-		}
+		// RC: restored on every route; RC-S0 pinned the F8 loss when !route.transactional
+		assertEquals(before.construction(), after.construction(), route + ": restored");
+		assertNotNull(app.getKernel().lookupLabel("A"), route.name());
+		assertNull(app.getKernel().lookupLabel("T"), route + ": nothing loaded");
+		assertEquals(before.currentFile(), after.currentFile(), route.name());
+		assertEquals(before.saved(), after.saved(), route.name());
 		if (route == Route.LOAD_URL_ARCHIVE_BYTES) {
+			// OBS-RC-S0-3, pre-existing and unchanged by RC
 			assertEquals(Boolean.TRUE, result, "loadURL reports success for any UEs payload");
 		}
-		if (route.readsArchive()) {
-			Object phantom = externalImages().get(PHANTOM_IMAGE);
-			assertTrue(phantom instanceof MyImageD, route + ": the entry reached loadBitmap");
-			assertNull(((MyImageD) phantom).getImage(), "an empty image is registered (F1)");
-		}
+		// RC: the entry is never an image (RC-S0 pinned the empty image of F1)
+		assertNull(externalImages().get(PHANTOM_IMAGE), route + ": no phantom image");
 	}
 
-	/** The same routes without a failure: every one commits through the session reset. */
+	/**
+	 * The same routes without a failure: every one commits the new document with its own
+	 * store (RC, section 7.1 item 2); RC-S0 pinned that the session store was cleared and
+	 * that the writer never wrote the entry back (F3).
+	 */
 	@ParameterizedTest
 	@EnumSource(Route.class)
-	void aSuccessfulRouteReplacesTheDocumentAndClearsTheReferences(Route route)
+	void aSuccessfulRouteReplacesTheDocumentTogetherWithItsStore(Route route)
 			throws Exception {
 		Live live = live();
 		AppGeoCeDG app = live.app();
 		Target target = target(live, route);
 		run(route, app, target);
-		assertTrue(app.getDxfReferenceSession().isEmpty(), route + ": session reset ran");
+		if (route.readsArchive()) {
+			assertEquals(1, app.getDxfReferenceSession().size(), route + ": the new store");
+			assertEquals(PreG9BMaintADxf0RcS0Fixtures.REFERENCE_ID, app.getDxfReferenceSession()
+					.entries().get(0).id().hex(), route.name());
+		} else {
+			assertTrue(app.getDxfReferenceSession().isEmpty(),
+					route + ": an XML replacement installs an empty store");
+		}
 		String expected = route == Route.RESET_WITH_FILE ? "A" : "T";
 		assertNotNull(app.getKernel().lookupLabel(expected), route + ": document replaced");
 		if (route != Route.RESET_WITH_FILE) {
 			assertNull(app.getKernel().lookupLabel("A"), route.name());
 		}
-		if (route.readsArchive()) {
-			assertFalse(app.getXML().contains("geocedgReferenceStore"), route.name());
-			assertFalse(entryNames(app).contains(STORE_ENTRY),
-					route + ": the live writer never writes the entry back (F3)");
-		}
+		assertFalse(app.getXML().contains("geocedgReferenceStore"), route.name());
+		assertEquals(route.readsArchive(), entryNames(app).contains(STORE_ENTRY),
+				route + ": the writer writes the store back");
 	}
 
 	/**
@@ -197,9 +209,10 @@ class PreG9BMaintADxf0RcS0OpenRoutesTest {
 	}
 
 	/**
-	 * The startup document is read inside the host constructor, before the session store
-	 * exists; a command-line document carrying the entry opens, and a {@code base64://}
-	 * startup archive that fails after the entry was read ends in a blank document.
+	 * The startup document is read inside the host constructor, before the store exists; RC
+	 * installs its prepared store at the startup workspace initialization (section 7.1 row
+	 * 2), where RC-S0 pinned an empty session store and the phantom image. A {@code base64://}
+	 * startup archive that fails after the entry was read still ends in a blank document.
 	 */
 	@Test
 	void startupReadsTheEntryBeforeTheSessionExistsAndAFailedStartupEndsBlank()
@@ -212,8 +225,11 @@ class PreG9BMaintADxf0RcS0OpenRoutesTest {
 				new JPanel()));
 		started.setErrorDialogsActive(false);
 		assertNotNull(started.getKernel().lookupLabel("S"));
-		assertTrue(started.getDxfReferenceSession().isEmpty());
-		assertTrue(externalImages().get(PHANTOM_IMAGE) instanceof MyImageD);
+		assertEquals(1, started.getDxfReferenceSession().size());
+		assertEquals(PreG9BMaintADxf0RcS0Fixtures.REFERENCE_ID,
+				started.getDxfReferenceSession().entries().get(0).id().hex());
+		assertTrue(started.isSaved());
+		assertNull(externalImages().get(PHANTOM_IMAGE));
 
 		byte[] broken = PreG9BMaintADxf0RcS0Fixtures.withEntry(
 				PreG9BMaintADxf0RcS0Fixtures.zip(Map.of(PreG9BMaintADxf0RcS0Fixtures.XML_ENTRY,
@@ -230,12 +246,13 @@ class PreG9BMaintADxf0RcS0OpenRoutesTest {
 	}
 
 	/**
-	 * F12 and section 8 today: the references are not save-relevant, so New, Reset without a
-	 * file and Close clear them without a save prompt when the construction is saved, and an
-	 * empty construction stays "saved" even after {@code setUnsaved}.
+	 * New, Reset without a file and Close clear the store without a prompt when the document
+	 * is saved. RC (section 8): a non-empty store is save-relevant and every store change
+	 * marks the document modified; RC-S0 pinned that an empty construction with references
+	 * stayed "saved" even after {@code setUnsaved} (F12).
 	 */
 	@Test
-	void newResetAndCloseClearTheReferencesWithoutAPromptWhenTheConstructionIsSaved()
+	void newResetAndCloseClearTheStoreWithoutAPromptWhenTheDocumentIsSaved()
 			throws Exception {
 		try (MockedStatic<JOptionPane> pane = Mockito.mockStatic(JOptionPane.class)) {
 			AppGeoCeDG created = live().app();
@@ -253,15 +270,19 @@ class PreG9BMaintADxf0RcS0OpenRoutesTest {
 			pane.verifyNoInteractions();
 		}
 		AppGeoCeDG empty = G9U1TestApp.create();
+		assertTrue(empty.isSaved());
 		importReferences(empty);
+		assertFalse(empty.isSaved(), "an import marks the document modified");
+		empty.setSaved();
 		empty.setUnsaved();
-		assertTrue(empty.isSaved(), "an empty construction with references counts as saved");
+		assertFalse(empty.isSaved(), "an empty construction with references is save-relevant");
 	}
 
 	/**
 	 * Insert File reads the source in hidden helpers and never clears or replaces the
-	 * receiver; a failure after the insertion commit recovers the receiver without touching
-	 * its references.
+	 * receiver store; a failure after the insertion commit recovers the receiver without
+	 * touching it. RC (decision RC-D6): an informative notice states how many references of
+	 * the source were not inserted.
 	 */
 	@Test
 	void insertFileNeverTouchesTheReceiverReferences() throws Exception {
@@ -278,6 +299,8 @@ class PreG9BMaintADxf0RcS0OpenRoutesTest {
 				String.valueOf(inserted.get().getMessage()));
 		assertNotNull(app.getKernel().lookupLabel("T"));
 		assertReferencesUnchanged(before, State.of(app), "Insert File");
+		assertTrue(app.getStatusBar().pasteNoticeText().contains("1 DXF references"),
+				app.getStatusBar().pasteNoticeText());
 
 		Live failing = live();
 		AppGeoCeDG receiver = failing.app();
@@ -301,8 +324,8 @@ class PreG9BMaintADxf0RcS0OpenRoutesTest {
 	/**
 	 * Native restore and the clipboard-image recovery re-read a full archive with the
 	 * native reader: the parse report of that reread reaches the host, no commit consumes
-	 * it, and the references stay. A pending store slot would need the clearing of section
-	 * 7.1 item 1.
+	 * it, and the live store stays the same snapshot; RC clears the pending store slot at the
+	 * start of every route (section 7.1 item 1).
 	 */
 	@Test
 	void aRestoreOrRecoveryRereadReportsAParseThatNoCommitConsumes() throws Exception {
@@ -318,7 +341,9 @@ class PreG9BMaintADxf0RcS0OpenRoutesTest {
 				"the restore of the failed API open left a report no commit consumed");
 		assertReferencesUnchanged(before, State.of(app), "API openFile restore");
 
-		byte[] snapshot = withStore(GeoCeDGExpertIntegrity.nativeArchive(app));
+		// RC: the live archive already carries the live store (RC-S0 added the fixture entry)
+		byte[] snapshot = GeoCeDGExpertIntegrity.nativeArchive(app);
+		assertTrue(PreG9BMaintADxf0RcS0Fixtures.entryNames(snapshot).contains(STORE_ENTRY));
 		setParsedHiddenLayers(app, null);
 		((MyXMLioJre) app.getXMLio()).readNativeZipFromInputStream(
 				new java.io.ByteArrayInputStream(snapshot));
@@ -474,6 +499,8 @@ class PreG9BMaintADxf0RcS0OpenRoutesTest {
 		Path file = temporary.resolve("live-" + System.nanoTime() + ".cedg");
 		assertTrue(((GuiManagerGeoCeDG) app.getGuiManager()).saveAsTo(file.toFile()));
 		importReferences(app);
+		// RC (section 8): the import marked the document modified; the routes start saved
+		app.setSaved();
 		return new Live(app, file);
 	}
 
@@ -506,10 +533,7 @@ class PreG9BMaintADxf0RcS0OpenRoutesTest {
 	}
 
 	private static void assertReferencesUnchanged(State before, State after, String route) {
-		assertEquals(before.references().size(), after.references().size(), route);
-		for (int i = 0; i < before.references().size(); i++) {
-			assertSame(before.references().get(i), after.references().get(i), route);
-		}
+		assertSame(before.store(), after.store(), route + ": the live store never changed");
 	}
 
 	static String constructionSection(String documentXml) {

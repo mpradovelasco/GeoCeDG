@@ -33,6 +33,7 @@ import org.geogebra.common.GeoGebraConstants;
 import org.geogebra.common.awt.GBufferedImage;
 import org.geogebra.common.euclidian.EuclidianView;
 import org.geogebra.common.jre.plugin.GgbAPIJre;
+import org.geogebra.common.jre.util.Base64;
 import org.geogebra.common.main.App.ExportType;
 import org.geogebra.common.main.Localization;
 import org.geogebra.common.plugin.JsObjectWrapper;
@@ -110,6 +111,24 @@ public class GgbAPID extends GgbAPIJre {
 	@Override
 	public synchronized void setXML(String xml) {
 		((AppD) app).runApiDocumentReplacement(() -> super.setXML(xml));
+	}
+
+	/**
+	 * Opens a construction given as a Base64 archive. GeoCeDG (2026-11-26):
+	 * PRE-G9B-MAINT-A-DXF0-RC, cedg-reference-store/v1 section 7.1 (F8 routes): the
+	 * archive goes through the single archive-bytes entry of the host, which a product
+	 * may load as a native document transaction.
+	 */
+	@Override
+	public synchronized void setBase64(String base64) {
+		byte[] zipFile;
+		try {
+			zipFile = Base64.decode(base64);
+		} catch (Exception e) {
+			Log.debug(e);
+			return;
+		}
+		((AppD) app).loadArchiveBytes(zipFile, false);
 	}
 
 	/**
