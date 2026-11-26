@@ -177,7 +177,79 @@ class PreG9BMaintADxf0ExpConformanceFixturesTest extends BaseUnitTest {
 					.handle("W" + r))));
 		}
 		files.put("rx16-sweep-weights", export(weightSweep));
+		// RX-A1 (section 12.4): random sweeps inside the experimental AutoCAD envelope; the
+		// three sweeps above are the adversarial fixtures outside it
+		List<DxfStoredReference> coordinatesInside = new ArrayList<>();
+		for (int r = 0; r < 30; r++) {
+			int n = 30;
+			double[] knots = new double[n + 3];
+			double[] xs = new double[n + 1];
+			double[] ys = new double[n + 1];
+			for (int i = 0; i < knots.length; i++) {
+				knots[i] = Math.max(0, Math.min(n, i - 1));
+			}
+			for (int i = 0; i <= n; i++) {
+				xs[i] = decade(random, -99, 69);
+				ys[i] = decade(random, -99, 69);
+			}
+			coordinatesInside.add(stored(400 + r, read(source(1, knots, xs, ys)
+					.handle("SE" + r))));
+		}
+		files.put("rx16-envelope-sweep-coordinates", export(coordinatesInside));
+		List<DxfStoredReference> knotsInside = new ArrayList<>();
+		for (int r = 0; r < 10; r++) {
+			int n = 20;
+			double[] knots = new double[n + 3];
+			double cumulative = 0;
+			for (int i = 2; i <= n + 1; i++) {
+				// gaps of at least 1.0E-7 keep every rounded span width above 1.0E-8
+				cumulative += Math.abs(decade(random, -7, 2));
+				knots[i] = cumulative;
+			}
+			knots[n + 2] = knots[n + 1];
+			double[] xs = new double[n + 1];
+			double[] ys = new double[n + 1];
+			for (int i = 0; i <= n; i++) {
+				xs[i] = i;
+				ys[i] = (i % 3) - 1;
+			}
+			knotsInside.add(stored(500 + r, read(source(1, knots, xs, ys).handle("KE" + r))));
+		}
+		files.put("rx16-envelope-sweep-knots", export(knotsInside));
+		List<DxfStoredReference> weightsInside = new ArrayList<>();
+		for (int r = 0; r < 10; r++) {
+			int n = 10;
+			double[] knots = new double[n + 4];
+			for (int i = 0; i < knots.length; i++) {
+				knots[i] = Math.max(0, Math.min(n - 1, i - 2));
+			}
+			double[] xs = new double[n + 1];
+			double[] ys = new double[n + 1];
+			String[] weights = new String[n + 1];
+			int scale = -8 + random.nextInt(55);
+			for (int i = 0; i <= n; i++) {
+				xs[i] = Math.cos(i * 0.5) * (1 + i);
+				ys[i] = Math.sin(i * 0.5) * (1 + i);
+				weights[i] = Double.toString(Math.abs(decade(random, scale, scale + 4)));
+			}
+			weightsInside.add(stored(600 + r, read(source(2, knots, xs, ys).weights(weights)
+					.handle("WE" + r))));
+		}
+		files.put("rx16-envelope-sweep-weights", export(weightsInside));
+		for (Map.Entry<String, String> file : files.entrySet()) {
+			if (file.getKey().startsWith("rx16-envelope")) {
+				assertEnvelope(file.getValue(), true);
+			}
+		}
 		return files;
+	}
+
+	private static void assertEnvelope(String text, boolean inside) {
+		for (org.geocedg.common.importer.dxf.DxfSplineReference record
+				: PreG9BMaintADxf0ExpFixtures.reimport(text)) {
+			assertEquals(inside, DxfReferenceAutoCadEnvelope.check(record.sourceData())
+					.isEmpty(), record.handle());
+		}
 	}
 
 	private static String sha256(String text) {

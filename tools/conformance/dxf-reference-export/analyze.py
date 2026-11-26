@@ -9,6 +9,10 @@ Three levels are kept apart (RX-D18):
    never from a derived math object (RX-17).
 3. AutoCAD conformance (RX-16): per value within 4 ulp of the written binary64 (initial criterion
    for AutoCAD 2026, ACADVER 25.1, only), structure preserved, geometry within the tolerance.
+   Amendment RX-A1 (section 12.4): a finding on an entity inside the experimental envelope
+   (weights >= 1.0E-8, |coordinates| <= 1.0E70, knot spans >= 1.0E-8) is a FAILURE; outside it,
+   a DOCUMENTED_READER_LIMITATION, recorded and never PASS. Bit 16 on a closed degree-1 spline is
+   accepted only with an exact definition, unchanged closure and evaluation within tolerance.
 
 Definition reading is separated from evaluation: ezdxf.math.BSpline is built from the raw lists
 (never construction_tool()), AutoCAD evaluates with vlax-curve-getPointAtParam, and both are
@@ -38,6 +42,9 @@ from ezdxf.math import BSpline  # noqa: E402
 
 ULP_LIMIT = 4
 GEOMETRY_RELATIVE_TOLERANCE = 1e-12
+MIN_WEIGHT = 1.0E-8
+MAX_COORDINATE = 1.0E70
+MIN_SPAN = Fraction(1.0E-8)
 SECTION_4_HEAD = [0, 5, 100, 8, 420, 999, 100, 210, 220, 230, 70, 71, 72, 73, 74]
 
 
@@ -134,6 +141,20 @@ def values(d):
     out += [("control_point_y", i, float(t)) for i, t in enumerate(d["ys"])]
     out += [("weight", i, float(t)) for i, t in enumerate(d["ws"])]
     return out
+
+
+def envelope_violations(d):
+    """Section 12.4 (amendment RX-A1): exceeded conditions of the experimental envelope."""
+    found = []
+    if any(float(w) < MIN_WEIGHT for w in d["ws"]):
+        found.append("WEIGHT_BELOW_ENVELOPE")
+    if any(abs(float(v)) > MAX_COORDINATE for v in d["xs"] + d["ys"]):
+        found.append("COORDINATE_ABOVE_ENVELOPE")
+    knots = [Fraction(float(k)) for k in d["knots"]]
+    if any(knots[j] < knots[j + 1] and knots[j + 1] - knots[j] < MIN_SPAN
+           for j in range(len(knots) - 1)):
+        found.append("KNOT_SPAN_BELOW_ENVELOPE")
+    return found
 
 
 # --------------------------------------------------------------------------- exact reference
@@ -236,9 +257,10 @@ report = {"readers": {}, "fixtures": [], "criteria": {"autocad_ulp_limit": ULP_L
           "geometry_relative_tolerance": GEOMETRY_RELATIVE_TOLERANCE}}
 report["readers"]["ezdxf"] = ezdxf.__version__
 report["python"] = sys.version.split()[0]
-maxima = {"ezdxf": {}, "autocad": {}}
-geometry_max = {"ezdxf": 0.0, "autocad": 0.0}
+maxima = {"ezdxf": {}, "autocad_inside": {}, "autocad_outside": {}}
+geometry_max = {"ezdxf": 0.0, "autocad_inside": 0.0, "autocad_outside": 0.0}
 failures = []
+documented = []
 acad_version = None
 normalizations = {"autocad_flags": {}, "autocad_42_43": 0, "ezdxf_construction_tool_knots_changed": 0}
 value_count = 0
@@ -319,36 +341,45 @@ for fixture in sorted(FIXTURES.glob("*.dxf")):
         failures.append((name, "ezdxf", ez_errors[:20]))
 
     # level 3: AutoCAD --------------------------------------------------------------------
+    # Every finding is attributed to an entity; amendment RX-A1 (section 12.4) classifies a
+    # finding on an entity inside the experimental envelope as a FAILURE (writer defect or
+    # stop condition) and on an entity outside it as a DOCUMENTED_READER_LIMITATION, never PASS.
     dump = ACAD / (name + ".dump.txt")
-    ac_errors = []
-    ac_geo = 0.0
+    outside = [bool(envelope_violations(d)) for d in written]
+    entity_errors = {i: [] for i in range(len(written))}
+    file_errors = []
+    ac_geo = {"inside": 0.0, "outside": 0.0}
     ac_max = {}
+    bit16 = []
     if not dump.exists():
-        ac_errors.append("no dump")
+        file_errors.append("no dump")
     else:
         version, entities, complete = acad_entities(dump)
         acad_version = acad_version or version
         if not complete:
-            ac_errors.append("incomplete dump")
+            file_errors.append("incomplete dump")
         if len(entities) != len(written):
-            ac_errors.append("entity count %d" % len(entities))
+            file_errors.append("entity count %d" % len(entities))
         for i, (entity, d) in enumerate(zip(entities, written)):
+            errors = entity_errors[i]
+            region = "outside" if outside[i] else "inside"
             groups = entity["groups"]
             by = {}
             for code, value in groups:
                 by.setdefault(code, []).append(value)
             if entity["type"] != "SPLINE":
-                ac_errors.append("%d type %s" % (i, entity["type"]))
+                errors.append("type %s" % entity["type"])
                 continue
             flags = by[70][0]
-            normalizations["autocad_flags"]["%d->%d" % (d["flags"], flags)] = \
-                normalizations["autocad_flags"].get("%d->%d" % (d["flags"], flags), 0) + 1
-            accepted = flags == d["flags"] or (d["flags"] & 1 and flags == d["flags"] | 2
-                                                and entity.get("periodic") == "nil")
-            if not accepted:
-                ac_errors.append("%d flags %d -> %d" % (i, d["flags"], flags))
+            key = "%d->%d" % (d["flags"], flags)
+            normalizations["autocad_flags"][key] = normalizations["autocad_flags"].get(key, 0) + 1
+            listed = flags == d["flags"] or (d["flags"] & 1 and flags == d["flags"] | 2
+                                              and entity.get("periodic") == "nil")
+            linear_bit = d["degree"] == 1 and d["flags"] & 1 and flags == d["flags"] | 16
+            if not listed and not linear_bit:
+                errors.append("flags %d -> %d" % (d["flags"], flags))
             if by[71][0] != d["degree"] or by[72][0] != d["nknots"] or by[73][0] != d["npoints"]:
-                ac_errors.append("%d degree or counts" % i)
+                errors.append("degree or counts")
             if 42 in by or 43 in by:
                 normalizations["autocad_42_43"] += 1
             knots_read = by.get(40, [])
@@ -358,70 +389,103 @@ for fixture in sorted(FIXTURES.glob("*.dxf")):
                     "control_point_x": [p[0] for p in points_read],
                     "control_point_y": [p[1] for p in points_read],
                     "weight": weights_read}
+            exact_definition = True
             for kind, index, value in values(d):
                 got = read[kind][index] if index < len(read[kind]) else None
                 if got is None:
-                    ac_errors.append("%d %s[%d] missing" % (i, kind, index))
+                    errors.append("%s[%d] missing" % (kind, index))
+                    exact_definition = False
                     continue
                 distance = ulps(got, value)
-                ac_max[kind] = max(ac_max.get(kind, 0), distance)
-                maxima["autocad"][kind] = max(maxima["autocad"].get(kind, 0), distance)
+                exact_definition &= distance == 0
+                ac_max.setdefault(region, {})
+                ac_max[region][kind] = max(ac_max[region].get(kind, 0), distance)
+                maxima["autocad_" + region][kind] = max(maxima["autocad_" + region].get(kind, 0),
+                                                        distance)
                 if distance > ULP_LIMIT:
-                    ac_errors.append("%d %s[%d] %d ulp" % (i, kind, index, distance))
+                    errors.append("%s[%d] %d ulp" % (kind, index, distance))
             # structure (section 12.3 item 3)
             wk = [float(k) for k in d["knots"]]
-            for j in range(len(wk) - 1):
+            for j in range(min(len(wk), len(knots_read)) - 1):
                 if (wk[j] == wk[j + 1]) != (knots_read[j] == knots_read[j + 1]) \
                         or knots_read[j] > knots_read[j + 1]:
-                    ac_errors.append("%d knot multiplicity/order at %d" % (i, j))
+                    errors.append("knot multiplicity/order at %d" % j)
             p = d["degree"]
             if not knots_read[p] < knots_read[d["npoints"]]:
-                ac_errors.append("%d empty domain" % i)
+                errors.append("empty domain")
             closed_written = (d["xs"][0], d["ys"][0]) == (d["xs"][-1], d["ys"][-1])
             closed_read = tuple(points_read[0][:2]) == tuple(points_read[-1][:2])
             if closed_written != closed_read:
-                ac_errors.append("%d closure equality" % i)
+                errors.append("closure equality")
             if weights_read:
                 if any(w <= 0 for w in weights_read):
-                    ac_errors.append("%d weight positivity" % i)
+                    errors.append("weight positivity")
                 ww = [float(w) for w in d["ws"]]
                 if (len(set(ww)) == 1) != (len(set(weights_read)) == 1):
-                    ac_errors.append("%d equal weights" % i)
+                    errors.append("equal weights")
                 if all(w == 1.0 for w in ww) != all(w == 1.0 for w in weights_read):
-                    ac_errors.append("%d unit weights" % i)
+                    errors.append("unit weights")
             elif d["ws"]:
-                ac_errors.append("%d weights lost (nature changed)" % i)
+                errors.append("weights lost (nature changed)")
             # geometry (section 12.3 item 4)
             xs = [float(x) for x in d["xs"]]
             ys = [float(y) for y in d["ys"]]
             ws = [float(w) for w in d["ws"]] or None
             scale = Fraction(max(max(abs(x) for x in xs), max(abs(y) for y in ys)))
             if not entity["points"]:
-                ac_errors.append("%d no evaluated point" % i)
+                errors.append("no evaluated point")
+            entity_geo = 0.0
             for t, coords in entity["points"]:
                 if len(coords) < 2:
-                    ac_errors.append("%d evaluation error at %r" % (i, t))
+                    errors.append("evaluation error at %r" % t)
                     continue
                 reference = exact_point(wk, xs, ys, ws, p, t)
-                dev = deviation(coords, reference, scale)
-                ac_geo = max(ac_geo, dev)
-        if ac_geo > GEOMETRY_RELATIVE_TOLERANCE:
-            ac_errors.append("geometry %.3e" % ac_geo)
+                entity_geo = max(entity_geo, deviation(coords, reference, scale))
+            ac_geo[region] = max(ac_geo[region], entity_geo)
+            if entity_geo > GEOMETRY_RELATIVE_TOLERANCE:
+                errors.append("geometry %.3e" % entity_geo)
+            if linear_bit:
+                # section 12.4 item 5: accepted only with unchanged definition, closure and
+                # evaluation; otherwise a structural failure
+                unchanged = exact_definition and closed_written == closed_read \
+                    and entity_geo <= GEOMETRY_RELATIVE_TOLERANCE
+                bit16.append({"entity": i, "definition_exact": exact_definition,
+                              "closure_unchanged": closed_written == closed_read,
+                              "max_geometric_deviation": entity_geo, "accepted": unchanged})
+                if not unchanged:
+                    errors.append("bit 16 with a changed definition, closure or evaluation")
     clean, console = audit_clean(ACAD / (name + ".console.txt"))
     if not clean:
-        ac_errors.append("AUDIT not clean")
-    geometry_max["autocad"] = max(geometry_max["autocad"], ac_geo)
+        file_errors.append("AUDIT not clean")
+    inside_failures = ["%d: %s" % (i, e) for i in entity_errors for e in entity_errors[i]
+                       if not outside[i]]
+    limitations = ["%d: %s" % (i, e) for i in entity_errors for e in entity_errors[i] if outside[i]]
+    if file_errors:
+        (limitations if any(outside) else inside_failures).extend(file_errors)
+    classification = ("FAILURE" if inside_failures else
+                      "DOCUMENTED_READER_LIMITATION" if limitations else "CONFORMANT")
+    geometry_max["autocad_inside"] = max(geometry_max["autocad_inside"], ac_geo["inside"])
+    geometry_max["autocad_outside"] = max(geometry_max["autocad_outside"], ac_geo["outside"])
+    entry["envelope"] = {"entities_outside": sum(outside), "entities_inside": len(outside) - sum(outside),
+                         "conditions": sorted({v for d in written for v in envelope_violations(d)})}
     entry["autocad"] = {"audit_clean": clean, "max_ulp": ac_max, "max_geometric_deviation": ac_geo,
-                        "conformant": not ac_errors, "errors": ac_errors[:20]}
-    if ac_errors:
-        failures.append((name, "autocad", ac_errors[:20]))
+                        "classification": classification, "bit16": bit16,
+                        "failures_inside_envelope": inside_failures[:20],
+                        "documented_limitations_outside_envelope": limitations[:20]}
+    if inside_failures:
+        failures.append((name, "autocad", inside_failures[:20]))
+    if limitations:
+        documented.append((name, "autocad", limitations[:10]))
     report["fixtures"].append(entry)
-
 report["readers"]["autocad"] = acad_version
 report["values_checked"] = value_count
 report["maxima"] = {"ulp": maxima, "geometry": geometry_max}
 report["normalizations"] = normalizations
 report["failures"] = failures
+report["documented_reader_limitations"] = documented
+report["envelope"] = {"reader": "AutoCAD 2026 (ACADVER 25.1)", "min_weight": MIN_WEIGHT,
+                      "max_coordinate": MAX_COORDINATE, "min_span": float(MIN_SPAN),
+                      "status": "experimental, not a universal guarantee (section 12.4)"}
 report["limits"] = ("fixtures listed only; values with three-digit exponents are never written "
                     "(EXPONENT_NOT_PORTABLE, RX-19) and are not read here; no subnormal-width "
                     "span exists in the fixtures; evaluation at distinct knots and span midpoints")
@@ -430,6 +494,11 @@ print("ezdxf", ezdxf.__version__, "|", acad_version)
 print("values checked", value_count)
 print("maxima", json.dumps(report["maxima"]))
 print("normalizations", json.dumps(normalizations))
-print("failures", len(failures))
+print("failures inside the envelope", len(failures))
 for failure in failures:
     print(" ", failure)
+print("documented reader limitations outside the envelope", len(documented))
+for limitation in documented:
+    print(" ", limitation)
+for f in report["fixtures"]:
+    print("  %-36s %s" % (f["fixture"], f["autocad"]["classification"]))

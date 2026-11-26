@@ -136,6 +136,42 @@ class PreG9BMaintADxf0ExpSidecarTest extends BaseUnitTest {
 	}
 
 	@Test
+	void rx20TheEnvelopeWarningIsInTheSidecarOfWrittenReferencesOnly() {
+		assertTrue(PreG9BMaintADxf0ExpDesktopFixtures.QUARTER_TINY_WEIGHTS.contains("1.0E-9"));
+		DxfStoredReference outside = DxfStoredReference.admitted(id(1),
+				record(PreG9BMaintADxf0ExpDesktopFixtures.QUARTER_TINY_WEIGHTS, "t.dxf"));
+		DxfStoredReference outsideExcluded = DxfStoredReference.admitted(id(3),
+				record(PreG9BMaintADxf0ExpDesktopFixtures.QUARTER_TINY_WEIGHTS, "u.dxf"))
+				.withExportPreference(DxfReferenceExportPreference.EXCLUDE);
+		DxfStoredReference inside = DxfStoredReference.admitted(id(2),
+				record(PreG9BMaintADxf0ExpDesktopFixtures.QUARTER, "q.dxf"));
+		GeometryExportPreflight preflight = preflight(Collections.emptyList(),
+				new Store().set(outside, outsideExcluded, inside), Collections.emptyMap());
+		assertTrue(preflight.isWritable());
+		DxfPreparedOutput output = writer.prepare(preflight, service.encode(preflight));
+		String text = sidecar(output);
+		assertContains(text, "\"diagnostics\":[\"SAME_DATA_AS_REFERENCE\","
+				+ "\"AUTOCAD_ENVELOPE_EXCEEDED\"],\"autocad_envelope\":{\"reader\":"
+				+ "\"AutoCAD 2026 (ACADVER 25.1)\",\"status\":\"experimental, not a universal "
+				+ "guarantee\",\"inside\":false,\"conditions\":[{\"condition\":"
+				+ "\"WEIGHT_BELOW_ENVELOPE\",\"field_kind\":\"weight\",\"index\":0,"
+				+ "\"value\":1.0E-9}],\"warning\":\"Outside the tested AutoCAD 2026 "
+				+ "interoperability envelope");
+		assertContains(text, "AutoCAD may reject this spline or the whole drawing, stop "
+				+ "responding while opening it, or significantly change its geometry.");
+		assertContains(text, "\"autocad_envelope\":{\"reader\":\"AutoCAD 2026 (ACADVER 25.1)\","
+				+ "\"status\":\"experimental, not a universal guarantee\",\"inside\":true,"
+				+ "\"conditions\":[],\"warning\":null}");
+		int warnings = text.split("\\{\"code\":\"AUTOCAD_ENVELOPE_EXCEEDED\"", -1).length - 1;
+		assertEquals(1, warnings, "only the written reference carries it in the sidecar");
+		assertContains(text, "{\"code\":\"AUTOCAD_ENVELOPE_EXCEEDED\",\"reference_id\":\""
+				+ id(1).hex() + "\"");
+		String dxf = new String(output.getDxfBytes(), StandardCharsets.US_ASCII);
+		assertContains(dxf, "\r\n41\r\n1.0E-9\r\n");
+		assertFalse(dxf.contains("ENVELOPE"));
+	}
+
+	@Test
 	void situationBRecordsEveryExclusionAndItsCause() {
 		GeoElement segment = add("s=Segment((0,0),(1,1))");
 		DxfStoredReference userExcluded = DxfStoredReference.admitted(id(1),

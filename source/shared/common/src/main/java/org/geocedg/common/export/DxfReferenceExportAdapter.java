@@ -173,6 +173,10 @@ final class DxfReferenceExportAdapter {
 							+ "area by its control-polygon hull: written whole, never clipped; "
 							+ "possible over-inclusion."));
 		}
+		if (item.isOutsideAutoCadEnvelope()) {
+			// section 12.4 item 4 (amendment RX-A1): non-blocking, data written unchanged
+			result.add(DxfReferenceExportDiagnostic.envelope(id, item.getEnvelopeViolations()));
+		}
 		Code valueCode = item.getNotWritableReason()
 				== NotWritableReason.WRITE_ROUND_TRIP_FAILED ? Code.WRITE_ROUND_TRIP_FAILED
 						: Code.EXPONENT_NOT_PORTABLE;

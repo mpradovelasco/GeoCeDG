@@ -34,6 +34,7 @@ import javax.swing.table.DefaultTableModel;
 
 import org.geocedg.common.export.ApproximationEvidence.Guarantee;
 import org.geocedg.common.export.DxfEncodingResult;
+import org.geocedg.common.export.DxfReferenceAutoCadEnvelope;
 import org.geocedg.common.export.DxfReferenceExportDiagnostic;
 import org.geocedg.common.export.DxfReferenceExportItem;
 import org.geocedg.common.export.DxfReferenceExportRequest;
@@ -866,6 +867,10 @@ final class GeoCeDGDxfExportController {
 						.append('[').append(value.getIndex()).append("] = ")
 						.append(value.getToken());
 			}
+			if (item.isOutsideAutoCadEnvelope()) {
+				// cedg-reference-export/v1 section 12.4 item 4: non-blocking warning
+				text.append("\n    ").append(envelopeText(item.getEnvelopeViolations()));
+			}
 		}
 		for (DxfReferenceExportDiagnostic diagnostic : references.getDiagnostics()) {
 			switch (diagnostic.getCode()) {
@@ -887,6 +892,23 @@ final class GeoCeDGDxfExportController {
 		}
 		text.append('\n').append(NOTICE_SPLINE).append('\n').append(NOTICE_SIDECAR);
 		return text.toString();
+	}
+
+	/**
+	 * @param violations exceeded conditions of the experimental AutoCAD envelope
+	 * @return the warning of {@code cedg-reference-export/v1} section 12.4 item 4 with the
+	 *         exceeded conditions
+	 */
+	static String envelopeText(List<DxfReferenceAutoCadEnvelope.Violation> violations) {
+		StringBuilder text = new StringBuilder(
+				DxfReferenceExportDiagnostic.Code.AUTOCAD_ENVELOPE_EXCEEDED.name()).append(" (");
+		for (int i = 0; i < violations.size(); i++) {
+			DxfReferenceAutoCadEnvelope.Violation violation = violations.get(i);
+			text.append(i == 0 ? "" : "; ").append(violation.getCondition()).append(' ')
+					.append(violation.getFieldKind()).append('[').append(violation.getIndex())
+					.append("] = ").append(violation.getValue());
+		}
+		return text.append("): ").append(DxfReferenceAutoCadEnvelope.WARNING).toString();
 	}
 
 	/**
@@ -1002,11 +1024,21 @@ final class GeoCeDGDxfExportController {
 				}
 			};
 			boolean modifiedNotice = false;
+			List<String> envelopeNotices = new ArrayList<>();
 			for (DxfReferenceResolver.Resolution resolution : current.getResolutions()) {
 				DxfStoredReference stored = resolution.getReference();
 				String notes = resolution.getSameDataReferenceIds().isEmpty() ? ""
 						: "Same data as " + String.join(", ",
 								resolution.getSameDataReferenceIds());
+				List<DxfReferenceAutoCadEnvelope.Violation> violations =
+						DxfReferenceAutoCadEnvelope.check(stored.reference().data());
+				if (!violations.isEmpty()) {
+					// section 12.4 item 4: non-blocking, the Include default is unchanged
+					notes = (notes.isEmpty() ? "" : notes + "; ")
+							+ "Outside the tested AutoCAD 2026 envelope";
+					envelopeNotices.add(referenceName(stored) + ": "
+							+ envelopeText(violations));
+				}
 				if (resolution.getUnderlyingState()
 						== DxfReferenceResolver.State.RELATED_CONSTRUCTION_MODIFIED) {
 					modifiedNotice = true;
@@ -1024,6 +1056,9 @@ final class GeoCeDGDxfExportController {
 				content.add("A modified construction derived from a reference marked "
 						+ "\"Related construction modified\" exists and will also be "
 						+ "exported.");
+			}
+			if (!envelopeNotices.isEmpty()) {
+				content.add(new DxfReportPane(String.join("\n", envelopeNotices), 6, 72));
 			}
 			content.add("Choices apply to this export only; the persistent preference is "
 					+ "set in the reference manager.");

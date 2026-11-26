@@ -37,6 +37,12 @@ public final class PreG9BMaintADxf0ExpDesktopFixtures {
 			+ "100\nAcDbSpline\n70\n8\n71\n1\n72\n4\n73\n2\n74\n0\n40\n0\n40\n0\n40\n1\n40\n1\n"
 			+ "10\n4.9E-324\n20\n0\n30\n0\n10\n1\n20\n1\n30\n0\n";
 
+	/** The quarter with weights scaled by 1.0E-9: outside the AutoCAD envelope (RX-A1). */
+	public static final String QUARTER_TINY_WEIGHTS = QUARTER
+			.replace("41\n1\n41\n" + Math.sqrt(0.5) + "\n41\n1\n",
+					"41\n1.0E-9\n41\n" + Math.sqrt(0.5) + "E-9\n41\n1.0E-9\n")
+			.replace("5\n2A\n", "5\n2C\n");
+
 	private PreG9BMaintADxf0ExpDesktopFixtures() {
 	}
 

@@ -263,6 +263,45 @@ class PreG9BMaintADxf0ExpControllerTest {
 	}
 
 	@Test
+	void rx20ReviewShowsTheEnvelopeWarningWithoutChangingTheInclusion() {
+		AppGeoCeDG app = G9U1TestApp.create();
+		Store store = new Store().set(DxfStoredReference.admitted(id(1), record(
+				PreG9BMaintADxf0ExpDesktopFixtures.QUARTER_TINY_WEIGHTS, "t.dxf")));
+		GeoCeDGDxfExportController controller = new GeoCeDGDxfExportController(app,
+				new GeometryExportService(), null, null, store);
+		List<String> notices = new ArrayList<>();
+		try (MockedStatic<JOptionPane> dialogs = mockStatic(JOptionPane.class)) {
+			dialogs.when(() -> JOptionPane.showConfirmDialog(any(), any(), anyString(),
+					anyInt(), anyInt())).thenAnswer(invocation -> {
+						if (EXTENDED_TITLE.equals(title(invocation))) {
+							find(message(invocation), JCheckBox.class,
+									GeoCeDGDxfExportController.INCLUDE_REFERENCES_NAME)
+									.setSelected(true);
+							find(message(invocation), JButton.class,
+									GeoCeDGDxfExportController.REVIEW_REFERENCES_NAME)
+									.doClick();
+							return JOptionPane.CANCEL_OPTION;
+						}
+						Object[] content = (Object[]) message(invocation);
+						JTable table = (JTable) ((JScrollPane) content[0]).getViewport()
+								.getView();
+						assertEquals(Boolean.TRUE, table.getValueAt(0, 3), "still included");
+						notices.add(String.valueOf(table.getValueAt(0, 4)));
+						notices.add(find(content[1], javax.swing.text.JTextComponent.class,
+								null).getText());
+						return JOptionPane.CANCEL_OPTION;
+					});
+			controller.showExportDialog();
+		}
+		assertEquals("Outside the tested AutoCAD 2026 envelope", notices.get(0));
+		assertTrue(notices.get(1).contains("AUTOCAD_ENVELOPE_EXCEEDED (WEIGHT_BELOW_ENVELOPE "
+				+ "WEIGHT[0] = 1.0E-9)"), notices.get(1));
+		assertTrue(notices.get(1).contains("AutoCAD may reject this spline or the whole "
+				+ "drawing, stop responding while opening it, or significantly change its "
+				+ "geometry"), notices.get(1));
+	}
+
+	@Test
 	void aNotWritableReferenceIsRejectedWithItsCause() {
 		AppGeoCeDG app = G9U1TestApp.create();
 		Store store = new Store().set(DxfStoredReference.admitted(id(1),

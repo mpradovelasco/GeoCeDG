@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import org.geocedg.common.export.DxfEncodingResult;
+import org.geocedg.common.export.DxfReferenceAutoCadEnvelope;
 import org.geocedg.common.export.DxfReferenceExportDiagnostic;
 import org.geocedg.common.export.DxfReferenceExportItem;
 import org.geocedg.common.export.DxfReferenceExportRequest;
@@ -89,7 +90,17 @@ final class DxfReferenceManifestSection {
 		value.put("written", written);
 		value.put("excluded", excluded);
 		List<Object> diagnostics = new ArrayList<>();
+		java.util.Set<String> writtenIds = new java.util.HashSet<>();
+		for (DxfReferenceExportItem item : references.getWrittenItems()) {
+			writtenIds.add(item.getReferenceId());
+		}
 		for (DxfReferenceExportDiagnostic diagnostic : references.getDiagnostics()) {
+			// section 12.4 item 4: the envelope warning is in the sidecar for written references
+			if (diagnostic.getCode() == DxfReferenceExportDiagnostic.Code
+					.AUTOCAD_ENVELOPE_EXCEEDED && !writtenIds.contains(
+							diagnostic.getReferenceId())) {
+				continue;
+			}
 			diagnostics.add(diagnostic(diagnostic));
 		}
 		value.put("diagnostics", diagnostics);
@@ -132,8 +143,38 @@ final class DxfReferenceManifestSection {
 				sources(resolution.getRelatedModified()));
 		value.put("representing_construction_sources",
 				sources(resolution.getRepresenting()));
-		value.put("diagnostics", codes(resolution.getDiagnostics()));
+		List<Object> codes = codes(resolution.getDiagnostics());
+		if (item.isOutsideAutoCadEnvelope()) {
+			codes.add(DxfReferenceExportDiagnostic.Code.AUTOCAD_ENVELOPE_EXCEEDED.name());
+		}
+		value.put("diagnostics", codes);
+		value.put("autocad_envelope", envelope(item.getEnvelopeViolations()));
 		return value;
+	}
+
+	private static Map<String, Object> envelope(
+			List<DxfReferenceAutoCadEnvelope.Violation> violations) {
+		Map<String, Object> value = object();
+		value.put("reader", DxfReferenceAutoCadEnvelope.READER);
+		value.put("status", "experimental, not a universal guarantee");
+		value.put("inside", violations.isEmpty());
+		value.put("conditions", conditions(violations));
+		value.put("warning", violations.isEmpty() ? null : DxfReferenceAutoCadEnvelope.WARNING);
+		return value;
+	}
+
+	private static List<Object> conditions(
+			List<DxfReferenceAutoCadEnvelope.Violation> violations) {
+		List<Object> values = new ArrayList<>();
+		for (DxfReferenceAutoCadEnvelope.Violation violation : violations) {
+			Map<String, Object> value = object();
+			value.put("condition", violation.getCondition().name());
+			value.put("field_kind", violation.getFieldKind().name().toLowerCase(Locale.ROOT));
+			value.put("index", violation.getIndex());
+			value.put("value", violation.getValue());
+			values.add(value);
+		}
+		return values;
 	}
 
 	private static Map<String, Object> excluded(DxfReferenceExportItem item) {
@@ -254,6 +295,10 @@ final class DxfReferenceManifestSection {
 		value.put("construction_source", source(diagnostic.getConstruction()));
 		value.put("related_reference_id", diagnostic.getRelatedReferenceId());
 		value.put("value", diagnostic.getValue() == null ? null : value(diagnostic.getValue()));
+		if (diagnostic.getCode() == DxfReferenceExportDiagnostic.Code.AUTOCAD_ENVELOPE_EXCEEDED) {
+			value.put("reader", DxfReferenceAutoCadEnvelope.READER);
+			value.put("conditions", conditions(diagnostic.getEnvelopeViolations()));
+		}
 		value.put("message", diagnostic.getMessage());
 		return value;
 	}

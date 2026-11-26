@@ -5,6 +5,8 @@
 
 package org.geocedg.common.export;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -36,7 +38,12 @@ public final class DxfReferenceExportDiagnostic {
 		/** A written token would carry a three-digit exponent (section 5.2, RX-D19). */
 		EXPONENT_NOT_PORTABLE,
 		/** A written token does not parse back to the record value (section 5.2). */
-		WRITE_ROUND_TRIP_FAILED
+		WRITE_ROUND_TRIP_FAILED,
+		/**
+		 * The reference lies outside the experimental AutoCAD 2026 interoperability envelope
+		 * (section 12.4, amendment RX-A1); a non-blocking warning.
+		 */
+		AUTOCAD_ENVELOPE_EXCEEDED
 	}
 
 	/** Kind of a numeric field written from the record data (section 5.2 item 1). */
@@ -103,16 +110,45 @@ public final class DxfReferenceExportDiagnostic {
 	private final String relatedReferenceId;
 	private final Value value;
 	private final String message;
+	private final List<DxfReferenceAutoCadEnvelope.Violation> envelopeViolations;
 
 	private DxfReferenceExportDiagnostic(Code code, String referenceId,
 			DxfReferenceResolver.ConstructionProvenance construction, String relatedReferenceId,
 			Value value, String message) {
+		this(code, referenceId, construction, relatedReferenceId, value, message,
+				Collections.emptyList());
+	}
+
+	private DxfReferenceExportDiagnostic(Code code, String referenceId,
+			DxfReferenceResolver.ConstructionProvenance construction, String relatedReferenceId,
+			Value value, String message,
+			List<DxfReferenceAutoCadEnvelope.Violation> envelopeViolations) {
 		this.code = Objects.requireNonNull(code, "code");
 		this.referenceId = referenceId;
 		this.construction = construction;
 		this.relatedReferenceId = relatedReferenceId;
 		this.value = value;
 		this.message = Objects.requireNonNull(message, "message");
+		this.envelopeViolations = Collections.unmodifiableList(envelopeViolations);
+	}
+
+	/**
+	 * @param referenceId reference outside the envelope
+	 * @param violations first offending datum of every exceeded condition
+	 * @return the non-blocking warning {@link Code#AUTOCAD_ENVELOPE_EXCEEDED}
+	 */
+	static DxfReferenceExportDiagnostic envelope(String referenceId,
+			List<DxfReferenceAutoCadEnvelope.Violation> violations) {
+		return new DxfReferenceExportDiagnostic(Code.AUTOCAD_ENVELOPE_EXCEEDED, referenceId,
+				null, null, null, DxfReferenceAutoCadEnvelope.WARNING, violations);
+	}
+
+	/**
+	 * @return the exceeded envelope conditions of an {@link Code#AUTOCAD_ENVELOPE_EXCEEDED}
+	 *         warning, else empty
+	 */
+	public List<DxfReferenceAutoCadEnvelope.Violation> getEnvelopeViolations() {
+		return envelopeViolations;
 	}
 
 	/**

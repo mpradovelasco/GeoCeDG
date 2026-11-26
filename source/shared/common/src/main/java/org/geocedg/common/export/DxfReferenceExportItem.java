@@ -74,11 +74,23 @@ public final class DxfReferenceExportItem {
 	private final NotWritableReason notWritableReason;
 	private final AreaParticipation areaParticipation;
 	private final List<DxfReferenceExportDiagnostic.Value> offendingValues;
+	private final List<DxfReferenceAutoCadEnvelope.Violation> envelopeViolations;
 
 	DxfReferenceExportItem(DxfReferenceResolver.Resolution resolution, Disposition disposition,
 			ExclusionReason exclusionReason, NotWritableReason notWritableReason,
 			AreaParticipation areaParticipation,
 			List<DxfReferenceExportDiagnostic.Value> offendingValues) {
+		this(resolution, disposition, exclusionReason, notWritableReason, areaParticipation,
+				offendingValues, DxfReferenceAutoCadEnvelope.check(
+						resolution.getReference().reference().data()));
+	}
+
+	private DxfReferenceExportItem(DxfReferenceResolver.Resolution resolution,
+			Disposition disposition, ExclusionReason exclusionReason,
+			NotWritableReason notWritableReason, AreaParticipation areaParticipation,
+			List<DxfReferenceExportDiagnostic.Value> offendingValues,
+			List<DxfReferenceAutoCadEnvelope.Violation> envelopeViolations) {
+		this.envelopeViolations = envelopeViolations;
 		this.resolution = Objects.requireNonNull(resolution, "resolution");
 		this.disposition = Objects.requireNonNull(disposition, "disposition");
 		if ((disposition == Disposition.EXCLUDED) != (exclusionReason != null)
@@ -138,6 +150,23 @@ public final class DxfReferenceExportItem {
 	 */
 	public List<DxfReferenceExportDiagnostic.Value> getOffendingValues() {
 		return offendingValues;
+	}
+
+	/**
+	 * Section 12.4 (amendment RX-A1): the exceeded conditions of the experimental AutoCAD 2026
+	 * interoperability envelope, for every reference whatever its disposition. A non-empty
+	 * list is a non-blocking warning only: it never changes the disposition or the written
+	 * values.
+	 *
+	 * @return first offending datum of every exceeded condition; empty inside the envelope
+	 */
+	public List<DxfReferenceAutoCadEnvelope.Violation> getEnvelopeViolations() {
+		return envelopeViolations;
+	}
+
+	/** @return whether the reference lies outside the experimental AutoCAD envelope */
+	public boolean isOutsideAutoCadEnvelope() {
+		return !envelopeViolations.isEmpty();
 	}
 
 	@Override
