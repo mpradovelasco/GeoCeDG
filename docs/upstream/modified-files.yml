@@ -7182,6 +7182,54 @@
       "authority": "docs/validation/pre_g9b_maint_a_n1_validation_matrix.md"
     },
     {
+      "path": "source/shared/common/src/main/java/org/geocedg/common/importer/dxf/DxfReferenceExportPreference.java PRE-G9B-MAINT-A-DXF0-RC-M cedg-reference-store/v1 shared model types: durable reference identifier, export preference, configurable resource policy, stored record, immutable store snapshot and read-only lookup interfaces; pure Java outside the kernel, no construction or kernel type. geocedg/specs/import/reference-store.md",
+      "change": "added",
+      "purpose": "",
+      "authority": ""
+    },
+    {
+      "path": "source/shared/common/src/main/java/org/geocedg/common/importer/dxf/DxfReferenceId.java PRE-G9B-MAINT-A-DXF0-RC-M cedg-reference-store/v1 shared model types: durable reference identifier, export preference, configurable resource policy, stored record, immutable store snapshot and read-only lookup interfaces; pure Java outside the kernel, no construction or kernel type. geocedg/specs/import/reference-store.md",
+      "change": "added",
+      "purpose": "",
+      "authority": ""
+    },
+    {
+      "path": "source/shared/common/src/main/java/org/geocedg/common/importer/dxf/DxfReferenceLookup.java PRE-G9B-MAINT-A-DXF0-RC-M cedg-reference-store/v1 shared model types: durable reference identifier, export preference, configurable resource policy, stored record, immutable store snapshot and read-only lookup interfaces; pure Java outside the kernel, no construction or kernel type. geocedg/specs/import/reference-store.md",
+      "change": "added",
+      "purpose": "",
+      "authority": ""
+    },
+    {
+      "path": "source/shared/common/src/main/java/org/geocedg/common/importer/dxf/DxfReferenceStorePolicy.java PRE-G9B-MAINT-A-DXF0-RC-M cedg-reference-store/v1 shared model types: durable reference identifier, export preference, configurable resource policy, stored record, immutable store snapshot and read-only lookup interfaces; pure Java outside the kernel, no construction or kernel type. geocedg/specs/import/reference-store.md",
+      "change": "added",
+      "purpose": "",
+      "authority": ""
+    },
+    {
+      "path": "source/shared/common/src/main/java/org/geocedg/common/importer/dxf/DxfReferenceStoreSnapshot.java PRE-G9B-MAINT-A-DXF0-RC-M cedg-reference-store/v1 shared model types: durable reference identifier, export preference, configurable resource policy, stored record, immutable store snapshot and read-only lookup interfaces; pure Java outside the kernel, no construction or kernel type. geocedg/specs/import/reference-store.md",
+      "change": "added",
+      "purpose": "",
+      "authority": ""
+    },
+    {
+      "path": "source/shared/common/src/main/java/org/geocedg/common/importer/dxf/DxfReferenceStoreSnapshotProvider.java PRE-G9B-MAINT-A-DXF0-RC-M cedg-reference-store/v1 shared model types: durable reference identifier, export preference, configurable resource policy, stored record, immutable store snapshot and read-only lookup interfaces; pure Java outside the kernel, no construction or kernel type. geocedg/specs/import/reference-store.md",
+      "change": "added",
+      "purpose": "",
+      "authority": ""
+    },
+    {
+      "path": "source/shared/common/src/main/java/org/geocedg/common/importer/dxf/DxfStoredReference.java PRE-G9B-MAINT-A-DXF0-RC-M cedg-reference-store/v1 shared model types: durable reference identifier, export preference, configurable resource policy, stored record, immutable store snapshot and read-only lookup interfaces; pure Java outside the kernel, no construction or kernel type. geocedg/specs/import/reference-store.md",
+      "change": "added",
+      "purpose": "",
+      "authority": ""
+    },
+    {
+      "path": "source/shared/common-jre/src/test/java/org/geocedg/common/importer/dxf/PreG9BMaintADxf0RcModelTest.java",
+      "change": "added",
+      "purpose": "PRE-G9B-MAINT-A-DXF0-RC-M unit tests of the cedg-reference-store/v1 model types: identifier, export preference, resource policy, stored record, snapshot and lookup by identifier.",
+      "authority": "docs/validation/pre_g9b_maint_a_n2_validation_matrix.md"
+    },
+    {
       "path": "source/desktop/desktop/src/main/java/org/geocedg/desktop/GeoCeDGDxfReferenceDialogs.java",
       "change": "added",
       "purpose": "PRE-G9B-MAINT-A-DXF0 Desktop session store R-a, import action, read-only inspector and dialogs of DXF references; never construction objects.",
