@@ -192,11 +192,60 @@ Todas ACCEPTED/COMPLETE. STATIC de los descendientes documentales: RC-S0
 (`diagnostic.governance` FINDING del protocolo de recuperación; `historical-consistency`
 UNAVAILABLE). Registros bajo `artifacts/agent/` de cada worktree.
 
-**Verificación del candidato integrado:** STATIC, PHASE de las cinco fases
-(`PRE-G9B-MAINT-A-DXF0-RC-S0`, `PRE-G9B-MAINT-A-DXF1-S0`, `PRE-G9B-MAINT-A-DXF0-RC`,
-`PRE-G9B-MAINT-A-DXF0-EXP`, `PRE-G9B-MAINT-A-DXF1`) e INTEGRATION sobre el commit de este
-informe; sus identidades se registran en el descendiente documental. `FINAL` no se ejecutó ni se
-propone.
+**Verificación del candidato integrado.** Todas las ejecuciones son secuenciales, con registros
+frescos en `artifacts/agent/` del worktree de integración; `FINAL` no se ejecutó ni se propone.
+
+*(i) Primer candidato integrado* `03a2cc84a01aafa8688c25c6d5b5f326a73c4c86` (árbol
+`b4752d9079090e32e5f7fe172675c07943209032`), evidencia histórica; `git diff --check d601457036a7
+03a2cc84a` limpio:
+
+| Perfil | Run id | Veredicto | JUnit ejecutados | Raíz de registro |
+|---|---|---|---|---|
+| `STATIC` | `verification-59876e6ea0ac43a39f9d4164ae492cc1` | `ACCEPTED` / `COMPLETE` (3/3) | — | `artifacts/agent/pre-g9b-maint-interop-static-03a2cc84` |
+| `PHASE PRE-G9B-MAINT-A-DXF0-RC-S0` | `verification-b0f92b3d775548e4bfca75a724eabcca` | `ACCEPTED` / `COMPLETE` (4/4) | Desktop 39 | `artifacts/agent/pre-g9b-maint-interop-phase-rc-s0-03a2cc84` |
+| `PHASE PRE-G9B-MAINT-A-DXF1-S0` | `verification-b6638237edc84d0ca369ca4d4654612e` | `ACCEPTED` / `COMPLETE` (6/6) | shared 35; Desktop 6 | `artifacts/agent/pre-g9b-maint-interop-phase-dxf1-s0-03a2cc84` |
+| `PHASE PRE-G9B-MAINT-A-DXF0-RC` | `verification-2ee3bcdddd4940fc8a0f1c8b1e4b2222` | **`REJECTED_VERIFICATION_CORE` / `UNTRUSTED`** (5/6) | shared 54; Desktop 235 | `artifacts/agent/pre-g9b-maint-interop-phase-rc-03a2cc84` |
+| `PHASE PRE-G9B-MAINT-A-DXF0-EXP` | `verification-d1e45b761460492bb7cb59988bd51ef0` | **`REJECTED_VERIFICATION_CORE` / `UNTRUSTED`** (5/6) | shared 189; Desktop 174 | `artifacts/agent/pre-g9b-maint-interop-phase-exp-03a2cc84` |
+| `PHASE PRE-G9B-MAINT-A-DXF1` | `verification-6de0094179fe4cd1bdc9a97b79d21024` | `ACCEPTED` / `COMPLETE` (6/6) | shared 106; Desktop 75 | `artifacts/agent/pre-g9b-maint-interop-phase-dxf1-03a2cc84` |
+| `INTEGRATION` | `verification-d0eee7ce640c498abb4dbd9025667541` | `ACCEPTED` / `COMPLETE` (18/18) | `core.shared` 453; `core.desktop` 126 | `artifacts/agent/pre-g9b-maint-interop-integration-03a2cc84` |
+
+Causa de los dos rechazos: selecciones con comodines obsoletas, sin fallo de producto (ninguna
+prueba falló ni se omitió). El nodo `junit.shared.…semantic` de RC y de EXP quedó `UNTRUSTED`
+(«Executed JUnit identities differ from the tracked selection inventory») porque los filtros
+`org.geocedg.common.importer.dxf.*` y `org.geocedg.common.kernel.bspline.PreG9BMaintADxf1*`
+recogían clases de prueba añadidas después por esta operación: RC 45 → 54
+(`PreG9BMaintADxf1ServiceTest`); EXP 166 → 189 (`PreG9BMaintADxf1ServiceTest`,
+`PreG9BMaintADxf1FamilyProvenanceTest`, `PreG9BMaintADxf1S0NumericPersistenceTest`). Sin esas
+clases, las identidades ejecutadas coinciden exactamente con las registradas; ninguna faltaba.
+
+*(ii) Candidato integrado reconciliado R* `002bf8881f3100a30527bbc99b67567a14dedcc1` (árbol
+`a101e0fe2aa4e0f98f85da83161cd79200a9a5e6`), commit «PRE-G9B-MAINT INTEROP: reconcile the
+integrated JUnit inventory». Su contenido técnico es el de `a185b761e4cb` sin cambios, salvo el
+inventario JUnit y el registro de verificación: `excluded_test_filters` con exactamente las clases
+ajenas posteriores en `pre-g9b-maint-a-dxf0.shared` (90 identidades), `pre-g9b-maint-a-dxf0-rc.shared`
+(45) y `pre-g9b-maint-a-dxf0-exp.shared` (166), cada una con su recuento y huella registrados;
+evidencia de descubrimiento y de las tres selecciones ejecutada sobre `b4752d907`; pin
+`junit_inventory` `90a43b071541e68f59f9792939c2ab2eafa41aee445ae05fa3032bd26c2b37fa`. `INFRA_UNIT` de
+desarrollo `verification-ec01f2d2d5f941f6812e4096f9896cd6`: 21 de 22, con la única violación
+conocida de `assets-manifest.yml`. `git diff --check d601457036a7 002bf8881` limpio:
+
+| Perfil | Run id | Veredicto | JUnit ejecutados | Raíz de registro |
+|---|---|---|---|---|
+| `STATIC` | `verification-b28132f5426f464ead41dd18c8661811` | `ACCEPTED` / `COMPLETE` (3/3) | — | `artifacts/agent/pre-g9b-maint-interop-static-002bf888` |
+| `PHASE PRE-G9B-MAINT-A-DXF0-RC-S0` | `verification-6e149ffdf4f545aea93de71a871de54b` | `ACCEPTED` / `COMPLETE` (4/4) | Desktop 39 | `artifacts/agent/pre-g9b-maint-interop-phase-rc-s0-002bf888` |
+| `PHASE PRE-G9B-MAINT-A-DXF1-S0` | `verification-f87d67355f0842918fc0b95a0e8ec84e` | `ACCEPTED` / `COMPLETE` (6/6) | shared 35; Desktop 6 | `artifacts/agent/pre-g9b-maint-interop-phase-dxf1-s0-002bf888` |
+| `PHASE PRE-G9B-MAINT-A-DXF0-RC` | `verification-40915395464446aaa7b99e54c755d9b4` | `ACCEPTED` / `COMPLETE` (6/6) | shared 45; Desktop 235 | `artifacts/agent/pre-g9b-maint-interop-phase-rc-002bf888` |
+| `PHASE PRE-G9B-MAINT-A-DXF0-EXP` | `verification-0e93e1b02fa2467199315af738fc3809` | `ACCEPTED` / `COMPLETE` (6/6) | shared 166; Desktop 174 | `artifacts/agent/pre-g9b-maint-interop-phase-exp-002bf888` |
+| `PHASE PRE-G9B-MAINT-A-DXF1` | `verification-28d2beeb671647bbb7022a290662c530` | `ACCEPTED` / `COMPLETE` (6/6) | shared 106; Desktop 75 | `artifacts/agent/pre-g9b-maint-interop-phase-dxf1-002bf888` |
+| `PHASE PRE-G9B-MAINT-A-DXF0` | `verification-3d75bf1d56c7403e8a24a2a14d726a07` | `ACCEPTED` / `COMPLETE` (6/6) | shared 90; Desktop 313 | `artifacts/agent/pre-g9b-maint-interop-phase-dxf0-002bf888` |
+| `INTEGRATION` | `verification-20817630c52543c38ad8e9f3c9195dfa` | `ACCEPTED` / `COMPLETE` (18/18) | `core.shared` 453; `core.desktop` 126 | `artifacts/agent/pre-g9b-maint-interop-integration-002bf888` |
+
+Todas las pruebas JUnit ejecutadas pasaron (sin fallos, errores ni omisiones). Diagnósticos: en
+`STATIC` e `INTEGRATION`, solo los permanentes (`diagnostic.governance` FINDING;
+`diagnostic.historical-consistency` UNAVAILABLE); el resto, incluidas las cuatro proyecciones de
+Checkstyle de `INTEGRATION`, limpio; los `PHASE` no tienen hojas de diagnóstico. La selección
+`PRE-G9B-MAINT-A2` no cambió y no se reejecutó. Son resultados técnicos: no constituyen aprobación
+del autor.
 
 ## 12. Diagnósticos y deudas diferenciadas
 
