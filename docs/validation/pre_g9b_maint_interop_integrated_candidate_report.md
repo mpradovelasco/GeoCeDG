@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | **PRE-G9B-MAINT INTEROP — INTEGRATED CANDIDATE — PENDING AUTHOR REVIEW** (sujeto a la verificación del candidato integrado de §11). Informe técnico del coordinador; no es aprobación autoral. `selfApproved=false` |
+| Estado | **PRE-G9B-MAINT INTEROP — INTEGRATED CANDIDATE — PENDING AUTHOR REVIEW** (candidato integrado verificado: R `002bf8881f31`, §3 y §11). Informe técnico del coordinador; no es aprobación autoral. `selfApproved=false` |
 | Autorización | instrucción autoral conjunta de 2026-11-26 («PRE-G9B-MAINT INTEROP. Autorización conjunta de RC-S0, RC, EXP, DXF1-S0 y DXF1») |
 | Base autorizada | `main` `9547ed7979bb91f1b4eb66a5b7122b5fb59aa35f`, árbol `0244b10ed2d6bd2a27b2b7a6d498565c794fd6f6` (remoto sin cambios durante toda la operación) |
 | Rama de integración | `integration/pre-g9b-maint-interop`, worktree `GeoCeDG-wt-maint-interop-integration` |
@@ -53,9 +53,13 @@ La integración siguió el orden RC → EXP → DXF1 por avances rápidos (`--ff
 `integration/pre-g9b-maint-interop`: `d6014570` → `c2d59b7c` (P3) → `3b5f29e1` (P4) →
 `7b3e4d3c` (P5). Cada rama de incremento fusionó (`--no-ff`) la integración anterior, de modo
 que cada avance rápido conserva exactamente la identidad verificada. Los hitos RC-M y DXF1-M
-son antecesores de todas las ramas posteriores y nunca se copiaron. El candidato integrado es el
-commit de este informe y su descendiente documental (§11); su contenido técnico es el de
-`a185b761e4cb`. Diferencia con la base: 143 ficheros, +29 281/−295.
+son antecesores de todas las ramas posteriores y nunca se copiaron. Sobre `7b3e4d3c` se añadió
+este informe (`03a2cc84a`, primer candidato integrado) y la reconciliación del inventario JUnit
+integrado (§11). **El candidato integrado verificado es R
+`002bf8881f3100a30527bbc99b67567a14dedcc1` (árbol `a101e0fe2aa4e0f98f85da83161cd79200a9a5e6`)**,
+seguido de descendientes solo documentales; su contenido técnico es el de `a185b761e4cb` salvo
+el inventario y el pin del registro. Diferencia con la base: 143 ficheros, +29 281/−295 en
+`7b3e4d3c`.
 
 ## 4. Evidencia de RC-S0 y DXF1-S0 (P1)
 
