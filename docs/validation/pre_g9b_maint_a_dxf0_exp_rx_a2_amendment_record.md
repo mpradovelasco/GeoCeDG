@@ -8,6 +8,65 @@
 | Precedent | amendment RX-A1 ([record](pre_g9b_maint_a_dxf0_exp_amendment_record.md)) |
 | Geometric contracts | **Not changed.** The geometric guarantees of GeoCeDG, the test tolerance `1e-12`, the 4-ulp criterion and RX-D19 are unchanged |
 
+## Items for author review (prominent)
+
+**AR-1. C1 is an absolute distance (`≥ 1.0E-8`), not a relative condition.** The decision asked
+for the relation between the end-point distance and the geometric scale. Neither ratio separated
+the cases, so C1 was set on the absolute distance and the ratios are recorded only (§3). Evidence:
+
+- In discovery, AutoCAD inferred closure only for distances up to `1.16e-10`. It did so at curve
+  sizes from `1e-9` to `1e3` and offsets up to `1e6`. The ratio of the distance to the
+  control-polygon diagonal ranged from `5.5e-15` to `6.3e-2`; the ratio to the largest coordinate
+  magnitude ranged from `1e-16` to `3e-2`.
+- In the other direction, distances of `1e-11` stayed open at size `1e6`, and relative distances
+  down to `1e-16` stayed open at magnitudes `1e20` and `1e60`.
+- In the independent validation (§5), the 15 inferred closures had distances up to `2.38e-10`,
+  at sizes `1e-6..1e6`. Every open fixture at a distance of at least `1.0E-8` stayed open.
+
+Neither ratio has a threshold that holds. A relative bound loose enough to miss no closure (ratio
+`6.3e-2`) would warn on ordinary open curves. A bound tight enough to spare them would miss the
+closures seen at small sizes. Consequence: C1 does not scale with the drawing. An open reference
+whose ends are less than `1.0E-8` apart always warns, even in a drawing at micro scale.
+
+**AR-2. C2 can warn on ordinary references with uniform or chord-length knots.** C2 compares each
+span with the magnitude of its knots, not with the parametric domain. A knot vector starting at 0
+with `n` equal spans has a last span ratio of `1/n`, so it warns once `n > 100`. A chord-length
+parameterization with comparable chords grows the same way. False-positive measurement (read-only,
+exact, with ezdxf 1.4.2, over every DXF in the repository corpus and the earlier evidence):
+
+| Corpus | Value |
+|---|---|
+| DXF files read | 62. Tracked importer resources: 5 files, 11 splines. Author inbox: 6 files. Earlier evidence, read-only: A-N2 R1 characterization, R6-plus, CU10 |
+| SPLINE entities | 52, of which 50 are admissible-like (the 2 others are corrupt test entities) |
+| absolute RX-A1 conditions | 6, all adversarial R1 E-fixtures (E2, E4 ×2, E6 ×2, E7) |
+| C1 | **0** |
+| C2 | **2 / 50 (4 %)**, both the same curve: `S1_decade_sweep_deg1.dxf` and its AutoCAD DXFOUT. It has degree 1, 705 control points and uniform integer knots `0..704`; its smallest ratio is `1/704 = 1.42e-3` |
+| ordinary references in the corpus (importer resources, smoke, R1 B/C/F) | 0 warnings; none has more than 100 spans |
+
+S1 is a **demonstrated false positive**. In the A-N2 R1 characterization (`char-conformance.md`
+§4), AutoCAD read all of its knots exactly and its geometric deviation was `1.1e-75`. Small
+integer and dyadic knot tokens read exactly, so the risk mechanism behind C2 (a knot misread by
+1–2 ulp) cannot occur for them.
+
+The corpus contains no real-world chord-length reference with more than 100 spans, and the author
+inbox contains no SPLINE. The 4 % rate holds for this corpus only and cannot be extrapolated to
+real references.
+
+Possible responses, none implemented, all left to the author:
+
+- (a) keep `1.0E-2`;
+- (b) lower the threshold toward the 4-ulp bound `8.9e-4`, which is still 8.9 times the largest
+  failing ratio in discovery (`9.999e-5`) and would not flag S1;
+- (c) leave out knots whose tokens AutoCAD reads exactly.
+
+Evidence, in the ignored `artifacts/agent/pre-g9b-maint-a-dxf0-exp-conformance/`:
+
+| File | SHA-256 |
+|---|---|
+| `false_positive.py` | `9b50408e7f82bdcdef2d24cd50bed05e2e5f8ebfb2101566b257d4bb4ef1c4f9` |
+| `false-positive-corpus.txt` | `fa83a1e7b754276281d87c59c9b7b0d2ae104a2330aa48cd39444df1f1788001` |
+| `false-positive.json` | `f1e578ac59cb38dd7c9f82133ab5045d562b82e39f86a4053e4c069338b40bcb` |
+
 ## 1. Author decision (verbatim, 2026-11-26)
 
 «GeoCeDG — Decisión autoral RX-A2 sobre interoperabilidad con AutoCAD 2026. APRUEBO la opción
@@ -144,4 +203,23 @@ orders of magnitude below each threshold.
 | `docs/validation/pre_g9b_maint_a_n2_validation_matrix.md` | «Revision» RX-A2; RX-16; RX-20 |
 
 Every other normative sentence is unchanged. The warning code for C1 and C2 is not part of this
-record and follows the coordinator's review.
+record. It was implemented after the coordinator's review in commit `ad27eb9bf0`, as a
+non-blocking warning: data unchanged, concrete risk named, RX-D19 precedence kept.
+
+## 7. Documentary verification of the amendment
+
+- **STATIC could not start on the amendment commit**
+  `44f61e3377` (`PRE-G9B-MAINT-A-DXF0-EXP: amendment RX-A2 …`). The verifier refused before
+  creating a run with `Verification catalog identity mismatch: junit_inventory`. The cause is the
+  earlier placeholder commit `9855fb493f`, which added the PHASE inventory placeholders without
+  re-pinning the catalog identity. The requested log root
+  `artifacts/agent/pre-g9b-maint-a-dxf0-exp-rxa2-static-44f61e33` was therefore never created, and
+  no verification result exists for `44f61e3377`. The refusal is kept as historical evidence in
+  the session console log. It does not count as a verification.
+- **The amendment was verified on its descendant** `bba9899a737d0c7c633c908789f69b7df4605387`
+  (tree `b6fb5792310fd8b5d6d4a05c089b90c3f4d65ec6`). That commit changes only the
+  `junit_inventory` pin in `verification-registry.json`; the amendment text is identical. STATIC
+  run `verification-5f40115a8bfd41a78b6021c1c568148d`: acceptance ACCEPTED, coverage COMPLETE.
+  Diagnostics: 4 clear, 1 finding (`diagnostic.governance`, standing), 1 unavailable
+  (`diagnostic.historical-consistency`). Log root:
+  `artifacts/agent/pre-g9b-maint-a-dxf0-exp-rxa2-static-pin`.
