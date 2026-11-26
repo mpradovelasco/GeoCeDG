@@ -102,7 +102,19 @@ final class GeoCeDGDxfExportController {
 	}
 
 	GeoCeDGDxfExportController(AppD app, GeometryExportService service) {
-		this(app, service, null, null);
+		this(app, service, null, null, documentStore(app));
+	}
+
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-EXP STAGE 2: the read-only store of the open document
+	 * ({@code cedg-reference-store/v1}), owned by the GeoCeDG application; other hosts have
+	 * none and offer no reference option.
+	 *
+	 * @param app application
+	 * @return the document store provider, or null
+	 */
+	static DxfReferenceStoreSnapshotProvider documentStore(AppD app) {
+		return app instanceof AppGeoCeDG ? ((AppGeoCeDG) app).getDxfReferenceSession() : null;
 	}
 
 	GeoCeDGDxfExportController(AppD app, GeometryExportService service,
@@ -936,8 +948,7 @@ final class GeoCeDGDxfExportController {
 	 * @return the user's name, or the name derived from provenance (never an identity)
 	 */
 	static String referenceName(DxfStoredReference stored) {
-		return stored.name() != null ? stored.name()
-				: GeoCeDGDxfReferenceText.displayName(stored.reference());
+		return GeoCeDGDxfReferenceText.displayName(stored);
 	}
 
 	/**

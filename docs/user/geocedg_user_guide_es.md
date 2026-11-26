@@ -2512,8 +2512,36 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   protocolo de construcción, no se puede seleccionar, no atrae el cursor y
   ninguna herramienta ni comando la acepta.
   Un punto pulsado sobre ella es un punto libre corriente. No se publica para
-  ella ninguna longitud, intersección ni tangente, y las exportaciones DXF y
-  LaTeX la omiten.
+  ella ninguna longitud, intersección ni tangente; la exportación LaTeX la
+  omite, y la exportación DXF solo la escribe si usted lo elige (punto
+  siguiente).
+- **Exportación DXF de referencias.** En la exportación DXF extendida
+  (sección 11), cuando el documento tiene referencias, el diálogo ofrece
+  **Include imported DXF references**, desactivada por omisión; desactivada, la
+  exportación es exactamente la de siempre. Activada, una línea indica cuántas
+  referencias se incluirán y cuántas ya están representadas por construcciones
+  y no se duplican. **Review…** lista cada referencia con su naturaleza y su
+  estado (sin representación CeDG, convertida, aproximada, construcción
+  relacionada modificada, asociación no resuelta) y una casilla **Include**
+  válida solo para esta exportación; la elección duradera es **Exportación
+  DXF…** en la ventana de referencias. Las referencias incluidas se escriben
+  después de la construcción, una `SPLINE` por referencia en la capa
+  `GEOCEDG_REF`, con su definición importada sin cambios (grado, nudos, puntos
+  de control y, si no son todos iguales a 1, pesos). Son datos externos, no
+  geometría CeDG, y el sidecar emparejado (versión de esquema 4) registra cada
+  referencia escrita y cada excluida con su causa. La exportación puede
+  contener solo referencias, también con una selección vacía. Una referencia
+  con un valor cuya forma decimal necesitaría un exponente de tres cifras no se
+  puede escribir (`EXPONENT_NOT_PORTABLE`): la exportación se detiene sin
+  escribir ningún archivo hasta que la excluya en **Review…**. Una referencia
+  fuera de la envolvente de interoperabilidad ensayada con AutoCAD 2026 (un
+  peso menor que 1.0E-8, una coordenada mayor que 1.0E70 en valor absoluto o un
+  tramo de nudos más estrecho que 1.0E-8) se escribe igualmente sin cambios,
+  pero **Review…**, el informe y el sidecar avisan de que AutoCAD puede
+  rechazar la spline o el dibujo completo, bloquearse al abrirlo o modificar
+  significativamente su geometría. La envolvente es experimental: no garantiza
+  cada curva que contiene ni otras versiones de AutoCAD. La exportación DXF
+  heredada (`--enableExtendedDxf=false`) nunca escribe referencias.
 - **Imágenes.** Las referencias visibles de la primera vista gráfica aparecen
   también en sus salidas de imagen (PNG, PDF, SVG, EMF, impresión, vista previa
   de impresión e imagen del portapapeles), con el mismo estilo y dentro del área

@@ -52,8 +52,7 @@ public final class PreG9BMaintADxf0ExpDesktopFixtures {
 	 * @return the admitted record
 	 */
 	public static DxfSplineReference record(String entity, String layerName) {
-		String text = "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n9\n$INSUNITS\n70\n4\n"
-				+ "0\nENDSEC\n0\nSECTION\n2\nENTITIES\n" + entity + "0\nENDSEC\n0\nEOF\n";
+		String text = fileText(entity);
 		DxfImportReport report = DxfSplineReader.read(
 				text.getBytes(StandardCharsets.ISO_8859_1), layerName,
 				DxfAffineTransform.IDENTITY, "mm", DxfImportLimits.DEFAULT);
@@ -61,6 +60,16 @@ public final class PreG9BMaintADxf0ExpDesktopFixtures {
 			throw new IllegalArgumentException("fixture not admitted " + report.rejected());
 		}
 		return report.records().get(0);
+	}
+
+	/**
+	 * @param entities SPLINE entity texts with LF lines
+	 * @return a complete source DXF file (AC1015, millimetres)
+	 */
+	public static String fileText(String... entities) {
+		return "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n9\n$INSUNITS\n70\n4\n"
+				+ "0\nENDSEC\n0\nSECTION\n2\nENTITIES\n" + String.join("", entities)
+				+ "0\nENDSEC\n0\nEOF\n";
 	}
 
 	/**
