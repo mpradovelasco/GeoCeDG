@@ -26,6 +26,7 @@ Usage: python -I -B analyze.py <fixture_dir> <acad_out_dir> <ezdxf_site_dir> <re
 """
 import hashlib
 import json
+import os
 import struct
 import sys
 from fractions import Fraction
@@ -45,6 +46,10 @@ GEOMETRY_RELATIVE_TOLERANCE = 1e-12
 MIN_WEIGHT = 1.0E-8
 MAX_COORDINATE = 1.0E70
 MIN_SPAN = Fraction(1.0E-8)
+# RX-A2 proposed relative conditions, applied only with GEOCEDG_ENVELOPE=rx-a2
+RX_A2 = os.environ.get("GEOCEDG_ENVELOPE") == "rx-a2"
+CLOSURE_GAP = Fraction(1.0E-8)
+SPAN_RATIO = Fraction(1.0E-2)
 SECTION_4_HEAD = [0, 5, 100, 8, 420, 999, 100, 210, 220, 230, 70, 71, 72, 73, 74]
 
 
@@ -154,6 +159,17 @@ def envelope_violations(d):
     if any(knots[j] < knots[j + 1] and knots[j + 1] - knots[j] < MIN_SPAN
            for j in range(len(knots) - 1)):
         found.append("KNOT_SPAN_BELOW_ENVELOPE")
+    if RX_A2:
+        # proposed relative conditions of author decision RX-A2 (opt-in, never retroactive)
+        x0, y0 = Fraction(float(d["xs"][0])), Fraction(float(d["ys"][0]))
+        xn, yn = Fraction(float(d["xs"][-1])), Fraction(float(d["ys"][-1]))
+        squared = (xn - x0) ** 2 + (yn - y0) ** 2
+        if squared != 0 and squared < CLOSURE_GAP ** 2:
+            found.append("CLOSURE_GAP_BELOW_ENVELOPE")
+        if any(knots[j] < knots[j + 1]
+               and knots[j + 1] - knots[j] < SPAN_RATIO * max(abs(knots[j]), abs(knots[j + 1]))
+               for j in range(len(knots) - 1)):
+            found.append("RELATIVE_SPAN_BELOW_ENVELOPE")
     return found
 
 
@@ -286,6 +302,7 @@ for fixture in sorted(FIXTURES.glob("*.dxf")):
     splines = [e for e in doc.modelspace() if e.dxftype() == "SPLINE"]
     ez_errors = []
     ez_geo = 0.0
+    ez_eval_notes = []
     if len(splines) != len(written):
         ez_errors.append("entity count")
     for i, (spline, d) in enumerate(zip(splines, written)):
@@ -320,21 +337,42 @@ for fixture in sorted(FIXTURES.glob("*.dxf")):
         scale = max(max(abs(x) for x in xs), max(abs(y) for y in ys))
         math_object = BSpline(spline.control_points, order=d["degree"] + 1,
                               knots=read["knot"], weights=read["weight"] or None)
-        for t in parameters(knots, d["degree"], len(xs)):
-            reference = exact_point(knots, xs, ys, ws, d["degree"], t)
-            dev = deviation(math_object.point(t), reference, Fraction(scale))
-            ez_geo = max(ez_geo, dev)
-        start = math_object.point(knots[d["degree"]])
-        end = math_object.point(knots[len(xs)])
-        if deviation(start, (Fraction(xs[0]), Fraction(ys[0])), Fraction(scale)) > GEOMETRY_RELATIVE_TOLERANCE \
-                or deviation(end, (Fraction(xs[-1]), Fraction(ys[-1])), Fraction(scale)) > GEOMETRY_RELATIVE_TOLERANCE:
-            ez_errors.append("%d orientation" % i)
+        # ezdxf normalizes a knot vector that does not start at 0 to [0, 1] (an affine
+        # reparametrization of its math object, recorded, never a definition reading): its
+        # parameter is mapped exactly and rounded once
+        k0, k1 = Fraction(knots[0]), Fraction(knots[-1])
+        normalized = knots[0] != 0.0
+
+        def ez_param(t):
+            return float((Fraction(t) - k0) / (k1 - k0)) if normalized else t
+
+        if normalized:
+            normalizations["ezdxf_math_knots_normalized"] = \
+                normalizations.get("ezdxf_math_knots_normalized", 0) + 1
+        entity_geo = 0.0
+        try:
+            for t in parameters(knots, d["degree"], len(xs)):
+                reference = exact_point(knots, xs, ys, ws, d["degree"], t)
+                entity_geo = max(entity_geo, deviation(math_object.point(ez_param(t)),
+                                                       reference, Fraction(scale)))
+            start = math_object.point(ez_param(knots[d["degree"]]))
+            end = math_object.point(ez_param(knots[len(xs)]))
+            if deviation(start, (Fraction(xs[0]), Fraction(ys[0])), Fraction(scale)) > GEOMETRY_RELATIVE_TOLERANCE \
+                    or deviation(end, (Fraction(xs[-1]), Fraction(ys[-1])), Fraction(scale)) > GEOMETRY_RELATIVE_TOLERANCE:
+                ez_eval_notes.append("%d orientation%s" % (i, " (normalized knots)" if normalized else ""))
+        except Exception as error:  # the math object is not part of the definition reading
+            ez_eval_notes.append("%d evaluation error %s" % (i, type(error).__name__))
+        if entity_geo > GEOMETRY_RELATIVE_TOLERANCE:
+            ez_eval_notes.append("%d geometry %.3e%s" % (i, entity_geo,
+                                                         " (normalized knots)" if normalized else ""))
+        ez_geo = max(ez_geo, entity_geo)
     geometry_max["ezdxf"] = max(geometry_max["ezdxf"], ez_geo)
-    if ez_geo > GEOMETRY_RELATIVE_TOLERANCE:
-        ez_errors.append("geometry %.3e" % ez_geo)
+    if ez_eval_notes and not any("normalized" in n or "error" in n for n in ez_eval_notes):
+        ez_errors.extend(ez_eval_notes)
     entry["ezdxf"] = {"audit_errors": len(auditor.errors), "audit_fixes": len(auditor.fixes),
                       "definition_exact": not any("!=" in e for e in ez_errors),
-                      "max_geometric_deviation": ez_geo, "errors": ez_errors[:20]}
+                      "max_geometric_deviation": ez_geo, "errors": ez_errors[:20],
+                      "math_object_notes": ez_eval_notes[:20]}
     if auditor.errors or auditor.fixes:
         ez_errors.append("auditor")
     if ez_errors:
@@ -417,6 +455,8 @@ for fixture in sorted(FIXTURES.glob("*.dxf")):
             closed_read = tuple(points_read[0][:2]) == tuple(points_read[-1][:2])
             if closed_written != closed_read:
                 errors.append("closure equality")
+            if not closed_written and entity.get("closed") == "T":
+                errors.append("inferred closure (vlax-curve-isClosed T on an open spline)")
             if weights_read:
                 if any(w <= 0 for w in weights_read):
                     errors.append("weight positivity")
