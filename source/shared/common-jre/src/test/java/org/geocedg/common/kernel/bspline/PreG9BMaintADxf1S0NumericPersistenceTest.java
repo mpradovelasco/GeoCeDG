@@ -65,8 +65,8 @@ import org.junit.jupiter.api.Test;
  * grammar because no factory attaches one at the base (contract section 2, fact 1).</p>
  *
  * <p>Every assertion pins current behaviour. The loss of the block on the replacement
- * redefinition route is a KNOWN DEFECT for MAINT-A-DXF1 (contract sections 2 fact 7 and
- * 13.1, decision AX-D13) and is pinned here as the current fact, not fixed.</p>
+ * redefinition route was KNOWN DEFECT KD-1 at the DXF1-S0 base (contract sections 2 fact 7
+ * and 13.1, decision AX-D13); MAINT-A-DXF1 closes it and this test now pins the kept block.</p>
  */
 public class PreG9BMaintADxf1S0NumericPersistenceTest extends BaseUnitTest {
 	private static final String TAG = "DXF1-S0 ";
@@ -552,8 +552,8 @@ public class PreG9BMaintADxf1S0NumericPersistenceTest extends BaseUnitTest {
 		assertEquals(2, blocks(getApp().getXML()).size());
 
 		// NUM-6, compatible replacement with a literal degree (equal values): applied, new
-		// identity, block LOST (KNOWN DEFECT for MAINT-A-DXF1, contract section 2 fact 7,
-		// decision AX-D13)
+		// identity; MAINT-A-DXF1 closes KD-1 (contract section 2 fact 7, decision AX-D13):
+		// the block is kept and its applicability follows the digest
 		String literalDegree = "BSpline(l1," + ADV_DEGREE + ",K)";
 		String replacementErrors = redefine(curve("b"), literalDegree, true);
 		assertTrue(replacementErrors.isBlank(), replacementErrors);
@@ -563,13 +563,16 @@ public class PreG9BMaintADxf1S0NumericPersistenceTest extends BaseUnitTest {
 				+ " blocks=" + blocks(getApp().getXML()).size());
 		assertEquals(expected, state(replaced), "values exact on the replacement route");
 		assertEquals(digest, digest(replaced));
-		assertFalse(algo(replaced).getPersistedContract().hasApproximationProvenance(),
-				"KNOWN DEFECT: the replacement route drops the block");
-		assertEquals(1, blocks(getApp().getXML()).size(), "only the copy keeps a block");
+		assertTrue(algo(replaced).getPersistedContract().hasApproximationProvenance(),
+				"KD-1 closed by MAINT-A-DXF1: the replacement route keeps the block");
+		assertEquals(BSplineProvenanceApplicability.APPLICABLE,
+				BSplineProvenanceInspection.ofElement(replaced).getApplicability(),
+				"equal values: the kept block applies by digest");
+		assertEquals(2, blocks(getApp().getXML()).size(), "the curve and its copy");
 		reload();
 		assertEquals(expected, state(curve("b")));
 		assertEquals(expected, state(lookup(copyLabel)));
-		assertEquals(1, blocks(getApp().getXML()).size());
+		assertEquals(2, blocks(getApp().getXML()).size());
 	}
 
 	/** Route R3 (free knot numbers by label) through the same routes, without a block. */

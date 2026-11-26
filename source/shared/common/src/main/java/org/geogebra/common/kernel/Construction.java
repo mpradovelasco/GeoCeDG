@@ -43,6 +43,7 @@ import javax.annotation.Nonnull;
 import org.geocedg.common.document.controls.ControlLayout;
 import org.geocedg.common.document.controls.ControlLayoutException;
 import org.geocedg.common.document.controls.ControlLayoutXml;
+import org.geocedg.common.kernel.bspline.BSplineProvenancePreservation;
 import org.geocedg.common.kernel.spatial.identity.ConstructionGeoRedefineProvider;
 import org.geocedg.common.kernel.locus.NativeSourceFidelity2D;
 import org.geocedg.common.kernel.locus.NativeTransactionalState2D;
@@ -2059,6 +2060,10 @@ public class Construction {
 			commitSpatialRedefine(spatialTransaction, oldGeo);
 			return;
 		}
+		// GeoCeDG PRE-G9B-MAINT-A-DXF1 (AX-D13): a compatible BSpline replacement keeps the
+		// passive provenance block of bspline-2d.md section 10.5 on every route below.
+		BSplineProvenancePreservation.beforeReplacement(oldGeo.getParentAlgorithm(),
+				newGeo.getParentAlgorithm());
 		// assignment v=? should make v undefined, not change its type
 		if (oldGeo.isIndependent() && newGeo instanceof GeoNumeric
 				&& newGeo.isIndependent() && !newGeo.isDefined()) {

@@ -77,6 +77,27 @@ public final class BSplineContractXml {
 			return new PersistedContract(requireKnotRule(knotRule), provenance);
 		}
 
+		/**
+		 * PRE-G9B-MAINT-A-DXF1 factory (contract {@code dxf-spline-approximation/v1} section
+		 * 13.1, decision AX-D13): the same knot rule with a new passive provenance block. Only
+		 * a block of the grammar {@code version="1"} that is interpretable is accepted, so the
+		 * family never writes a block that it would itself read as not interpretable.
+		 *
+		 * @param attributes ordered attributes, for example from
+		 *            {@link BSplineProvenanceFactory}
+		 * @return contract carrying the block
+		 * @throws IllegalArgumentException when the block is not interpretable
+		 */
+		public PersistedContract withApproximationProvenance(
+				List<? extends Map.Entry<String, String>> attributes) {
+			BSplineProvenanceBlock block = BSplineProvenanceBlock.parse(attributes);
+			if (!block.isInterpretable()) {
+				throw new IllegalArgumentException("not an interpretable provenance block: "
+						+ block);
+			}
+			return new PersistedContract(knotRule, block.getAttributes());
+		}
+
 		/** @return persisted knot rule */
 		public String getKnotRule() {
 			return knotRule;
