@@ -194,6 +194,11 @@ public final class GeoCeDGDefinitionInspector {
 	static String inspectionText(AppD app, GeoElement geo) {
 		StringBuilder content = new StringBuilder(definition(geo));
 		appendSection(content, semanticDetails(app, geo));
+		if (app instanceof AppGeoCeDG) {
+			// PRE-G9B-MAINT-A-DXF1: conversion or approximation state and advanced report
+			appendSection(content, GeoCeDGDxfConversionText.constructionDetails(
+					(AppGeoCeDG) app, geo));
+		}
 		if (isReadOnly(geo)) {
 			appendSection(content, readOnlyExplanation(app));
 		}

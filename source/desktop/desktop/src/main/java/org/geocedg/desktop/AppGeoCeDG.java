@@ -39,6 +39,7 @@ import org.geocedg.common.importer.dxf.DxfReferenceStoreException;
 import org.geocedg.common.importer.dxf.DxfReferenceStoreHost;
 import org.geocedg.common.importer.dxf.DxfReferenceStorePolicy;
 import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
+import org.geocedg.common.importer.dxf.approximation.DxfReferenceRepresentation;
 import org.geocedg.common.kernel.bspline.BSplineContractException;
 import org.geocedg.common.kernel.layers.HiddenLayerMetadataException;
 import org.geocedg.common.kernel.layers.HiddenLayerSet;
@@ -149,6 +150,7 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
 	private ExportAreaSession exportAreaSession;
 	private GeoCeDGDxfReferenceSession dxfReferenceSession;
 	private GeoCeDGDxfReferenceImport dxfReferenceImport;
+	private GeoCeDGDxfConversion dxfConversion;
 	/**
 	 * PRE-G9B-MAINT-A-DXF0-RC (cedg-reference-store/v1 section 7.1): the store prepared by the
 	 * last successful document archive read, installed only by a committed document
@@ -553,6 +555,7 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
 		getDxfReferenceSession().install(blankStartupDocument || preparedReferenceStore == null
 				? DxfReferenceStoreSnapshot.EMPTY : preparedReferenceStore);
 		preparedReferenceStore = null;
+		clearDxfConversionReport();
 		layerChooser = GeoCeDGWorkingLayerChooser.dialog(this);
 		workspace.addListener(() -> {
 			// Presentation: repaint the views; this never marks the document changed.
@@ -691,6 +694,7 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
 		if (dxfReferenceSession != null) {
 			dxfReferenceSession.clear();
 		}
+		clearDxfConversionReport();
 	}
 
 	private void installPreparedReferenceStore() {
@@ -698,6 +702,17 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
 		preparedReferenceStore = null;
 		getDxfReferenceSession().install(store == null ? DxfReferenceStoreSnapshot.EMPTY
 				: store);
+		clearDxfConversionReport();
+	}
+
+	/**
+	 * PRE-G9B-MAINT-A-DXF1 ({@code dxf-spline-approximation.md} section 9): the session report
+	 * of reference operations is discarded with the document.
+	 */
+	private void clearDxfConversionReport() {
+		if (dxfConversion != null) {
+			dxfConversion.clear();
+		}
 	}
 
 	/**
@@ -965,8 +980,20 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
 			// PRE-G9B-MAINT-A-DXF0-RC (section 8): every store change marks the document
 			// modified; no Undo step is stored
 			dxfReferenceSession.addModificationListener(this::setUnsaved);
+			// PRE-G9B-MAINT-A-DXF1: the removal confirmation names the live constructions
+			// whose provenance block names the reference (store section 7, RC-22)
+			dxfReferenceSession.setDerivedConstructions(id -> DxfReferenceRepresentation
+					.namingCount(getKernel().getConstruction(), id.hex()));
 		}
 		return dxfReferenceSession;
+	}
+
+	/** @return PRE-G9B-MAINT-A-DXF1 conversion and approximation controller of this window */
+	GeoCeDGDxfConversion getDxfConversion() {
+		if (dxfConversion == null) {
+			dxfConversion = new GeoCeDGDxfConversion(this);
+		}
+		return dxfConversion;
 	}
 
 	/** @return PRE-G9B-MAINT-A-DXF0 import controller of this document window */

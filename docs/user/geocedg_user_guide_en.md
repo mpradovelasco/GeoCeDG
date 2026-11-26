@@ -2436,6 +2436,32 @@ curves that are not part of the construction.
   reference budget), **Show/Hide**, **Rename…**, **DXF export…** (automatic,
   always include or never include when references are exported) and **Remove**,
   which asks for confirmation and cannot be undone.
+- **Converting or approximating a reference.** The same window shows a short
+  state for each reference (No CeDG representation, Converted, Approximated,
+  Related construction modified or Association unresolved) and offers two
+  explicit operations that create a **new construction** and never change the
+  reference. **Convert to B-spline** applies to a polynomial reference or one
+  whose weights are all equal and that fits the B-spline limits (degree 1 to 7,
+  at most 128 control points): it creates a `BSpline` with the same degree,
+  knots and control points, value for value, with no measure. **Approximate…**
+  applies to the other references: you choose the degree q (1 to 7, default 3),
+  the tolerance ε in model units and the point limit (up to 128). The dialog
+  proposes ε = max(10⁻⁵ × D, 2 × numerical floor), D being the diagonal of the
+  box of the control points; you can change it, and a notice says when the
+  floor decides. The fit runs with progress and **Cancel**. It succeeds only
+  when both the residual on its samples and an error estimated on a separate,
+  held-out set of points stay within ε; the estimate is not a certified bound.
+  The new curve uses free control points and one knot list as auxiliary objects;
+  it does not depend on the reference, is one Undo step and is saved with the
+  document. The object's inspection says «Exact conversion of a DXF reference»
+  or «Approximation of a DXF reference (≤ ε, estimated)» and gives an advanced
+  report; after you edit the curve it says «not applicable to the current
+  definition», and Undo or returning exactly to the original values restores
+  it. The measures always concern the approximation, not the reference. A
+  failed attempt creates nothing, adds no Undo step and does not mark the
+  document as modified; its cause appears at once and in the **Session report**,
+  which is kept in memory only and discarded with the document. Removing a
+  reference keeps the curves created from it.
 
 The curve is drawn from a polyline computed once in model units, within a
 chordal tolerance of 10⁻⁴ times the diagonal of the control polygon's box; it
@@ -2838,6 +2864,9 @@ These are the limitations that affect what you can do in the application today.
 - DXF import shows `SPLINE` entities only as read-only references saved with
   the document (11.12). There is no viewport export, text export, legacy `Locus` export,
   implicit-curve contouring or 3D export.
+- The approximation of a DXF reference publishes a sample residual and a held-out
+  estimate, not a certified global error bound, and the approximating curve has no
+  weights (11.12).
 - LaTeX writes Locus V2 and Spline V2 as approximate paths with their evidence;
   there is no exact Bézier or spline output, also for cubic Spline V2 (4.5).
 - A legacy `Locus` in a picture is complete only within the window in which it

@@ -2562,6 +2562,33 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   **Mostrar/Ocultar**, **Renombrar…**, **Exportación DXF…** (automática, incluir
   siempre o no incluir nunca cuando se exportan referencias) y **Quitar**, que
   pide confirmación y no se puede deshacer.
+- **Convertir o aproximar una referencia.** La misma ventana muestra un estado
+  breve de cada referencia (Sin representación CeDG, Convertida, Aproximada,
+  Construcción relacionada modificada o Asociación sin resolver) y ofrece dos
+  operaciones explícitas que crean una **construcción nueva** y nunca modifican
+  la referencia. **Convertir en B-spline** se aplica a una referencia polinómica
+  o con todos los pesos iguales que cabe en los límites de B-spline (grado 1 a
+  7, como máximo 128 puntos de control): crea un `BSpline` con el mismo grado,
+  los mismos nudos y los mismos puntos de control, valor a valor, sin ninguna
+  medida. **Aproximar…** se aplica a las demás referencias: elige el grado q
+  (1 a 7, por defecto 3), la tolerancia ε en unidades del modelo y el límite de
+  puntos (hasta 128). El diálogo propone ε = máx(10⁻⁵ × D, 2 × suelo numérico),
+  donde D es la diagonal de la caja de los puntos de control; puede cambiarla, y
+  un aviso indica cuándo decide el suelo. El ajuste se ejecuta con progreso y
+  **Cancelar**. Solo tiene éxito si tanto el residuo en sus muestras como un
+  error estimado sobre un conjunto de puntos separado y retenido quedan dentro de
+  ε; la estimación no es una cota certificada. La curva nueva usa puntos de
+  control libres y una lista de nudos como objetos auxiliares; no depende de la
+  referencia, es un solo paso de deshacer y se guarda con el documento. La
+  inspección del objeto indica «Conversión exacta de una referencia DXF» o
+  «Aproximación de una referencia DXF (≤ ε, estimado)» y ofrece un informe
+  avanzado; si edita la curva indica «no aplicable a la definición actual», y
+  Deshacer o volver exactamente a los valores originales lo restablece. Las
+  medidas se refieren siempre a la aproximación, no a la referencia. Un intento
+  fallido no crea nada, no añade ningún paso de deshacer y no marca el documento
+  como modificado; su causa aparece de inmediato y en el **Informe de la
+  sesión**, que solo se conserva en memoria y se descarta con el documento.
+  Quitar una referencia conserva las curvas creadas a partir de ella.
 
 La curva se dibuja a partir de una poligonal calculada una sola vez en unidades
 del modelo, con una tolerancia cordal de 10⁻⁴ veces la diagonal de la caja del
@@ -2988,6 +3015,9 @@ Estas son las limitaciones que afectan a lo que hoy puede hacer en la aplicació
   lectura guardadas con el documento (11.12). No hay exportación de viewport, exportación
   de texto, exportación del `Locus` heredado, contorneado de curvas implícitas
   ni exportación 3D.
+- La aproximación de una referencia DXF publica un residuo en las muestras y una
+  estimación retenida, no una cota de error global certificada, y la curva
+  aproximante no tiene pesos (11.12).
 - LaTeX escribe Locus V2 y Spline V2 como trayectos aproximados con su
   evidencia; no hay salida exacta de Bézier ni de spline, tampoco para un
   Spline V2 cúbico (4.5).

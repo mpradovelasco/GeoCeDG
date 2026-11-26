@@ -197,7 +197,9 @@ final class GeoCeDGDxfReferenceDialogs {
 			model.clear();
 			List<DxfStoredReference> entries = store.entries();
 			for (DxfStoredReference entry : entries) {
-				model.addElement(GeoCeDGDxfReferenceText.listLine(app, entry));
+				// PRE-G9B-MAINT-A-DXF1: the short state of section 14, read from Construction
+				model.addElement(GeoCeDGDxfReferenceText.listLine(app, entry) + " \u2014 "
+						+ GeoCeDGDxfConversionText.state(app, entry));
 			}
 			if (entries.isEmpty()) {
 				model.addElement(app.layerText("DxfReference.Empty"));
@@ -289,6 +291,25 @@ final class GeoCeDGDxfReferenceDialogs {
 			}
 		});
 		close.addActionListener(event -> dialog.dispose());
+		// PRE-G9B-MAINT-A-DXF1: explicit conversion and approximation of the selected reference
+		JButton convert = new JButton(app.layerText("DxfConversion.Convert"));
+		JButton approximate = new JButton(app.layerText("DxfConversion.Approximate"));
+		JButton report = new JButton(app.layerText("DxfConversion.SessionReport"));
+		convert.addActionListener(event -> {
+			DxfStoredReference stored = selection.get();
+			if (stored != null) {
+				app.getDxfConversion().convert(stored);
+				refill.run();
+			}
+		});
+		approximate.addActionListener(event -> {
+			DxfStoredReference stored = selection.get();
+			if (stored != null) {
+				app.getDxfConversion().approximate(stored);
+				refill.run();
+			}
+		});
+		report.addActionListener(event -> app.getDxfConversion().showReport());
 		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 		buttons.add(importButton);
 		buttons.add(inspect);
@@ -296,6 +317,9 @@ final class GeoCeDGDxfReferenceDialogs {
 		buttons.add(rename);
 		buttons.add(export);
 		buttons.add(remove);
+		buttons.add(convert);
+		buttons.add(approximate);
+		buttons.add(report);
 		buttons.add(close);
 		JPanel content = new JPanel(new BorderLayout(6, 6));
 		content.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
