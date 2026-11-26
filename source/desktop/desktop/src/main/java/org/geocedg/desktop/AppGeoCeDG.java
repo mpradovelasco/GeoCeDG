@@ -39,7 +39,6 @@ import org.geocedg.common.importer.dxf.DxfReferenceStoreException;
 import org.geocedg.common.importer.dxf.DxfReferenceStoreHost;
 import org.geocedg.common.importer.dxf.DxfReferenceStorePolicy;
 import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
-import org.geocedg.common.importer.dxf.approximation.DxfReferenceRepresentation;
 import org.geocedg.common.kernel.bspline.BSplineContractException;
 import org.geocedg.common.kernel.layers.HiddenLayerMetadataException;
 import org.geocedg.common.kernel.layers.HiddenLayerSet;
@@ -982,8 +981,8 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
 			dxfReferenceSession.addModificationListener(this::setUnsaved);
 			// PRE-G9B-MAINT-A-DXF1: the removal confirmation names the live constructions
 			// whose provenance block names the reference (store section 7, RC-22)
-			dxfReferenceSession.setDerivedConstructions(id -> DxfReferenceRepresentation
-					.namingCount(getKernel().getConstruction(), id.hex()));
+			dxfReferenceSession.setDerivedConstructions(id -> GeoCeDGDxfConversionText
+					.namingCount(this, id.hex()));
 		}
 		return dxfReferenceSession;
 	}

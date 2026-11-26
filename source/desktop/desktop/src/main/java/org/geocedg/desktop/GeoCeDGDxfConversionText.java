@@ -7,9 +7,9 @@ package org.geocedg.desktop;
 
 import java.util.List;
 
+import org.geocedg.common.export.DxfReferenceResolver;
 import org.geocedg.common.importer.dxf.DxfStoredReference;
 import org.geocedg.common.importer.dxf.approximation.DxfConversionResult;
-import org.geocedg.common.importer.dxf.approximation.DxfReferenceRepresentation;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance.Approximation;
 import org.geocedg.common.kernel.bspline.BSplineProvenanceApplicability;
@@ -31,11 +31,42 @@ final class GeoCeDGDxfConversionText {
 	private GeoCeDGDxfConversionText() {
 	}
 
-	/** @return the short state of a reference for the manager list */
+	/**
+	 * The short state of a reference for the manager list, from the single resolver of
+	 * {@code cedg-reference-export/v1} sections 6.3 and 6.4 ({@link DxfReferenceResolver}),
+	 * without the user's export choice (its underlying state).
+	 *
+	 * @return the localized state
+	 */
 	static String state(AppGeoCeDG app, DxfStoredReference stored) {
-		DxfReferenceRepresentation state = DxfReferenceRepresentation.of(stored.id().hex(),
-				stored.reference().dataDigest(), app.getKernel().getConstruction());
+		DxfReferenceResolver.State state = DxfReferenceResolver.State.NO_CEDG_REPRESENTATION;
+		for (DxfReferenceResolver.Resolution resolution : DxfReferenceResolver.resolve(
+				app.getDxfReferenceSession().snapshot(),
+				DxfReferenceResolver.observe(app.getKernel().getConstruction()), null)
+				.getResolutions()) {
+			if (resolution.getReference().id().equals(stored.id())) {
+				state = resolution.getUnderlyingState();
+			}
+		}
 		return app.layerText("DxfConversion.State." + state.name());
+	}
+
+	/**
+	 * Removal confirmation of {@code cedg-reference-store/v1} section 7 (RC-22): the live
+	 * constructions whose provenance block names the reference, interpretable or not, as
+	 * observed by the resolver.
+	 *
+	 * @param app application
+	 * @param referenceId store identifier
+	 * @return number of constructions naming it
+	 */
+	static int namingCount(AppGeoCeDG app, String referenceId) {
+		int count = 0;
+		for (DxfReferenceResolver.ConstructionProvenance observation
+				: DxfReferenceResolver.observe(app.getKernel().getConstruction())) {
+			count += referenceId.equals(observation.getNamedReferenceId()) ? 1 : 0;
+		}
+		return count;
 	}
 
 	/** @return the one-line result of an operation */

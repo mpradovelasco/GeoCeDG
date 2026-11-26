@@ -6496,6 +6496,124 @@
           "tree": "a4d0bf1055fbc34efc71a55b6391ab3a120e12ce"
         }
       ]
+    },
+    {
+      "selection_id": "pre-g9b-maint-a-dxf1.shared",
+      "module": "shared",
+      "gradle_task": ":shared:common-jre:test",
+      "test_filters": [
+        "org.geocedg.common.kernel.bspline.PreG9BMaintADxf1ProvenanceParserTest",
+        "org.geocedg.common.kernel.bspline.PreG9BMaintADxf1ProvenanceApplicabilityTest",
+        "org.geocedg.common.kernel.bspline.PreG9BMaintADxf1FamilyProvenanceTest",
+        "org.geocedg.common.kernel.bspline.PreG9BMaintADxf1S0NumericPersistenceTest",
+        "org.geocedg.common.kernel.bspline.MaintA2BSplinePersistenceTest",
+        "org.geocedg.common.kernel.bspline.MaintA2BSplineContractCodecTest",
+        "org.geocedg.common.math.bspline.PreG9BMaintADxf1LsqMethodTest",
+        "org.geocedg.common.math.bspline.PreG9BMaintADxf1ConstantsEvidenceTest",
+        "org.geocedg.common.math.bspline.BSplineLibraryBoundaryTest",
+        "org.geocedg.common.importer.dxf.PreG9BMaintADxf1ServiceTest",
+        "org.geocedg.common.importer.dxf.PreG9BMaintADxf0RcCodecTest",
+        "org.geocedg.common.importer.dxf.PreG9BMaintADxf0ImporterBoundaryTest",
+        "org.geocedg.common.export.PreG9BMaintADxf0ExpResolverTest",
+        "org.geocedg.common.text.CodePointEscapeTest"
+      ],
+      "excluded_test_filters": [],
+      "effective_arguments": [
+        ":shared:common-jre:test",
+        "--tests",
+        "org.geocedg.common.kernel.bspline.PreG9BMaintADxf1ProvenanceParserTest",
+        "--tests",
+        "org.geocedg.common.kernel.bspline.PreG9BMaintADxf1ProvenanceApplicabilityTest",
+        "--tests",
+        "org.geocedg.common.kernel.bspline.PreG9BMaintADxf1FamilyProvenanceTest",
+        "--tests",
+        "org.geocedg.common.kernel.bspline.PreG9BMaintADxf1S0NumericPersistenceTest",
+        "--tests",
+        "org.geocedg.common.kernel.bspline.MaintA2BSplinePersistenceTest",
+        "--tests",
+        "org.geocedg.common.kernel.bspline.MaintA2BSplineContractCodecTest",
+        "--tests",
+        "org.geocedg.common.math.bspline.PreG9BMaintADxf1LsqMethodTest",
+        "--tests",
+        "org.geocedg.common.math.bspline.PreG9BMaintADxf1ConstantsEvidenceTest",
+        "--tests",
+        "org.geocedg.common.math.bspline.BSplineLibraryBoundaryTest",
+        "--tests",
+        "org.geocedg.common.importer.dxf.PreG9BMaintADxf1ServiceTest",
+        "--tests",
+        "org.geocedg.common.importer.dxf.PreG9BMaintADxf0RcCodecTest",
+        "--tests",
+        "org.geocedg.common.importer.dxf.PreG9BMaintADxf0ImporterBoundaryTest",
+        "--tests",
+        "org.geocedg.common.export.PreG9BMaintADxf0ExpResolverTest",
+        "--tests",
+        "org.geocedg.common.text.CodePointEscapeTest",
+        "--rerun-tasks",
+        "--no-build-cache",
+        "--no-daemon",
+        "--no-problems-report",
+        "--console=plain",
+        "-Dorg.gradle.java.installations.auto-download=false"
+      ],
+      "expected_identity_count": 1,
+      "expected_identities_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "not_applicable_allowlist": [],
+      "input_identities": [
+        {
+          "commit": "0e36b3e277382626a6beee4579e1f4d9528e2b63",
+          "tree": "094614753dbdfbb456e26d72143dc5cf9dacbe72"
+        }
+      ]
+    },
+    {
+      "selection_id": "pre-g9b-maint-a-dxf1.desktop",
+      "module": "desktop",
+      "gradle_task": ":desktop:desktop:test",
+      "test_filters": [
+        "org.geocedg.desktop.PreG9BMaintADxf1DesktopTest",
+        "org.geocedg.desktop.PreG9BMaintADxf1ExportTransitionsTest",
+        "org.geocedg.desktop.PreG9BMaintADxf1S0DesktopPersistenceTest",
+        "org.geocedg.desktop.MaintA2BSplineNativeArchiveTest",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcDesktopTest",
+        "org.geocedg.desktop.GeoCeDGProfileTest",
+        "org.geocedg.desktop.PreG9BR5AGuideOutlineTest",
+        "org.geocedg.desktop.PreG9BR6PlusGProductMetadataTest"
+      ],
+      "excluded_test_filters": [],
+      "effective_arguments": [
+        ":desktop:desktop:test",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf1DesktopTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf1ExportTransitionsTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf1S0DesktopPersistenceTest",
+        "--tests",
+        "org.geocedg.desktop.MaintA2BSplineNativeArchiveTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf0RcDesktopTest",
+        "--tests",
+        "org.geocedg.desktop.GeoCeDGProfileTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR5AGuideOutlineTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BR6PlusGProductMetadataTest",
+        "--rerun-tasks",
+        "--no-build-cache",
+        "--no-daemon",
+        "--no-problems-report",
+        "--console=plain",
+        "-Dorg.gradle.java.installations.auto-download=false"
+      ],
+      "expected_identity_count": 1,
+      "expected_identities_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "not_applicable_allowlist": [],
+      "input_identities": [
+        {
+          "commit": "0e36b3e277382626a6beee4579e1f4d9528e2b63",
+          "tree": "094614753dbdfbb456e26d72143dc5cf9dacbe72"
+        }
+      ]
     }
   ]
 }

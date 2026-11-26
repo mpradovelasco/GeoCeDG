@@ -17,12 +17,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import org.geocedg.common.export.DxfReferenceResolver;
 import org.geocedg.common.importer.dxf.approximation.DxfConversionCause;
 import org.geocedg.common.importer.dxf.approximation.DxfConversionOffer;
 import org.geocedg.common.importer.dxf.approximation.DxfConversionResult;
 import org.geocedg.common.importer.dxf.approximation.DxfConversionSessionReport;
 import org.geocedg.common.importer.dxf.approximation.DxfReferenceConversionService;
-import org.geocedg.common.importer.dxf.approximation.DxfReferenceRepresentation;
 import org.geocedg.common.kernel.algos.AlgoBSpline;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance.Operation;
@@ -89,6 +89,26 @@ public class PreG9BMaintADxf1ServiceTest extends BaseUnitTest {
 		return getConstruction().getGeoSetConstructionOrder().size();
 	}
 
+	/** The state of one reference from the single resolver of export sections 6.3 and 6.4. */
+	private DxfReferenceResolver.State state(DxfStoredReference stored) {
+		for (DxfReferenceResolver.Resolution resolution : DxfReferenceResolver.resolve(snapshot,
+				DxfReferenceResolver.observe(getConstruction()), null).getResolutions()) {
+			if (resolution.getReference().id().equals(stored.id())) {
+				return resolution.getUnderlyingState();
+			}
+		}
+		return null;
+	}
+
+	private int namingCount(DxfStoredReference stored) {
+		int count = 0;
+		for (DxfReferenceResolver.ConstructionProvenance observation
+				: DxfReferenceResolver.observe(getConstruction())) {
+			count += stored.id().hex().equals(observation.getNamedReferenceId()) ? 1 : 0;
+		}
+		return count;
+	}
+
 	private static double proposal(DxfStoredReference stored) {
 		return BSplineParamLsq.proposedTolerance(stored.reference().data(),
 				BSplineParamLsqConstants.V1);
@@ -135,12 +155,12 @@ public class PreG9BMaintADxf1ServiceTest extends BaseUnitTest {
 		assertEquals(cubic.reference().handle(), provenance.getSourceEntityHandle());
 		assertTrue(objects() > before);
 		assertSame(storeBefore, snapshot, "the store is never written");
-		assertEquals(DxfReferenceRepresentation.REPRESENTED_EXACT, DxfReferenceRepresentation
-				.of(cubic.id().hex(), cubic.reference().dataDigest(), getConstruction()));
+		assertEquals(DxfReferenceResolver.State.REPRESENTED_EXACT, state(cubic));
+
 		getKernel().undo();
 		assertEquals(before, objects(), "one Undo step removes everything created");
-		assertEquals(DxfReferenceRepresentation.NO_CEDG_REPRESENTATION, DxfReferenceRepresentation
-				.of(cubic.id().hex(), cubic.reference().dataDigest(), getConstruction()));
+		assertEquals(DxfReferenceResolver.State.NO_CEDG_REPRESENTATION, state(cubic));
+
 	}
 
 	@Test
@@ -179,9 +199,8 @@ public class PreG9BMaintADxf1ServiceTest extends BaseUnitTest {
 		assertEquals(Double.doubleToRawLongBits(fit.errorEstimate()),
 				Double.doubleToRawLongBits(measures.getErrorEstimate()));
 		assertEquals(BSplineParamLsqConstants.VERSION, measures.getConstantsVersion());
-		assertEquals(DxfReferenceRepresentation.REPRESENTED_APPROXIMATION,
-				DxfReferenceRepresentation.of(quarter.id().hex(), quarter.reference().dataDigest(),
-						getConstruction()));
+		assertEquals(DxfReferenceResolver.State.REPRESENTED_APPROXIMATION, state(quarter));
+
 		AlgoBSpline algorithm = (AlgoBSpline) lookup(result.getCurveLabel()).getParentAlgorithm();
 		GeoPoint control = (GeoPoint) algorithm.getInput(0).getParentAlgorithm().getInput(1);
 		double x = control.getInhomX();
@@ -191,9 +210,8 @@ public class PreG9BMaintADxf1ServiceTest extends BaseUnitTest {
 		getApp().storeUndoInfo();
 		assertEquals(BSplineProvenanceApplicability.NOT_APPLICABLE_DEFINITION_CHANGED,
 				inspect(result).getApplicability());
-		assertEquals(DxfReferenceRepresentation.RELATED_CONSTRUCTION_MODIFIED,
-				DxfReferenceRepresentation.of(quarter.id().hex(), quarter.reference().dataDigest(),
-						getConstruction()));
+		assertEquals(DxfReferenceResolver.State.RELATED_CONSTRUCTION_MODIFIED, state(quarter));
+
 		getKernel().undo();
 		assertEquals(BSplineProvenanceApplicability.APPLICABLE,
 				inspect(result).getApplicability(), "Undo restores applicability");
@@ -223,8 +241,7 @@ public class PreG9BMaintADxf1ServiceTest extends BaseUnitTest {
 						result.getCurveLabel())), text -> text).split("\n", 2)[0].split(" "))),
 				InternalClipboard.getTextToSave(getApp(), Collections.singletonList(lookup(
 						result.getCurveLabel())), text -> text).split("\n", 2)[1]);
-		assertEquals(2, DxfReferenceRepresentation.namingCount(getConstruction(),
-				quarter.id().hex()), "the copy keeps the block and names the reference");
+		assertEquals(2, namingCount(quarter), "the copy keeps the block and names the reference");
 	}
 
 	@Test
@@ -288,8 +305,8 @@ public class PreG9BMaintADxf1ServiceTest extends BaseUnitTest {
 				"the best indicator and its point count are reported");
 		assertEquals(expected.length, report.entries().size(), "session report, in memory");
 		getKernel().undo();
-		assertEquals(DxfReferenceRepresentation.NO_CEDG_REPRESENTATION, DxfReferenceRepresentation
-				.of(quarter.id().hex(), quarter.reference().dataDigest(), getConstruction()));
+		assertEquals(DxfReferenceResolver.State.NO_CEDG_REPRESENTATION, state(quarter));
+
 		reload();
 		assertFalse(getApp().getXML().contains("approximationProvenance"),
 				"nothing of a failure survives save and reopen");
@@ -316,8 +333,7 @@ public class PreG9BMaintADxf1ServiceTest extends BaseUnitTest {
 		assertTrue(lookup(result.getCurveLabel()).isDefined());
 		assertEquals(digest, inspect(result).getCurrentDefinitionDigest(),
 				"removing the reference changes nothing in the construction");
-		assertEquals(1, DxfReferenceRepresentation.namingCount(getConstruction(),
-				cubic.id().hex()), "the block still names it (orphan provenance)");
+		assertEquals(1, namingCount(cubic), "the block still names it (orphan provenance)");
 		for (GeoElement input : lookup(result.getCurveLabel()).getParentAlgorithm().getInput()) {
 			assertTrue(input.isAuxiliaryObject(), "inputs are auxiliary objects");
 		}
