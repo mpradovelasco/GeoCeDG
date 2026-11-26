@@ -10,16 +10,16 @@
     {
       "module": "shared",
       "gradle_task": ":shared:common-jre:test",
-      "discovery_evidence_sha256": "61e1a3910e8a329edfd7c614089f3e13ad013bffa58d0bf3d4a913efccfc2e69",
-      "discovered_identity_count": 7241,
-      "discovered_identities_sha256": "e539dd97789b0e8f2e3147b54655e63674757ceb409ee0b75b5785178b353f6a"
+      "discovery_evidence_sha256": "f71f6b4aee223aa0f8985827a5aa1d9f9892b9b970c2069aeff09d51505df15c",
+      "discovered_identity_count": 7299,
+      "discovered_identities_sha256": "6642e0797e586fef0241689847b71b816581332e0eea186b74b71d646d57fbed"
     },
     {
       "module": "desktop",
       "gradle_task": ":desktop:desktop:test",
-      "discovery_evidence_sha256": "851c213496cd21d70a45d61a61022d21b13fb6151f1ebd2bad0a3e1946d632fa",
-      "discovered_identity_count": 2688,
-      "discovered_identities_sha256": "77af17737c1d274a4446d28c19a2fff7d405ea99d2ad8fa3b10d63f9de32f5e7"
+      "discovery_evidence_sha256": "3e1ab72cbe5c1d6f41dd48fe5a7b3806cda526e5f66355de5c551d4408c76eb8",
+      "discovered_identity_count": 2706,
+      "discovered_identities_sha256": "847d3d462bec35ea91801db0b1893e8f850019ef66932972ba7087470e7509ab"
     }
   ],
   "selections": [
@@ -173,8 +173,8 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 7241,
-      "expected_identities_sha256": "e539dd97789b0e8f2e3147b54655e63674757ceb409ee0b75b5785178b353f6a",
+      "expected_identity_count": 7299,
+      "expected_identities_sha256": "6642e0797e586fef0241689847b71b816581332e0eea186b74b71d646d57fbed",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
@@ -202,8 +202,8 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 2688,
-      "expected_identities_sha256": "77af17737c1d274a4446d28c19a2fff7d405ea99d2ad8fa3b10d63f9de32f5e7",
+      "expected_identity_count": 2706,
+      "expected_identities_sha256": "847d3d462bec35ea91801db0b1893e8f850019ef66932972ba7087470e7509ab",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
@@ -231,8 +231,8 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 8218,
-      "expected_identities_sha256": "ee50aaaab4437ee05e7113546f97d6b1a7c2883ea5503f8b26cc63f7957708bd",
+      "expected_identity_count": 8276,
+      "expected_identities_sha256": "0ec299d9027098c623b7b97600faa833212e7bd5d15a71dd950238d3a28de0af",
       "not_applicable_allowlist": [
         {
           "identity": "shared::org.geogebra.common.euclidian.EuclidianConstantsTest::allModesShouldHaveHelpPage()::invocation[1/1]",
@@ -333,6 +333,10 @@
         {
           "commit": "571cd19c56b80762d75bfe525eecc475c4631667",
           "tree": "ddb6c7c5859c205a7588949258a49d65ebadfa46"
+        },
+        {
+          "commit": "d8eccfac24bb695aa990a88e55b1f185a3a8adbb",
+          "tree": "27ffd32e93867220a0e60c295a9b1582ab8da594"
         }
       ]
     },
@@ -5625,13 +5629,13 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 1,
-      "expected_identities_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "expected_identity_count": 166,
+      "expected_identities_sha256": "02edf2007527ab36745001ad98c2bacad82da8d9cf16a4539dc600c6f09654c7",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
-          "commit": "0000000000000000000000000000000000000000",
-          "tree": "0000000000000000000000000000000000000000"
+          "commit": "d8eccfac24bb695aa990a88e55b1f185a3a8adbb",
+          "tree": "27ffd32e93867220a0e60c295a9b1582ab8da594"
         }
       ]
     },
@@ -5699,13 +5703,13 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 1,
-      "expected_identities_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "expected_identity_count": 174,
+      "expected_identities_sha256": "8ae610c0a6ddf4c6a09cd49a24ff5f1940e6dd3becb271882575a00a10401673",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
-          "commit": "0000000000000000000000000000000000000000",
-          "tree": "0000000000000000000000000000000000000000"
+          "commit": "d8eccfac24bb695aa990a88e55b1f185a3a8adbb",
+          "tree": "27ffd32e93867220a0e60c295a9b1582ab8da594"
         }
       ]
     },

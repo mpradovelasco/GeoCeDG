@@ -2539,7 +2539,12 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   tramo de nudos más estrecho que 1.0E-8) se escribe igualmente sin cambios,
   pero **Review…**, el informe y el sidecar avisan de que AutoCAD puede
   rechazar la spline o el dibujo completo, bloquearse al abrirlo o modificar
-  significativamente su geometría. La envolvente es experimental: no garantiza
+  significativamente su geometría. Dos condiciones más nombran un riesgo
+  concreto: los extremos de una spline abierta a menos de 1.0E-8 (**cierre
+  inferido**: AutoCAD puede tratarla como cerrada) y un tramo de nudos más
+  estrecho que la centésima parte del mayor valor absoluto de sus dos nudos
+  (**desviación geométrica**). Ninguna cambia nudos, extremos ni pesos. La
+  envolvente es experimental: no garantiza
   cada curva que contiene ni otras versiones de AutoCAD. La exportación DXF
   heredada (`--enableExtendedDxf=false`) nunca escribe referencias.
 - **Imágenes.** Las referencias visibles de la primera vista gráfica aparecen

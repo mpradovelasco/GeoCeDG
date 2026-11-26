@@ -2416,8 +2416,13 @@ curves that are not part of the construction.
   magnitude, or a knot span narrower than 1.0E-8) is still written unchanged,
   but **Review…**, the report and the sidecar warn that AutoCAD may reject the
   spline or the whole drawing, stop responding while opening it, or
-  significantly change its geometry. The envelope is experimental: it is no
-  guarantee for every curve inside it nor for other AutoCAD versions. The legacy
+  significantly change its geometry. Two further conditions name a concrete
+  risk: the end points of an open spline closer than 1.0E-8 (**inferred
+  closure**: AutoCAD may treat it as closed), and a knot span narrower than one
+  hundredth of the larger magnitude of its two knots (**geometric deviation**).
+  Neither changes a knot, an end point or a weight. The envelope is
+  experimental: it is no guarantee for every curve inside it nor for other
+  AutoCAD versions. The legacy
   DXF export (`--enableExtendedDxf=false`) never writes references.
 - **Pictures.** Visible references of the first Graphics view also appear in its
   picture outputs (PNG, PDF, SVG, EMF, print, print preview and the clipboard
