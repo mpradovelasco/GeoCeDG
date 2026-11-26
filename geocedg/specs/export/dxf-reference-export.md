@@ -4,6 +4,7 @@
 |---|---|
 | Status | **APPROVED — NORMATIVE CONTRACT `cedg-reference-export/v1`, REVISION R4, AUTHOR APPROVED (2026-11-26)** with ADR 0045 accepted and the group-X amendments applied to the approved export contracts ([approval record](../../../docs/validation/pre_g9b_maint_a_n2_author_approval_record.md)). The approved text is that of commit `9c7e612294a2a0521a2c21d8f9c4580cb3b34efb` (tree `7faccc1fc`). `selfApproved=false`. Approval is not implementation. `MAINT-A-DXF0-EXP` is not authorized; the external conformance evidence (RX-16, RX-17, RX-19) remains an obligation of that increment. Where the sections below call this document a candidate, proposed or ready for adoption, or speak of amendments «when accepted», that records the stage at which they were written and is superseded by this status |
 | Revision | R4 (2026-11-26, independent R3 audit m-1 to m-3): the two informative reads of the provenance block (§6); RX-D19 not extended to references excluded for other causes (author decision); the empty-population guard of the current controller recorded (§2) with the references-only route as an obligation of `MAINT-A-DXF0-EXP` (§9.1, RX-15 (e)); the output normal `0/0/1` is never attributed to the source DXF (§4). R1 (2026-11-25): state 4 fixed as alternative A (D-R1-6); no failure state and no store derivation history (D-R1-5); resolved-state model §6.4 with the eight cases mapped in §6.5; conformance with AutoCAD Core Console and ezdxf (D-R1-7, §12.1); no novelty flag (D-R1-10). R2 (2026-11-25): RX-D18 (levels of evidence and AutoCAD acceptance criteria, §12.3) and RX-D19 (`EXPONENT_NOT_PORTABLE`, §5.2) decided by the author. R3 (2026-11-25, pre-adoption audit): sidecar situations A, B and C (§10, M2); references-only export bounded by writable references (§9, M3); 4 ulp tied to AutoCAD 2026; feature identifiers. The A-N2 text is commit `874286e95`; the R1 text is commit `228d91d44`; the R2 text is commit `101f574ab` |
+| Amendment RX-A1 | **AUTHOR APPROVED (2026-11-26), author decision D-EXP-1 «Record limits + warning»** ([amendment record](../../../docs/validation/pre_g9b_maint_a_dxf0_exp_amendment_record.md)): focal normative amendment that distinguishes documented reader limitations from writer defects, after the external conformance evidence of `MAINT-A-DXF0-EXP` STAGE 1. It amends only §10 (one diagnostic), §11 (one warning in «Review…»), §12.3 (one added sentence), the new §12.4, §13 (row X-10), §14 (refined stop condition) and §15 (decision RX-D20); every other normative sentence is unchanged, and no geometric contract is changed |
 | Contract identifier | `cedg-reference-export/v1` (policy and population); fidelity class `REFERENCE_DEFINITION` |
 | Base | `main` `a9ee803bf4be92c58ab7e120111ebacc70055487` |
 | Architectural layer | Export adapter outside the geometric kernel (AGENTS §4, §13); a separate read-only reference adapter beside the construction adapters |
@@ -374,6 +375,13 @@ any `MAINT-A3` amendment; version 3 keeps its meaning). New section `external_re
   `ASSOCIATION_UNRESOLVABLE`, `ORPHAN_REFERENCE_PROVENANCE`, `SAME_DATA_AS_REFERENCE`,
   `PARTICIPATION_CONSERVATIVE`, and `EXPONENT_NOT_PORTABLE` (field kind, index, value) for a
   reference excluded by the user for that reason.
+- (RX-A1, 2026-11-26) `AUTOCAD_ENVELOPE_EXCEEDED` for every written reference outside the
+  experimental AutoCAD interoperability envelope of §12.4, with each exceeded condition
+  (`WEIGHT_BELOW_ENVELOPE`, `COORDINATE_ABOVE_ENVELOPE`, `KNOT_SPAN_BELOW_ENVELOPE`), the field
+  kind, index and value of the first offending value of each condition, the reader version of
+  the evidence (AutoCAD 2026, `ACADVER` 25.1) and the warning text of §12.4 item 4. It is a
+  non-blocking warning: it never excludes the reference, never changes its data or its fidelity
+  `REFERENCE_DEFINITION`, and never changes the situation A, B or C of the operation.
 
 The DXF SHA-256 link, paired output and rollback follow the DXF contract §8 unchanged.
 
@@ -394,6 +402,11 @@ only the legacy G5 flow runs, and no reference can be exported):
   modified construction derived from this reference exists and will also be exported. Toggles
   apply to the operation (decision RX-D10); the persistent preference is set in the
   reference manager. References with identical data are flagged (RX-D15);
+- (RX-A1, 2026-11-26) in «Review…», every reference outside the experimental AutoCAD
+  interoperability envelope of §12.4 carries the non-blocking warning of §12.4 item 4 (the
+  same text is in the report and, for a written reference, in the sidecar). It names the
+  exceeded conditions; it is never a generic precision notice and never changes the «Include»
+  default;
 - short notices: «References are written as SPLINE with their imported definition; they
   are not CeDG geometry.» and «A sidecar file will be created.»;
 - **Details…**, the report and the sidecar: definition, transformation, provenance,
@@ -496,6 +509,8 @@ AutoCAD conformance criteria (alternative A of RX-D18, with the author's conditi
    all-equal weights stay all-equal, unit weights stay unit, the rational or polynomial nature
    unchanged). AutoCAD's own normalizations recorded in §12.2 (inferred closure reported as
    `70 = 15` without periodic treatment, ignored 42/43) are accepted only as listed there.
+   (RX-A1, 2026-11-26) The normalization of §12.4 item 5 (bit 16 on a closed spline of degree
+   1) is also accepted, only under the conditions stated there.
 4. **Geometric criterion**, required in addition: the points AutoCAD evaluates at the declared
    parameters agree with the exact-rational reference within the test tolerance (relative to
    the largest control-point magnitude), including at multiple knots and at the ends.
@@ -506,6 +521,60 @@ AutoCAD conformance criteria (alternative A of RX-D18, with the author's conditi
    maximum observed ulp distance per field kind (coordinates, knots, weights), the maximum
    geometric deviation, and the limits of the test (fixtures covered, excluded subnormal-width
    spans, the values checked by §5.2 that are never written).
+
+### 12.4 Documented reader limitations and the AutoCAD 2026 experimental interoperability envelope (amendment RX-A1, author decision D-EXP-1, 2026-11-26)
+
+The external conformance evidence of `MAINT-A-DXF0-EXP` STAGE 1
+([amendment record](../../../docs/validation/pre_g9b_maint_a_dxf0_exp_amendment_record.md))
+showed AutoCAD 2026 rejecting the whole drawing for rational splines with weights of about
+`10^-10` or less, failing to finish opening (regeneration not completed within the run limit)
+for coordinates of about `10^99`, and evaluating knot spans of width about `10^-10` or less as
+collapsed, while ezdxf read every definition exactly. The author decided:
+
+1. **Three conformance levels**, never merged: (a) **DXF structurally valid**: the written
+   entity follows §4, checked on the written text; (b) **`REFERENCE_DEFINITION`**: verified by
+   the write round-trip check and by the exact re-reading of every value with ezdxf (§5.1,
+   §12.3); (c) **interoperability with AutoCAD 2026**: limited to the cases actually checked.
+2. **Experimental AutoCAD interoperability envelope.** The tested conditions are recorded as an
+   experimental envelope of interoperability with AutoCAD 2026 (`ACADVER` 25.1) only, never as a
+   universal guarantee: every effective weight `w_i ≥ 1.0E-8`; every written control-point
+   coordinate `|x_i|, |y_i| ≤ 1.0E70`; every knot span width `u_{i+1} − u_i ≥ 1.0E-8` for each
+   pair of consecutive knots with `u_i < u_{i+1}` (equal knots form no span). The bounds are the
+   binary64 values of the tokens `1.0E-8` and `1.0E70`; weights and coordinates are compared
+   under binary64 order and span widths as the exact difference of the two binary64 knots. The
+   envelope is not extrapolated to other AutoCAD versions, and being inside it is not a claim that
+   every curve inside it is admitted or evaluated correctly by AutoCAD; it bounds only where the
+   evidence of §12.3 was obtained.
+3. **Writer defects versus documented reader limitations.** A **writer defect** is any inexact
+   definition reading by ezdxf, any change of data, structure, weights, knots, coordinates or
+   parametrization by the writer, any failure of the write round-trip check reaching a written
+   file, and any AutoCAD per-value, structural or geometric failure (§12.3) on a fixture inside
+   the envelope. A **documented reader limitation** is an AutoCAD rejection, failure to open or
+   geometric or structural failure on an adversarial fixture outside the envelope. Reader
+   limitations are recorded with their fixtures (SHA-256), reader name and version, measured
+   limits and results; they are never turned into PASS, never attributed to ezdxf or to the
+   format, and never hidden.
+4. **Non-blocking warning outside the envelope.** A reference outside the envelope is written
+   unchanged, as every writable reference: no normalization, approximation, rescaling,
+   reparametrization or substitution of any value, silent or not. It carries the diagnostic
+   `AUTOCAD_ENVELOPE_EXCEEDED` (§10) in «Review…» (§11), in the report and, when written, in the
+   sidecar. The warning names the exceeded conditions and states, at least: «Outside the tested
+   AutoCAD 2026 interoperability envelope (weights ≥ 1.0E-8, |coordinates| ≤ 1.0E70, knot spans ≥
+   1.0E-8): AutoCAD may reject this spline or the whole drawing, stop responding while opening
+   it, or significantly change its geometry. The reference is written unchanged with its
+   imported definition.» A generic precision notice does not satisfy this item. The warning never
+   blocks, never excludes and never changes the default inclusion. `NOT_WRITABLE` /
+   `EXPONENT_NOT_PORTABLE` (§5.2, RX-D19) is unchanged and takes precedence: a non-portable value
+   is never written, inside or outside the envelope. This decision revokes no export prohibition
+   approved before it.
+5. **Bit 16 on a closed spline of degree 1.** AutoCAD may report code 70 with bit 16 (linear)
+   added for a closed `SPLINE` of degree 1. This is accepted as a normalization specific to that
+   reader only when the checks of §12.3 show that the mathematical definition (degree, knots,
+   control points, weights, counts), the closure condition and the geometric evaluation are
+   unchanged; otherwise it is a structural failure.
+6. **Evidence obligations kept.** Failed adversarial tests, their fixtures, versions, limits and
+   results stay recorded in the evidence of `MAINT-A-DXF0-EXP`; negative results are never turned
+   into PASS.
 
 ## 13. Risks
 
@@ -520,14 +589,21 @@ AutoCAD conformance criteria (alternative A of RX-D18, with the author's conditi
 | X-7 | AutoCAD misreads some decimals by 1–3 ulp and truncates three-digit exponents (R1 pilot) | acceptance criteria of §12.3 (RX-D18) and `EXPONENT_NOT_PORTABLE` (§5.2, RX-D19); recorded per reader version |
 | X-8 | a closed reference re-saved by AutoCAD carries `70 = 15` (bit 2) and the approved import rejects it as `PERIODIC_UNSUPPORTED` | outside this contract: separate maintenance debt DT-2 (R1 report, annex R2) |
 | X-9 | the approved ordinary DXF export also writes `Double.toString` and has the same exponent issue with AutoCAD | outside this contract: separate maintenance debt DT-1 (R1 report, annex R2) |
+| X-10 | (RX-A1) AutoCAD 2026 rejects the drawing, fails to open it or collapses spans for references outside the tested envelope (weights below `1.0E-8`, coordinates above `1.0E70`, knot spans below `1.0E-8`) | documented reader limitation (§12.4); non-blocking warning `AUTOCAD_ENVELOPE_EXCEEDED`; data written unchanged |
 
 ## 14. Stop conditions
 
-Stop if: a conformance reader rejects the rational `SPLINE`, or reads it outside §12.3 (any inexact definition reading for ezdxf; any per-value, structural or geometric failure for AutoCAD); writing would need
+Stop if: a conformance reader rejects the rational `SPLINE`, or reads it outside §12.3 (any inexact definition reading for ezdxf; any per-value, structural or geometric failure for AutoCAD on a fixture inside the experimental envelope of §12.4, amendment RX-A1); any writer defect of §12.4 item 3 appears; writing would need
 transforming or recomputing data beyond formatting; the ordinary export changes one byte;
 an association would need proximity, data digests, labels or handles; the
 correspondence would need a DAG dependency; the implementation would need the construction
 `SPLINE` writer of `MAINT-A3`.
+
+(RX-A1, 2026-11-26) For AutoCAD, a rejection, a failure to open, or a structural or geometric
+failure on an adversarial fixture outside the envelope of §12.4 is a documented reader
+limitation: it is recorded with its fixtures, versions, limits and results under §12.4 items 3
+and 6 and is not a stop condition; the normalization of §12.4 item 5 under its conditions is not
+a structural failure.
 
 ## 15. Open decisions
 
@@ -552,3 +628,4 @@ correspondence would need a DAG dependency; the implementation would need the co
 | RX-D19 | Values with three-digit exponents | `NOT_WRITABLE`/`EXPONENT_NOT_PORTABLE` for coordinates, knots and weights, both exponent signs; no polyline, no silent rewrite; user exclusion keeps the diagnostic; plain-decimal writing only as a later improvement proved by tests (§5.2); not extended to references excluded for other causes | **fixed by the author** (instruction R2 of 2026-11-25; non-extension decided in instruction R4 of 2026-11-26) |
 | RX-D15 | References with identical data (case 7) | both included by default as distinct references; the summary line and «Review…» flag them with `SAME_DATA_AS_REFERENCE`; the user may exclude either | deduplicating by data would be an association by coordinates (D-A-N2-3); the automatic-duplication rule concerns a reference and a construction that represents it |
 | RX-D14 | Normative form | this contract + amendments + ADR 0045 | — |
+| RX-D20 | AutoCAD limits found by the STAGE 1 conformance evidence (drawing rejected for weights of `1.0E-10` and below, failure to open at coordinates of `1.0E99`, spans of width `1.0E-10` and below evaluated as collapsed, bit 16 on a closed degree-1 spline; `1.0E-8` weights, `1.0E70` coordinates and `1.0E-8` spans passed) | «Record limits + warning»: three conformance levels; experimental AutoCAD 2026 envelope (weights ≥ `1.0E-8`, coordinates ≤ `1.0E70`, knot spans ≥ `1.0E-8`), not universal and not extrapolated; documented reader limitations distinguished from writer defects; non-blocking `AUTOCAD_ENVELOPE_EXCEEDED` warning; bit 16 accepted under conditions; §14 refined (§12.4) | **fixed by the author** (decision D-EXP-1 of 2026-11-26, amendment RX-A1) |
