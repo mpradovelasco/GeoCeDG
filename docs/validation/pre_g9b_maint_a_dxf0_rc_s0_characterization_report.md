@@ -18,8 +18,9 @@ GUIDE_IMPACT              = NONE
 BOOTSTRAP_IMPACT          = NO CHANGE (tests and a PHASE registration only; no workstation prerequisite)
 ```
 
-The technical candidate is the commit that adds this report; its identity and the verification
-identities are recorded by the documentary descendant (§10). Nothing here is author approval.
+The technical candidate is the commit that adds this report (5a07ad6b5); its identity and the
+verification identities are recorded by the documentary descendant (§10). Nothing here is author
+approval.
 
 ## 1. Method
 
@@ -250,6 +251,32 @@ specification file was touched; `git ls-remote origin refs/heads/main` read on 2
 
 ## 10. Verification
 
-Recorded by the documentary descendant of the technical candidate (`STATIC` and `PHASE
-PRE-G9B-MAINT-A-DXF0-RC-S0`, `git diff --check`). `FINAL` and `INTEGRATION` are not part of this
-increment.
+Recorded by this documentary descendant (no other change) of the technical candidate
+**`5a07ad6b54af3153c9f5cbe521cd00fa52f586c7`** (tree `cf77e733003d68bc8ce94aa02bb969279d8cf51f`;
+registration commit `63a0ca11ec81556d46850b333c18c863be306349` before it). Logs under the ignored
+`artifacts/agent/` of the worktree; console output in the session scratchpad.
+
+| Command (worktree root, PowerShell 7) | Exit | Run id | Verdicts | Diagnostics |
+|---|---|---|---|---|
+| `git diff --check d601457036a7 HEAD` (on `5a07ad6b5`) | 0 | — | clean | — |
+| `& tools/agent/verify.ps1 -Profile STATIC -LogDirectory artifacts\agent\pre-g9b-maint-a-dxf0-rc-s0-static-5a07ad6b` | 0 | `verification-6d83457050a349e7b9cd91d3c3b274d3` | `ACCEPTED` / `COMPLETE` (3 satisfied, 0 violated, 0 untrusted) | 1 finding (`diagnostic.governance`, the standing recovery-protocol notice), 1 unavailable (`diagnostic.historical-consistency`), 4 clear |
+| `& tools/agent/verify.ps1 -Profile PHASE -Phase PRE-G9B-MAINT-A-DXF0-RC-S0 -LogDirectory artifacts\agent\pre-g9b-maint-a-dxf0-rc-s0-phase-5a07ad6b` | 0 | `verification-728903b8ef214fa7bc0397f3f2f43976` | `ACCEPTED` / `COMPLETE` (4 satisfied: `repository.boundary-safety`, `compile.shared.semantic`, `compile.desktop.semantic`, `junit.desktop.pre-g9b-maint-a-dxf0-rc-s0.semantic`; 4 producers) | 0 |
+
+Both runs bind candidate commit `5a07ad6b5` and tree `cf77e7330`. Result hashes: `STATIC`
+`d7ea5b30d184cfdb7518dab36eb72cda3fe2d27ae19d68a0c8fd63afbc36ef7e` (file SHA-256
+`4b15ea58f1c231255787b7f689565eb6dc2f2b0ff3b7d9413df9da5f4f8d4149`), `PHASE`
+`e266a23aecb20f407f762c2463b810096013f336eebd48b14d6d62120239799a` (file SHA-256
+`2dee80499d0cc4dde19f2bbe755e88de94e782c87bca88ba42985b02d72d5111`).
+
+Development `INFRA_UNIT` before freezing (`-LogDirectory
+artifacts\agent\pre-g9b-maint-a-dxf0-rc-s0-infra-unit-dev`, staged candidate content on HEAD
+`63a0ca11e`): exit 3, `verification-6880f8aacc4740f99a0b94ff772641d6`, `REJECTED_VERIFICATION_CORE` /
+`COMPLETE`, 21 satisfied, 1 violated, 0 diagnostics. `infra.final-coverage` (the pins changed here)
+is **satisfied**. The violation is `infra.static-semantic`: "hash differs
+geocedg/resources/assets-manifest.yml". It is **pre-existing**: on `main` `9547ed797` the canonical
+hash of that file is `9dd0a986978f6f0d193dca5ebcc0550ee9de9539f1442edd53686fab41d04c9a` while
+`verification-static-contracts.json` pins `5790ba1cb31ea5d9b5c3952f8bfbb96c8c3338460f795eebbc6ddcc7e27cace5`
+(the manifest changed in `f99a99785`, `PRE-G9B-MAINT-U2-R1`); this branch touches neither file. It is
+the "assets-manifest pin" debt recorded at the second-wave closeout and is not repaired here.
+
+`FINAL` and `INTEGRATION` are not part of this increment.
