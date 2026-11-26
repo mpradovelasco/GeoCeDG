@@ -283,9 +283,14 @@ for fixture in sorted(FIXTURES.glob("*.dxf")):
                 maxima["ezdxf"][kind] = max(maxima["ezdxf"].get(kind, 0), distance)
         if any(v[2] != 0.0 for v in spline.control_points):
             ez_errors.append("%d z" % i)
-        tool = spline.construction_tool()
-        if list(tool.knots()) != read["knot"]:
-            normalizations["ezdxf_construction_tool_knots_changed"] += 1
+        try:
+            tool = spline.construction_tool()
+            if list(tool.knots()) != read["knot"]:
+                normalizations["ezdxf_construction_tool_knots_changed"] += 1
+        except (ArithmeticError, ValueError) as error:
+            # recorded only: construction_tool() is never a definition reading
+            normalizations.setdefault("ezdxf_construction_tool_errors", []).append(
+                "%s %d %s" % (name, i, type(error).__name__))
         knots = [float(k) for k in d["knots"]]
         xs = [float(x) for x in d["xs"]]
         ys = [float(y) for y in d["ys"]]
