@@ -41,7 +41,7 @@ import java.util.Objects;
  *
  * <p>The method never throws for admissible input: every failure is a typed
  * {@link BSplineFitOutcome}. The constants are read from a
- * {@link BSplineParamLsqConstants} instance (candidates pending the author's decision).</p>
+ * {@link BSplineParamLsqConstants} instance (fixed by author decision AX-D6).</p>
  */
 public final class BSplineParamLsq {
 	/** Method identifier. */
@@ -118,7 +118,7 @@ public final class BSplineParamLsq {
 	/**
 	 * @param data source data
 	 * @param constants constant set
-	 * @return the dialog proposal {@code max(10^-6 * diag, 2 * eps_floor)} (section 8)
+	 * @return the dialog proposal {@code max(10^-5 * D, 2 * eps_floor)} (section 8, AX-D6)
 	 */
 	public static double proposedTolerance(BSplineData data,
 			BSplineParamLsqConstants constants) {

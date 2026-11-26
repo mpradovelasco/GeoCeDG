@@ -9,10 +9,10 @@ import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
+import org.geocedg.common.importer.dxf.DxfReferenceStoreCodec;
 import org.geocedg.common.kernel.algos.AlgoBSpline;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance.BoundStatus;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance.Operation;
@@ -31,11 +31,10 @@ import org.geocedg.common.math.bspline.BSplineParamLsqConstants;
  * produced. The family element grammar, the reader and the writer are unchanged; the block is
  * attached to a new {@code BSpline} through {@link BSplineContractXml.PersistedContract}.
  *
- * <p>An approximation block names the constant set {@link BSplineParamLsqConstants#VERSION};
- * its values are candidates pending the author's decision (section 8), so a block built from
- * them is conforming only after that decision. A measurement variant of the constants never
- * produces a block. MAINT-A-DXF1 computes no certified bound: {@code boundStatus} is always
- * {@code NOT_COMPUTED}.</p>
+ * <p>An approximation block names the constant set {@link BSplineParamLsqConstants#VERSION},
+ * whose values the author fixed by decision AX-D6 (section 8). A measurement variant of the
+ * constants never produces a block. MAINT-A-DXF1 computes no certified bound:
+ * {@code boundStatus} is always {@code NOT_COMPUTED}.</p>
  */
 public final class BSplineProvenanceFactory {
 
@@ -62,7 +61,7 @@ public final class BSplineProvenanceFactory {
 	 * @param definitionDigest digest of the created definition, taken from the family after
 	 *            creation
 	 * @param result successful result of {@code bspline-param-lsq/v1}
-	 * @param constants the constant set of the run; must be the candidate set of the label
+	 * @param constants the constant set of the run; must be the fixed set of the label
 	 * @return ordered attributes of an approximation block (30 attributes)
 	 * @throws IllegalArgumentException when the result is not a success, the constants are a
 	 *             measurement variant, or the block would not be interpretable
@@ -74,7 +73,7 @@ public final class BSplineProvenanceFactory {
 			throw new IllegalArgumentException("only a successful approximation is recorded: "
 					+ result.outcome());
 		}
-		if (!constants.isCandidateV1()) {
+		if (!constants.isVersion1()) {
 			throw new IllegalArgumentException("a measurement variant of the constants "
 					+ "never produces a block");
 		}
@@ -123,34 +122,15 @@ public final class BSplineProvenanceFactory {
 	}
 
 	/**
-	 * Code-point escape of {@code cedg-reference-store/v1} section 5.2: the backslash and
-	 * every code point outside the XML 1.0 {@code Char} production (a lone surrogate
-	 * included) become a backslash, the letter u and the uppercase hexadecimal code point in
-	 * braces; everything else is kept and XML-escaped later by the document writer.
+	 * Code-point escape of {@code cedg-reference-store/v1} section 5.2 by the single
+	 * implementation of the store codec ({@link DxfReferenceStoreCodec#escapeCodePoints}); the
+	 * XML entities are added later by the document writer.
 	 *
 	 * @param value decoded text
-	 * @return escaped text
+	 * @return escaped text, canonical for the store rule
 	 */
 	public static String escape(String value) {
-		StringBuilder out = new StringBuilder(value.length());
-		int index = 0;
-		while (index < value.length()) {
-			int codePoint = value.codePointAt(index);
-			if (codePoint == '\\' || !isXmlChar(codePoint)) {
-				out.append('\\').append('u').append('{')
-						.append(Integer.toHexString(codePoint).toUpperCase(Locale.ROOT))
-						.append('}');
-			} else {
-				out.appendCodePoint(codePoint);
-			}
-			index += Character.charCount(codePoint);
-		}
-		return out.toString();
-	}
-
-	private static boolean isXmlChar(int c) {
-		return c == 0x9 || c == 0xA || c == 0xD || c >= 0x20 && c <= 0xD7FF
-				|| c >= 0xE000 && c <= 0xFFFD || c >= 0x10000 && c <= 0x10FFFF;
+		return DxfReferenceStoreCodec.escapeCodePoints(value);
 	}
 
 	/**

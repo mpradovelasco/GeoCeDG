@@ -9,13 +9,14 @@ package org.geocedg.common.math.bspline;
  * The constant set {@code bspline-param-lsq-constants/v1} of the approximation method
  * {@code bspline-param-lsq/v1} ({@code dxf-spline-approximation.md} section 8).
  *
- * <p><b>CANDIDATE - PENDING AUTHOR DECISION.</b> Every value below is the candidate of
- * section 8 (decision AX-D6), first measured by MAINT-A-DXF1-S0 and measured again by
- * MAINT-A-DXF1; fixing them, and freezing the label with them, is reserved to the author as a
- * closeout gate of MAINT-A-DXF1. Until then no provenance block may be written with them
- * outside the tests of that increment. This class is the only place where the values are
- * written; the method reads them from an instance, and variants exist only to measure the
- * effect of one value ({@link #isCandidateV1()} is then false and the label does not apply).</p>
+ * <p><b>Fixed by author decision AX-D6 (2026-11-26)</b> on the measurements of
+ * MAINT-A-DXF1-S0 and MAINT-A-DXF1, and frozen as {@code bspline-param-lsq-constants/v1}
+ * (amendment AX-D6 of section 8): the candidate values of section 8, except the dialog
+ * proposal of the tolerance, {@code max(10^-5 * D, 2 * eps_floor)}. Changing any value is a
+ * new constants version. This class is the only place where the values are written; the
+ * method reads them from an instance, and variants exist only to measure the effect of one
+ * value ({@link #isVersion1()} is then false, the label does not apply and no provenance block
+ * is produced). {@code B_DEPTH_MAX} and {@code B_WORK_MAX} belong to MAINT-A-DXF1b.</p>
  *
  * <p>The sample counts {@code K_FIT = 2q + 2}, {@code K_REF = 4q + 4} and
  * {@code K_VER = 8q + 8} and the 40 golden-section iterations are part of the rule identifiers
@@ -26,7 +27,7 @@ public final class BSplineParamLsqConstants {
 	/** Label of the constant set, named in the provenance block. */
 	public static final String VERSION = "bspline-param-lsq-constants/v1";
 	/** Maturity of every value of this class. */
-	public static final String STATUS = "CANDIDATE - PENDING AUTHOR DECISION";
+	public static final String STATUS = "FIXED BY AUTHOR DECISION AX-D6 (2026-11-26)";
 	/** Smallest admissible degree {@code q} (family limit). */
 	public static final int MIN_DEGREE = 1;
 	/** Largest admissible degree {@code q} (family limit, {@code bspline-2d/v1}). */
@@ -36,9 +37,9 @@ public final class BSplineParamLsqConstants {
 	/** Golden-section iterations of the verification rule (fixed by the rule identifier). */
 	public static final int GOLDEN_ITERATIONS = 40;
 
-	/** Candidate values of section 8. */
-	public static final BSplineParamLsqConstants CANDIDATE_V1 = new BSplineParamLsqConstants(
-			16, 3, 10_000_000L, 0x1.0p-40, 0x1.0p-40, 1.0E-6, 2.0, 3, 128);
+	/** The values of section 8 fixed by author decision AX-D6. */
+	public static final BSplineParamLsqConstants V1 = new BSplineParamLsqConstants(
+			16, 3, 10_000_000L, 0x1.0p-40, 0x1.0p-40, 1.0E-5, 2.0, 3, 128);
 
 	private final int roundLimit;
 	private final int stagnationRounds;
@@ -64,7 +65,7 @@ public final class BSplineParamLsqConstants {
 		this.defaultPointLimit = defaultPointLimit;
 	}
 
-	/** @return {@code R_MAX}: maximum number of fits (rounds), candidate 16 */
+	/** @return {@code R_MAX}: maximum number of fits (rounds), 16 */
 	public int roundLimit() {
 		return roundLimit;
 	}
@@ -74,12 +75,12 @@ public final class BSplineParamLsqConstants {
 		return stagnationRounds;
 	}
 
-	/** @return {@code W_EVAL_MAX}: evaluations of the source or the fit, candidate 10^7 */
+	/** @return {@code W_EVAL_MAX}: evaluations of the source or the fit, 10^7 */
 	public long workLimit() {
 		return workLimit;
 	}
 
-	/** @return {@code rho_rank} of the numerical rank guard, candidate 2^-40 */
+	/** @return {@code rho_rank} of the numerical rank guard, 2^-40 */
 	public double rankThreshold() {
 		return rankThreshold;
 	}
@@ -89,22 +90,22 @@ public final class BSplineParamLsqConstants {
 		return floorFactor;
 	}
 
-	/** @return relative factor of the dialog proposal {@code 10^-6 * diag}, candidate */
+	/** @return relative factor of the dialog proposal {@code 10^-5 * D} (AX-D6) */
 	public double proposalRelativeFactor() {
 		return proposalRelativeFactor;
 	}
 
-	/** @return multiple of the floor in the dialog proposal, candidate 2 */
+	/** @return multiple of the floor in the dialog proposal, 2 */
 	public double proposalFloorMultiple() {
 		return proposalFloorMultiple;
 	}
 
-	/** @return default degree {@code q} of the dialog, candidate 3 (decision AX-D5) */
+	/** @return default degree {@code q} of the dialog, 3 (decisions AX-D5, AX-D6) */
 	public int defaultDegree() {
 		return defaultDegree;
 	}
 
-	/** @return default point limit {@code N_A} of the dialog, candidate 128 */
+	/** @return default point limit {@code N_A} of the dialog, 128 */
 	public int defaultPointLimit() {
 		return defaultPointLimit;
 	}
@@ -133,17 +134,17 @@ public final class BSplineParamLsqConstants {
 		return 8 * q + 8;
 	}
 
-	/** @return whether this instance holds exactly the candidate values of the label */
-	public boolean isCandidateV1() {
-		return roundLimit == CANDIDATE_V1.roundLimit
-				&& stagnationRounds == CANDIDATE_V1.stagnationRounds
-				&& workLimit == CANDIDATE_V1.workLimit
-				&& rankThreshold == CANDIDATE_V1.rankThreshold
-				&& floorFactor == CANDIDATE_V1.floorFactor
-				&& proposalRelativeFactor == CANDIDATE_V1.proposalRelativeFactor
-				&& proposalFloorMultiple == CANDIDATE_V1.proposalFloorMultiple
-				&& defaultDegree == CANDIDATE_V1.defaultDegree
-				&& defaultPointLimit == CANDIDATE_V1.defaultPointLimit;
+	/** @return whether this instance holds exactly the fixed values of the label */
+	public boolean isVersion1() {
+		return roundLimit == V1.roundLimit
+				&& stagnationRounds == V1.stagnationRounds
+				&& workLimit == V1.workLimit
+				&& rankThreshold == V1.rankThreshold
+				&& floorFactor == V1.floorFactor
+				&& proposalRelativeFactor == V1.proposalRelativeFactor
+				&& proposalFloorMultiple == V1.proposalFloorMultiple
+				&& defaultDegree == V1.defaultDegree
+				&& defaultPointLimit == V1.defaultPointLimit;
 	}
 
 	/**
@@ -191,7 +192,7 @@ public final class BSplineParamLsqConstants {
 
 	@Override
 	public String toString() {
-		return VERSION + (isCandidateV1() ? "" : " (measurement variant)") + " [" + STATUS
+		return VERSION + (isVersion1() ? "" : " (measurement variant)") + " [" + STATUS
 				+ "] R_MAX=" + roundLimit + " STAG=" + stagnationRounds + " W_EVAL_MAX="
 				+ workLimit + " rho_rank=" + rankThreshold + " floor=" + floorFactor
 				+ " proposal=" + proposalRelativeFactor + "*diag, " + proposalFloorMultiple

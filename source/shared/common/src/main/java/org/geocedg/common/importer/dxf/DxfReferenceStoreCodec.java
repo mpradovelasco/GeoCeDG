@@ -162,14 +162,11 @@ public final class DxfReferenceStoreCodec {
 	 * @return its escaped form
 	 */
 	public static String escape(String text) {
-		StringBuilder out = new StringBuilder(text.length() + 8);
-		for (int i = 0; i < text.length(); i++) {
-			char c = text.charAt(i);
-			if (Character.isHighSurrogate(c) && i + 1 < text.length()
-					&& Character.isLowSurrogate(text.charAt(i + 1))) {
-				out.append(c).append(text.charAt(i + 1));
-				i++;
-			} else if (c == '&') {
+		String escaped = escapeCodePoints(text);
+		StringBuilder out = new StringBuilder(escaped.length() + 8);
+		for (int i = 0; i < escaped.length(); i++) {
+			char c = escaped.charAt(i);
+			if (c == '&') {
 				out.append("&amp;");
 			} else if (c == '<') {
 				out.append("&lt;");
@@ -177,9 +174,6 @@ public final class DxfReferenceStoreCodec {
 				out.append("&gt;");
 			} else if (c == '"') {
 				out.append("&quot;");
-			} else if (needsCodePointEscape(c)) {
-				out.append("\\u{").append(Integer.toHexString(c).toUpperCase(Locale.ROOT))
-						.append('}');
 			} else {
 				out.append(c);
 			}
@@ -190,6 +184,75 @@ public final class DxfReferenceStoreCodec {
 	private static boolean needsCodePointEscape(char c) {
 		return c < 0x20 || c == '\\' || c == 0xFFFE || c == 0xFFFF
 				|| Character.isSurrogate(c);
+	}
+
+	/**
+	 * Section 5.2 item 6, the code-point part only (XML entities are left to the XML writer):
+	 * the backslash and every character XML 1.0 cannot carry in an attribute become a
+	 * backslash, the letter u and one to six uppercase hexadecimal digits in braces. The single
+	 * implementation of the rule, shared by the store and by the provenance block of
+	 * {@code dxf-spline-approximation/v1} section 10.1 (PRE-G9B-MAINT-A-DXF1).
+	 *
+	 * @param text decoded string
+	 * @return its canonical code-point escaped form
+	 */
+	public static String escapeCodePoints(String text) {
+		StringBuilder out = new StringBuilder(text.length());
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt(i);
+			if (Character.isHighSurrogate(c) && i + 1 < text.length()
+					&& Character.isLowSurrogate(text.charAt(i + 1))) {
+				out.append(c).append(text.charAt(i + 1));
+				i++;
+			} else if (needsCodePointEscape(c)) {
+				out.append('\\').append('u').append('{')
+						.append(Integer.toHexString(c).toUpperCase(Locale.ROOT)).append('}');
+			} else {
+				out.append(c);
+			}
+		}
+		return out.toString();
+	}
+
+	/**
+	 * Strict reading of {@link #escapeCodePoints(String)}: only that escape is accepted, every
+	 * other backslash sequence is refused, and the text must be the canonical escape of its
+	 * value (PRE-G9B-MAINT-A-DXF1: single implementation shared with the provenance block).
+	 *
+	 * @param text code-point escaped string, XML entities already decoded
+	 * @return the decoded string, or null when the escape is invalid or not canonical
+	 */
+	public static @CheckForNull String decodeCodePoints(String text) {
+		StringBuilder decoded = new StringBuilder(text.length());
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt(i);
+			if (c != '\\') {
+				decoded.append(c);
+				continue;
+			}
+			int close = text.indexOf('}', i);
+			if (!text.startsWith("\\u{", i) || close < 0 || close - i - 3 < 1
+					|| close - i - 3 > 6) {
+				return null;
+			}
+			int codePoint = 0;
+			for (int j = i + 3; j < close; j++) {
+				char h = text.charAt(j);
+				int digit = h >= '0' && h <= '9' ? h - '0'
+						: h >= 'A' && h <= 'F' ? h - 'A' + 10 : -1;
+				if (digit < 0) {
+					return null;
+				}
+				codePoint = codePoint * 16 + digit;
+			}
+			if (codePoint > Character.MAX_CODE_POINT) {
+				return null;
+			}
+			decoded.appendCodePoint(codePoint);
+			i = close;
+		}
+		String result = decoded.toString();
+		return escapeCodePoints(result).equals(text) ? result : null;
 	}
 
 	/**
@@ -1045,59 +1108,13 @@ public final class DxfReferenceStoreCodec {
 			if (text == null) {
 				throw malformed(where, "missing string");
 			}
-			StringBuilder decoded = new StringBuilder(text.length());
-			for (int i = 0; i < text.length(); i++) {
-				char c = text.charAt(i);
-				if (c != '\\') {
-					decoded.append(c);
-					continue;
-				}
-				int close = text.indexOf('}', i);
-				if (!text.startsWith("\\u{", i) || close < 0 || close - i - 3 < 1
-						|| close - i - 3 > 6) {
-					throw malformed(where, "invalid backslash sequence");
-				}
-				int codePoint = 0;
-				for (int j = i + 3; j < close; j++) {
-					char h = text.charAt(j);
-					int digit = h >= '0' && h <= '9' ? h - '0'
-							: h >= 'A' && h <= 'F' ? h - 'A' + 10 : -1;
-					if (digit < 0) {
-						throw malformed(where, "invalid backslash sequence");
-					}
-					codePoint = codePoint * 16 + digit;
-				}
-				if (codePoint > Character.MAX_CODE_POINT) {
-					throw malformed(where, "invalid code point");
-				}
-				decoded.appendCodePoint(codePoint);
-				i = close;
-			}
-			String result = decoded.toString();
-			// canonical form only: the stored text is exactly the escape of its value
-			if (!escapeBackslashes(result).equals(text)) {
-				throw malformed(where, "string not in canonical escaped form");
+			String result = decodeCodePoints(text);
+			if (result == null) {
+				// only the escape of section 5.2 item 6, in canonical form (the stored text is
+				// exactly the escape of its value)
+				throw malformed(where, "invalid backslash sequence or non-canonical escape");
 			}
 			return result;
-		}
-
-		/** The code-point escaping of section 5.2 item 6, XML entities already decoded. */
-		private static String escapeBackslashes(String text) {
-			StringBuilder out = new StringBuilder(text.length());
-			for (int i = 0; i < text.length(); i++) {
-				char c = text.charAt(i);
-				if (Character.isHighSurrogate(c) && i + 1 < text.length()
-						&& Character.isLowSurrogate(text.charAt(i + 1))) {
-					out.append(c).append(text.charAt(i + 1));
-					i++;
-				} else if (needsCodePointEscape(c)) {
-					out.append("\\u{").append(Integer.toHexString(c).toUpperCase(Locale.ROOT))
-							.append('}');
-				} else {
-					out.append(c);
-				}
-			}
-			return out.toString();
 		}
 
 		private String hexDigest(@CheckForNull String text, String where)

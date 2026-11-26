@@ -332,11 +332,14 @@ public class PreG9BMaintADxf1ProvenanceParserTest {
 		assertEquals("plain", BSplineProvenanceBlock.decodeEscapes("plain"));
 		assertEquals("\\", BSplineProvenanceBlock.decodeEscapes("\\u{5C}"));
 		assertEquals("a\u0000b", BSplineProvenanceBlock.decodeEscapes("a\\u{0}b"));
-		assertEquals("\u001f", BSplineProvenanceBlock.decodeEscapes("\\u{00001F}"));
-		assertEquals(new String(Character.toChars(0x1F600)),
-				BSplineProvenanceBlock.decodeEscapes("\\u{1F600}"));
-		assertEquals(new String(Character.toChars(0x10FFFF)),
-				BSplineProvenanceBlock.decodeEscapes("\\u{10FFFF}"));
+		assertEquals("\u001f", BSplineProvenanceBlock.decodeEscapes("\\u{1F}"));
+		// the single store rule (DxfReferenceStoreCodec) accepts only the canonical escape:
+		// no leading zeros, and characters XML carries (a surrogate pair included) unescaped
+		assertNull(BSplineProvenanceBlock.decodeEscapes("\\u{00001F}"));
+		assertNull(BSplineProvenanceBlock.decodeEscapes("\\u{1F600}"));
+		assertNull(BSplineProvenanceBlock.decodeEscapes("\\u{41}"));
+		assertEquals("a\tb😀",
+				BSplineProvenanceBlock.decodeEscapes("a\\u{9}b😀"));
 		assertEquals("\ud800", BSplineProvenanceBlock.decodeEscapes("\\u{D800}"),
 				"a lone surrogate of a Java string");
 		assertNull(BSplineProvenanceBlock.bits("7ff8000000000000"));

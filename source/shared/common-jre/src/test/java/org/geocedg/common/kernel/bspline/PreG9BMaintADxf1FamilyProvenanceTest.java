@@ -132,7 +132,7 @@ public class PreG9BMaintADxf1FamilyProvenanceTest extends BaseUnitTest {
 	}
 
 	private static BSplineFitResult fit(BSplineData source) {
-		BSplineParamLsqConstants constants = BSplineParamLsqConstants.CANDIDATE_V1;
+		BSplineParamLsqConstants constants = BSplineParamLsqConstants.V1;
 		BSplineFitResult result = BSplineParamLsq.approximate(source, 3,
 				BSplineParamLsq.proposedTolerance(source, constants), 128, constants,
 				BSplineFitMonitor.NONE);
@@ -148,7 +148,7 @@ public class PreG9BMaintADxf1FamilyProvenanceTest extends BaseUnitTest {
 		List<GeoElement> created = createR2("b", "P", "K", data);
 		List<Map.Entry<String, String>> block = BSplineProvenanceFactory.approximation(
 				reference(SourceNature.RATIONAL, "arc.dxf"), digest("b"), result,
-				BSplineParamLsqConstants.CANDIDATE_V1);
+				BSplineParamLsqConstants.V1);
 		assertEquals(30, block.size());
 		BSplineProvenanceFactory.attach(algo("b"), block);
 		BSplinePersistenceSelfCheck.Report report = BSplinePersistenceSelfCheck.check(algo("b"),
@@ -218,8 +218,8 @@ public class PreG9BMaintADxf1FamilyProvenanceTest extends BaseUnitTest {
 		assertEquals(BSplineProvenanceApplicability.APPLICABLE, inspect("e").getApplicability());
 		assertEquals("a\\u{5C}b\\u{1}\\u{D800}c😀",
 				BSplineProvenanceFactory.escape("a\\b\u0001\ud800c😀"));
-		assertEquals("\t\n\r", BSplineProvenanceFactory.escape("\t\n\r"),
-				"XML 1.0 carries tab, line feed and carriage return");
+		assertEquals("\\u{9}\\u{A}\\u{D}", BSplineProvenanceFactory.escape("\t\n\r"),
+				"the store rule escapes every control character (attribute normalization)");
 	}
 
 	@Test
@@ -253,13 +253,13 @@ public class PreG9BMaintADxf1FamilyProvenanceTest extends BaseUnitTest {
 				.exactConversion(reference(SourceNature.POLYNOMIAL, "x"), "not a digest"));
 		assertThrows(IllegalArgumentException.class, () -> BSplineProvenanceFactory
 				.approximation(reference(SourceNature.RATIONAL, "x"), DIGEST_A, result,
-						BSplineParamLsqConstants.CANDIDATE_V1.withRoundLimit(8)));
+						BSplineParamLsqConstants.V1.withRoundLimit(8)));
 		BSplineFitResult failed = BSplineParamLsq.approximate(quarterCircle(), 3, 1e-9, 8,
-				BSplineParamLsqConstants.CANDIDATE_V1, BSplineFitMonitor.NONE);
+				BSplineParamLsqConstants.V1, BSplineFitMonitor.NONE);
 		assertFalse(failed.isSuccess());
 		assertThrows(IllegalArgumentException.class, () -> BSplineProvenanceFactory
 				.approximation(reference(SourceNature.RATIONAL, "x"), DIGEST_A, failed,
-						BSplineParamLsqConstants.CANDIDATE_V1));
+						BSplineParamLsqConstants.V1));
 		assertThrows(IllegalArgumentException.class, () -> BSplineContractXml.PersistedContract
 				.of(BSplineContractXml.KNOTS_EXPLICIT).withApproximationProvenance(
 						Collections.singletonList(Map.entry("version", "1"))));
@@ -276,7 +276,7 @@ public class PreG9BMaintADxf1FamilyProvenanceTest extends BaseUnitTest {
 		String identity = ((GeoLocusV2) lookup("b")).getPersistentLocusId().toExternalForm();
 		List<Map.Entry<String, String>> block = BSplineProvenanceFactory.approximation(
 				reference(SourceNature.RATIONAL, "arc.dxf"), digest("b"), result,
-				BSplineParamLsqConstants.CANDIDATE_V1);
+				BSplineParamLsqConstants.V1);
 		BSplineProvenanceFactory.attach(algo("b"), block);
 		String inputs = labels(lookup("b"));
 		String list = inputs.substring(0, inputs.indexOf(','));

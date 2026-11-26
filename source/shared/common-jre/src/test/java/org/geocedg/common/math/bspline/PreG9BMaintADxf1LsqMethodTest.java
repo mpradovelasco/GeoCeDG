@@ -5,7 +5,7 @@
 
 package org.geocedg.common.math.bspline;
 
-import static org.geocedg.common.math.bspline.PreG9BMaintADxf1LsqFixtures.CANDIDATE;
+import static org.geocedg.common.math.bspline.PreG9BMaintADxf1LsqFixtures.FIXED;
 import static org.geocedg.common.math.bspline.PreG9BMaintADxf1LsqFixtures.closedCircle;
 import static org.geocedg.common.math.bspline.PreG9BMaintADxf1LsqFixtures.format;
 import static org.geocedg.common.math.bspline.PreG9BMaintADxf1LsqFixtures.quarterCircle;
@@ -142,7 +142,7 @@ public class PreG9BMaintADxf1LsqMethodTest {
 				}
 				if (initial > 128) {
 					assertEquals(BSplineFitOutcome.INITIAL_KNOTS_EXCEED_POINT_LIMIT,
-							BSplineParamLsq.approximate(data, q, 1e-3, 128, CANDIDATE,
+							BSplineParamLsq.approximate(data, q, 1e-3, 128, FIXED,
 									BSplineFitMonitor.NONE).outcome());
 				}
 			}
@@ -209,10 +209,10 @@ public class PreG9BMaintADxf1LsqMethodTest {
 	void ap2cFarCoordinatesRaiseTheFloorAndTheProposalSaysSo() {
 		for (double offset : new double[] {0, 1e6, 1e9}) {
 			BSplineData data = quarterCircle(offset);
-			double floor = BSplineParamLsq.numericalFloor(data, CANDIDATE);
+			double floor = BSplineParamLsq.numericalFloor(data, FIXED);
 			assertEquals(Math.scalb(1.0, -40) * BSplineParamLsq.scale(data)
 					* BSplineParamLsq.weightRatio(data), floor, 0.0);
-			assertEquals(offset > 0, BSplineParamLsq.floorDecidesProposal(data, CANDIDATE),
+			assertEquals(offset > 1e6, BSplineParamLsq.floorDecidesProposal(data, FIXED),
 					"offset " + offset);
 			BSplineFitResult result = run("AP-2c offset " + format(offset), data, 3);
 			assertNotNull(result.outcome());
@@ -259,41 +259,41 @@ public class PreG9BMaintADxf1LsqMethodTest {
 	@Test
 	void ap3EveryPreconditionAndStopCauseIsTyped() {
 		BSplineData circle = quarterCircle(0);
-		double floor = BSplineParamLsq.numericalFloor(circle, CANDIDATE);
-		double eps = BSplineParamLsq.proposedTolerance(circle, CANDIDATE);
+		double floor = BSplineParamLsq.numericalFloor(circle, FIXED);
+		double eps = BSplineParamLsq.proposedTolerance(circle, FIXED);
 		BSplineFitMonitor none = BSplineFitMonitor.NONE;
 		for (int q : new int[] {0, 8, -1}) {
 			assertEquals(BSplineFitOutcome.DEGREE_OUT_OF_RANGE,
-					BSplineParamLsq.approximate(circle, q, eps, 128, CANDIDATE, none).outcome());
+					BSplineParamLsq.approximate(circle, q, eps, 128, FIXED, none).outcome());
 		}
 		for (double bad : new double[] {0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
 			assertEquals(BSplineFitOutcome.TOLERANCE_INVALID,
-					BSplineParamLsq.approximate(circle, 3, bad, 128, CANDIDATE, none).outcome());
+					BSplineParamLsq.approximate(circle, 3, bad, 128, FIXED, none).outcome());
 		}
 		BSplineData far = quarterCircle(1e9);
 		assertEquals(BSplineFitOutcome.TOLERANCE_BELOW_NUMERICAL_FLOOR, BSplineParamLsq
-				.approximate(far, 3, BSplineParamLsq.numericalFloor(far, CANDIDATE) / 2, 128,
-						CANDIDATE, none).outcome());
+				.approximate(far, 3, BSplineParamLsq.numericalFloor(far, FIXED) / 2, 128,
+						FIXED, none).outcome());
 		assertTrue(floor > 0);
 		for (int limit : new int[] {3, 129}) {
 			assertEquals(BSplineFitOutcome.POINT_LIMIT_INVALID,
-					BSplineParamLsq.approximate(circle, 3, eps, limit, CANDIDATE, none)
+					BSplineParamLsq.approximate(circle, 3, eps, limit, FIXED, none)
 							.outcome());
 		}
-		BSplineFitResult pointLimit = run("AP-3 N_A=8", circle, 3, eps * 1e-3, 8, CANDIDATE,
+		BSplineFitResult pointLimit = run("AP-3 N_A=8", circle, 3, eps * 1e-3, 8, FIXED,
 				null);
 		assertEquals(BSplineFitOutcome.TOLERANCE_NOT_REACHED_POINT_LIMIT, pointLimit.outcome());
 		assertNull(pointLimit.approximation());
 		assertTrue(pointLimit.bestIndicator() > pointLimit.tolerance());
 		assertEquals(BSplineFitOutcome.TOLERANCE_NOT_REACHED_ROUND_LIMIT, run("AP-3 R_MAX=2",
-				circle, 3, eps * 1e-3, 128, CANDIDATE.withRoundLimit(2), null).outcome());
+				circle, 3, eps * 1e-3, 128, FIXED.withRoundLimit(2), null).outcome());
 		BSplineFitResult work = run("AP-3 W_EVAL_MAX=500", circle, 3, eps, 128,
-				CANDIDATE.withWorkLimit(500), null);
+				FIXED.withWorkLimit(500), null);
 		assertEquals(BSplineFitOutcome.WORK_LIMIT_EXHAUSTED, work.outcome());
 		assertEquals(500, work.evaluations());
 		AtomicInteger polls = new AtomicInteger();
 		BSplineFitResult cancelled = BSplineParamLsq.approximate(circle, 3, eps, 128,
-				CANDIDATE.withWorkLimit(500), () -> polls.incrementAndGet() > 500);
+				FIXED.withWorkLimit(500), () -> polls.incrementAndGet() > 500);
 		assertEquals(BSplineFitOutcome.CANCELLED, cancelled.outcome(),
 				"cancellation wins over the work limit at the same evaluation");
 		Random random = new Random(7L);
@@ -329,7 +329,7 @@ public class PreG9BMaintADxf1LsqMethodTest {
 			for (double relative : new double[] {1e-6, 3e-6, 1e-5, 3e-5, 1e-4}) {
 				double eps = relative * BSplineParamLsq.controlPolygonDiagonal(circle);
 				BSplineFitResult result = BSplineParamLsq.approximate(circle, q, eps, 128,
-						CANDIDATE, BSplineFitMonitor.NONE);
+						FIXED, BSplineFitMonitor.NONE);
 				outcomes.add(q + "/" + format(relative) + ":" + result.outcome());
 				if (result.outcome() == BSplineFitOutcome.VERIFICATION_NOT_PASSED) {
 					found = result;
@@ -350,20 +350,20 @@ public class PreG9BMaintADxf1LsqMethodTest {
 	@Test
 	void ap7RunsAreBitIdenticalOnAnyCaller() throws Exception {
 		BSplineData circle = closedCircle();
-		double eps = BSplineParamLsq.proposedTolerance(circle, CANDIDATE);
-		String first = fingerprint(BSplineParamLsq.approximate(circle, 3, eps, 128, CANDIDATE,
+		double eps = BSplineParamLsq.proposedTolerance(circle, FIXED);
+		String first = fingerprint(BSplineParamLsq.approximate(circle, 3, eps, 128, FIXED,
 				BSplineFitMonitor.NONE));
-		String second = fingerprint(BSplineParamLsq.approximate(circle, 3, eps, 128, CANDIDATE,
+		String second = fingerprint(BSplineParamLsq.approximate(circle, 3, eps, 128, FIXED,
 				BSplineFitMonitor.NONE));
 		AtomicReference<String> other = new AtomicReference<>();
 		Thread worker = new Thread(() -> other.set(fingerprint(BSplineParamLsq.approximate(
-				circle, 3, eps, 128, CANDIDATE, BSplineFitMonitor.NONE))));
+				circle, 3, eps, 128, FIXED, BSplineFitMonitor.NONE))));
 		worker.start();
 		worker.join();
 		assertEquals(first, second);
 		assertEquals(first, other.get());
 		List<Integer> rounds = new ArrayList<>();
-		BSplineParamLsq.approximate(circle, 3, eps, 128, CANDIDATE, new BSplineFitMonitor() {
+		BSplineParamLsq.approximate(circle, 3, eps, 128, FIXED, new BSplineFitMonitor() {
 			@Override
 			public boolean isCancelled() {
 				return false;
@@ -397,7 +397,7 @@ public class PreG9BMaintADxf1LsqMethodTest {
 		BSplineParamLsq.Audit injection = new BSplineParamLsq.Audit();
 		injection.dropSamplesOfSpansOneToQPlusOne = true;
 		BSplineFitResult injected = run("AP-11 injected Schoenberg-Whitney violation", uniform,
-				3, BSplineParamLsq.proposedTolerance(uniform, CANDIDATE), 128, CANDIDATE,
+				3, BSplineParamLsq.proposedTolerance(uniform, FIXED), 128, FIXED,
 				injection);
 		assertEquals(BSplineFitOutcome.RANK_DEFICIENT, injected.outcome());
 		assertEquals(0.0, injected.diagnostics().smallestDiagonalRatio(), 0.0);
@@ -426,7 +426,7 @@ public class PreG9BMaintADxf1LsqMethodTest {
 				closedCircle()}) {
 			BSplineParamLsq.Audit audit = new BSplineParamLsq.Audit();
 			BSplineFitResult result = run("AP-14", data, 3,
-					BSplineParamLsq.proposedTolerance(data, CANDIDATE), 128, CANDIDATE, audit);
+					BSplineParamLsq.proposedTolerance(data, FIXED), 128, FIXED, audit);
 			assertEquals(BSplineFitOutcome.SUCCESS, result.outcome());
 			Set<Long> fit = new HashSet<>();
 			for (double[] span : audit.fitSamples) {
@@ -456,29 +456,36 @@ public class PreG9BMaintADxf1LsqMethodTest {
 	// ------------------------------------------------------------------ constants
 
 	@Test
-	void candidateConstantsAreExplicitAndVariantsAreNotTheLabel() {
-		BSplineParamLsqConstants c = BSplineParamLsqConstants.CANDIDATE_V1;
+	void fixedConstantsAreExplicitAndVariantsAreNotTheLabel() {
+		BSplineParamLsqConstants c = BSplineParamLsqConstants.V1;
 		assertEquals("bspline-param-lsq-constants/v1", BSplineParamLsqConstants.VERSION);
-		assertEquals("CANDIDATE - PENDING AUTHOR DECISION", BSplineParamLsqConstants.STATUS);
-		assertTrue(c.isCandidateV1());
+		assertEquals("FIXED BY AUTHOR DECISION AX-D6 (2026-11-26)",
+				BSplineParamLsqConstants.STATUS);
+		BSplineData circle = quarterCircle(0);
+		assertEquals(Math.max(1e-5 * BSplineParamLsq.controlPolygonDiagonal(circle),
+				2 * BSplineParamLsq.numericalFloor(circle, c)),
+				BSplineParamLsq.proposedTolerance(circle, c), 0.0,
+				"AX-D6 proposal max(10^-5 * D, 2 * eps_floor)");
+		assertEquals(Math.sqrt(2) * 1e-5, BSplineParamLsq.proposedTolerance(circle, c), 0.0);
+		assertTrue(c.isVersion1());
 		assertEquals(16, c.roundLimit());
 		assertEquals(3, c.stagnationRounds());
 		assertEquals(10_000_000L, c.workLimit());
 		assertEquals(Math.scalb(1.0, -40), c.rankThreshold(), 0.0);
 		assertEquals(Math.scalb(1.0, -40), c.floorFactor(), 0.0);
-		assertEquals(1e-6, c.proposalRelativeFactor(), 0.0);
+		assertEquals(1e-5, c.proposalRelativeFactor(), 0.0);
 		assertEquals(2, c.proposalFloorMultiple(), 0.0);
 		assertEquals(3, c.defaultDegree());
 		assertEquals(128, c.defaultPointLimit());
 		assertEquals(8, BSplineParamLsqConstants.fitSamples(3));
 		assertEquals(16, BSplineParamLsqConstants.refinementPoints(3));
 		assertEquals(32, BSplineParamLsqConstants.verificationPoints(3));
-		assertFalse(c.withRoundLimit(2).isCandidateV1());
-		assertFalse(c.withStagnationRounds(100).isCandidateV1());
-		assertFalse(c.withWorkLimit(500).isCandidateV1());
-		assertFalse(c.withRankThreshold(0).isCandidateV1());
-		assertTrue(c.withRoundLimit(16).isCandidateV1());
-		assertSame(c, BSplineParamLsqConstants.CANDIDATE_V1);
-		assertTrue(c.toString().contains("CANDIDATE"));
+		assertFalse(c.withRoundLimit(2).isVersion1());
+		assertFalse(c.withStagnationRounds(100).isVersion1());
+		assertFalse(c.withWorkLimit(500).isVersion1());
+		assertFalse(c.withRankThreshold(0).isVersion1());
+		assertTrue(c.withRoundLimit(16).isVersion1());
+		assertSame(c, BSplineParamLsqConstants.V1);
+		assertTrue(c.toString().contains("AX-D6"));
 	}
 }

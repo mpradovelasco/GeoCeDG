@@ -23,7 +23,7 @@ final class PreG9BMaintADxf1LsqFixtures {
 	static final BSplineLimits SOURCE_LIMITS = BSplineLimits.of(7, 1024);
 	/** The binary64 of {@code sqrt(2) / 2}. */
 	static final double R = Math.sqrt(2) / 2;
-	static final BSplineParamLsqConstants CANDIDATE = BSplineParamLsqConstants.CANDIDATE_V1;
+	static final BSplineParamLsqConstants FIXED = BSplineParamLsqConstants.V1;
 
 	private PreG9BMaintADxf1LsqFixtures() {
 	}
@@ -113,8 +113,8 @@ final class PreG9BMaintADxf1LsqFixtures {
 	}
 
 	static BSplineFitResult run(String id, BSplineData data, int q) {
-		return run(id, data, q, BSplineParamLsq.proposedTolerance(data, CANDIDATE),
-				CANDIDATE.defaultPointLimit(), CANDIDATE, null);
+		return run(id, data, q, BSplineParamLsq.proposedTolerance(data, FIXED),
+				FIXED.defaultPointLimit(), FIXED, null);
 	}
 
 	static double[] distinct(double[] knots) {

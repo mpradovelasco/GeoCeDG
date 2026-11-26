@@ -5,7 +5,7 @@
 
 package org.geocedg.common.math.bspline;
 
-import static org.geocedg.common.math.bspline.PreG9BMaintADxf1LsqFixtures.CANDIDATE;
+import static org.geocedg.common.math.bspline.PreG9BMaintADxf1LsqFixtures.FIXED;
 import static org.geocedg.common.math.bspline.PreG9BMaintADxf1LsqFixtures.SOURCE_LIMITS;
 import static org.geocedg.common.math.bspline.PreG9BMaintADxf1LsqFixtures.format;
 import static org.geocedg.common.math.bspline.PreG9BMaintADxf1LsqFixtures.randomPolygon;
@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * PRE-G9B-MAINT-A-DXF1: measured evidence for the constants
- * {@code bspline-param-lsq-constants/v1} (CANDIDATE - PENDING AUTHOR DECISION;
+ * {@code bspline-param-lsq-constants/v1} (fixed by author decision AX-D6 on this evidence;
  * {@code dxf-spline-approximation.md} section 8, author decision of the joint instruction
  * section 7.3): success rates, typed failures, rounds, points, evaluations, time,
  * conditioning and the held-out margin of the product method on seeded random rational
@@ -125,7 +125,7 @@ public class PreG9BMaintADxf1ConstantsEvidenceTest {
 	@Test
 	void randomRationalSweepAtTheProposedTolerance() {
 		for (double ratio : new double[] {2, 10, 100}) {
-			String line = sweep(references(26112026L, ratio, 60), 3, 0, CANDIDATE);
+			String line = sweep(references(26112026L, ratio, 60), 3, 0, FIXED);
 			System.out.println("DXF1 CONST sweep ratio=" + format(ratio) + " q=3 eps=proposal "
 					+ line);
 		}
@@ -136,11 +136,11 @@ public class PreG9BMaintADxf1ConstantsEvidenceTest {
 		List<BSplineData> references = references(26112027L, 10, 60);
 		for (double relative : new double[] {1e-3, 1e-4, 1e-5, 1e-6}) {
 			System.out.println("DXF1 CONST tolerance rel=" + format(relative) + " q=3 "
-					+ sweep(references, 3, relative, CANDIDATE));
+					+ sweep(references, 3, relative, FIXED));
 		}
 		for (int q = 1; q <= 7; q++) {
 			System.out.println("DXF1 CONST degree q=" + q + " eps=proposal "
-					+ sweep(references, q, 0, CANDIDATE));
+					+ sweep(references, q, 0, FIXED));
 		}
 	}
 
@@ -149,11 +149,11 @@ public class PreG9BMaintADxf1ConstantsEvidenceTest {
 		List<BSplineData> references = references(26112028L, 100, 60);
 		for (int stagnation : new int[] {1, 2, 3, 5, 100}) {
 			System.out.println("DXF1 CONST STAG=" + stagnation + " ratio=100 q=3 "
-					+ sweep(references, 3, 0, CANDIDATE.withStagnationRounds(stagnation)));
+					+ sweep(references, 3, 0, FIXED.withStagnationRounds(stagnation)));
 		}
 		for (int rounds : new int[] {4, 8, 16, 32}) {
 			System.out.println("DXF1 CONST R_MAX=" + rounds + " ratio=100 q=3 "
-					+ sweep(references, 3, 0, CANDIDATE.withRoundLimit(rounds)));
+					+ sweep(references, 3, 0, FIXED.withRoundLimit(rounds)));
 		}
 	}
 
@@ -164,14 +164,14 @@ public class PreG9BMaintADxf1ConstantsEvidenceTest {
 		long worst = 0;
 		Map<BSplineFitOutcome, Integer> outcomes = new EnumMap<>(BSplineFitOutcome.class);
 		for (BSplineData data : references) {
-			double tolerance = 2 * BSplineParamLsq.numericalFloor(data, CANDIDATE);
+			double tolerance = 2 * BSplineParamLsq.numericalFloor(data, FIXED);
 			BSplineFitResult result = BSplineParamLsq.approximate(data, 7, tolerance, 128,
-					CANDIDATE, BSplineFitMonitor.NONE);
+					FIXED, BSplineFitMonitor.NONE);
 			worst = Math.max(worst, result.evaluations());
 			outcomes.merge(result.outcome(), 1, Integer::sum);
 		}
 		System.out.println("DXF1 CONST cost q=7 eps=2*floor worstEvals=" + worst
-				+ " outcomes=" + outcomes + " W_EVAL_MAX=" + CANDIDATE.workLimit());
-		assertTrue(worst < CANDIDATE.workLimit());
+				+ " outcomes=" + outcomes + " W_EVAL_MAX=" + FIXED.workLimit());
+		assertTrue(worst < FIXED.workLimit());
 	}
 }

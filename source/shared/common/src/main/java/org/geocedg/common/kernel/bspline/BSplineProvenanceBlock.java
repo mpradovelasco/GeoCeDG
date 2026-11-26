@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import org.geocedg.common.importer.dxf.DxfReferenceStoreCodec;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance.Approximation;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance.BoundStatus;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance.Operation;
@@ -86,7 +87,6 @@ public final class BSplineProvenanceBlock {
 	private static final int REFERENCE_ID_LENGTH = 32;
 	private static final int DIGEST_LENGTH = 64;
 	private static final int BITS_LENGTH = 16;
-	private static final int MAX_CODE_POINT_DIGITS = 6;
 	private static final int MAX_INTEGER_DIGITS = 9;
 	private static final BSplineProvenanceBlock ABSENT_BLOCK = new BSplineProvenanceBlock(
 			Status.ABSENT, Collections.emptyList(), null, null, null, null);
@@ -540,52 +540,14 @@ public final class BSplineProvenanceBlock {
 	}
 
 	/**
-	 * Decodes the code-point escape of {@code cedg-reference-store/v1} section 5.2: a
-	 * backslash, the letter u, an opening brace, one to six uppercase hexadecimal digits of a
-	 * code point not above U+10FFFF, and a closing brace. Any other backslash sequence is
-	 * rejected.
+	 * Decodes the code-point escape of {@code cedg-reference-store/v1} section 5.2 through the
+	 * single implementation of the store codec ({@link DxfReferenceStoreCodec#decodeCodePoints}):
+	 * only that escape, in canonical form, is accepted; any other backslash sequence is refused.
 	 *
 	 * @param value text with XML entities already decoded
-	 * @return decoded text, or null when an escape is malformed
+	 * @return decoded text, or null when an escape is malformed or not canonical
 	 */
 	static String decodeEscapes(String value) {
-		if (value.indexOf('\\') < 0) {
-			return value;
-		}
-		StringBuilder decoded = new StringBuilder(value.length());
-		int index = 0;
-		while (index < value.length()) {
-			char c = value.charAt(index);
-			if (c != '\\') {
-				decoded.append(c);
-				index++;
-				continue;
-			}
-			if (index + 2 >= value.length() || value.charAt(index + 1) != 'u'
-					|| value.charAt(index + 2) != '{') {
-				return null;
-			}
-			int close = value.indexOf('}', index + 3);
-			int digits = close - (index + 3);
-			if (close < 0 || digits < 1 || digits > MAX_CODE_POINT_DIGITS) {
-				return null;
-			}
-			int codePoint = 0;
-			for (int at = index + 3; at < close; at++) {
-				char digit = value.charAt(at);
-				int nibble = digit >= '0' && digit <= '9' ? digit - '0'
-						: digit >= 'A' && digit <= 'F' ? digit - 'A' + 10 : -1;
-				if (nibble < 0) {
-					return null;
-				}
-				codePoint = 16 * codePoint + nibble;
-			}
-			if (codePoint > Character.MAX_CODE_POINT) {
-				return null;
-			}
-			decoded.appendCodePoint(codePoint);
-			index = close + 1;
-		}
-		return decoded.toString();
+		return DxfReferenceStoreCodec.decodeCodePoints(value);
 	}
 }
