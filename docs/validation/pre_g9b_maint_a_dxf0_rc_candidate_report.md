@@ -24,6 +24,10 @@ closeout gate, and C-4 does not confirm the provisional budget on every measured
 (section 6). The budget, the quarter-heap criterion and the render tessellation were not changed;
 the coordinator escalated the measurements to the author.
 
+**Addendum (section 11):** after the author decision AD-1 of 2026-11-26 (keep the budget, relax
+the criterion to one half of a 1 GiB reference heap), C-4 is met under the author-revised
+criterion; the frozen technical content of candidate `2dd5a852d044` is unchanged.
+
 ## 1. What is delivered
 
 **Shared model and codec** (`org.geocedg.common.importer.dxf`, pure Java outside the kernel):
@@ -266,3 +270,58 @@ satisfied 21 of 22 checks; the one violation is the pre-existing `assets-manifes
 `infra.static-semantic` (section 8).
 
 These are technical results; they do not close RC, whose C-4 closeout gate is not met (section 6).
+
+## 11. C-4 after author decision
+
+On 2026-11-26 the author approved «Keep budget, relax to ½» (decision AD-1, recorded verbatim with
+its conditions in [`pre_g9b_maint_interop_author_decisions.md`](pre_g9b_maint_interop_author_decisions.md)):
+the configurable budget of 10 000 references and 1 500 000 values is kept, and the C-4 memory
+criterion becomes 50 % of a 1 GiB reference heap for the corpora and conditions actually tested.
+No product code, budget, tessellation, rendering or specification text changed; the frozen
+technical content of candidate `2dd5a852d044` is unchanged.
+
+**Metric.** Contract §5.3 sizes `maxValues` by the «measured minimum heap for a full Open → Save →
+Reopen cycle»; the decision changes the fraction, not the metric. The coordinating session ruled
+that the criterion reads «the full cycle completes in a 512 MiB heap, with the real maxima
+recorded» (reading (a)). Reading (b), «the largest occupancy before a GC in a 1 GiB run is at most
+512 MiB», **would fail TYP10000, REP and WORST**; that peak reflects the G1 collection policy, not
+the memory the cycle needs. The choice of (a) is **flagged for author review**.
+
+**Re-measurement C-4b** (same product: sources at `6db93cbb4` byte-identical to `571cd19c5`;
+preserved C-4 corpora, SHA-256 checked; exact-byte step maxima with the peak phase and a JVM heap
+log at KiB resolution). MiB of heap «used» reported by the JVM, whole run:
+
+| Corpus | 512 MiB: full cycle, peak before GC | minimum heap: heap, peak before GC | 1 GiB: peak before GC | 1 GiB: max after GC | retained after cold Reopen |
+|---|---|---|---|---|---|
+| TYP100 | pass, 186.385 ¹ | — | 214.467 ¹ | 37.279 | 23.904 |
+| TYP1000 | pass, 184.796 ¹ | — | 318.264 | 60.895 | 36.623 |
+| TYP10000 | pass, 484.002 | 320 MiB, 319.697 | **548.851** | 337.599 | 164.851 |
+| REP (dense) | pass, 486.896 | 448 MiB, 424.313 | **621.227** | 412.931 | 197.596 |
+| NEARMAX (dense) | pass, 471.133 | 320 MiB, 318.664 | 485.521 | 315.952 | 148.975 |
+| **WORST** (dense, 100 % `maxEntryBytes`) | **pass 5/5**, 506.528–511.409 | **480 MiB**, 479.052 | **748.652** | 497.637 | 234.949 |
+| MAXATTR | pass, 190.147 ¹ | — | 217.268 ¹ | 35.534 | 23.024 |
+| REPS (smooth) | pass, 333.949 | 256 MiB, 244.038 | 457.021 | 232.948 | 110.034 |
+| WORSTS (smooth) | pass, 372.070 | 256 MiB, 255.980 | 470.875 | 259.674 | 119.831 |
+
+¹ The largest occupancy of these small runs is the application start-up, not the cycle.
+
+Adversarial worst case: full cycle in 512 MiB in 5 of 5 runs, entry byte-identical; minimum heap
+**464 MiB < minimum ≤ 480 MiB**; largest occupancy after a full compaction during Reopen
+**470.2–472.0 MiB**; **thin margin** of about 40 MiB of live data below 512 MiB, with 1–2 full
+collections and 1–3 evacuation failures per run at 512 MiB; peak in **Reopen**, with the previous
+document's references installed while the new document is read (both documents coexist).
+
+Evidence: C-4 `artifacts/agent/pre-g9b-maint-a-dxf0-rc-c4-571cd19c/` (`SHA256SUMS.txt` SHA-256
+`4f88448221f63601fbe4b94a47712b0981247ed4764bec2bb4bf6e67aedc21c3`); C-4b
+`artifacts/agent/pre-g9b-maint-a-dxf0-rc-c4b-6db93cbb/` (`SHA256SUMS.txt` SHA-256
+`747b9d1b3e3dd687f7818f6580f8fad3e3fce60e91411865c8ed76ef1fe98391`).
+
+```text
+C-4 CLOSEOUT GATE = MET UNDER THE AUTHOR-REVISED CRITERION (AD-1, reading (a), flagged for author review)
+SCOPE             = these nine corpora, Temurin 25.0.4 with G1, this Windows 11 workstation; not a universal guarantee
+DEBT              = DEBT-INTEROP-TESS-MEM (bounding render-tessellation memory; not implemented; own future authorization)
+AUTHOR_DECISION   = AD-1 on the C-4 criterion only; the complete increment is not approved
+```
+
+C-5 and the persistence and recovery verifications keep their results of sections 5 and 10; the
+other RC gates are unchanged.
