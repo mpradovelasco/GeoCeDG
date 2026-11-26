@@ -1,0 +1,21 @@
+# PRE-G9B-MAINT-A-DXF0-EXP golden conformance fixtures (cedg-reference-export/v1 section 12.1).
+# SHA-256 of the US-ASCII bytes the product exporter writes; checked by
+# PreG9BMaintADxf0ExpConformanceFixturesTest.
+df1f9dca54f9cfbe4e777d454ae7265fdb3bb67f6a97b99326347b4529b50106  rx2-poly-cubic.dxf
+0d04b1754801dce61f0abdb95e641e5c6e8fb2399626c7b38adf94793ae296f0  rx2-poly-explicit-unit.dxf
+4481fc553338092c54b924c41c84c2109877771e0cdc983114f76fe887a74eb9  rx2-rational-equal-weights.dxf
+0293215cdcf3104863f18d3770b323914cfd5f00036dd0c5b4cce8160f7f620b  rx2-rational-quarter.dxf
+a7a15c9c22a8655d8f7ba8a12fa197533ed5e475dbd4741fa08f7ce5812bb40c  rx2-rational-half.dxf
+fc86787517cad73ab1ac4b3eff528b5a31b474cefe245a5d1b6d4fa45710aaef  rx2-rational-full-circle.dxf
+9ee99dc6280c757532fe9944d0bdd6a103353d2529b20d6df750381097eced2c  rx2-rational-ratio-1e6.dxf
+0e32b42ce194fb24cf2b14ec0db36befa1f5314371f59ae6e2dcaba5bab59e30  rx2-degree-1.dxf
+00b2546badc2080a0707f14266d0491a435746906f938493f223cb1a90ecb4fd  rx2-degree-2.dxf
+29c339fe7567edc3a0d4ae3ab87e81a4a91abe844871898eca83e08e5460dddc  rx2-degree-3.dxf
+2a3991f3462992920350d538aece69e429b27d3898a119f2a9ce8b5147ae2b91  rx2-degree-4.dxf
+15155b261b48830e30b156edb4a47e01d4b68078d0f07e04cfacecc3e80f1579  rx2-degree-5.dxf
+831dcd5a47ad7e073304f4004d85f2d5ca23727585442a695c38e4e0d8ede3e5  rx2-degree-6.dxf
+74ef7f1daf1f2ee82d8131e83e94c7fee8ad3f3c7e0350f50cd475f290fdd91e  rx2-degree-7.dxf
+15a1b8c8c50bd61fc02560cee3c054219f892d206bf9048276c2a44f86ce9026  rx4-extremes.dxf
+02787fed02a8dbad41c07663e87eb99494bf182f747d64dd036529aaf4f087f6  rx16-sweep-coordinates.dxf
+a549f06c55b1f69005301826959469eaf6c4f66f7548c04966bd9238fecf09da  rx16-sweep-knots.dxf
+47b90622dc7e6dfee75b19a347bad5d73b2ae15515ea6afc4a30dcad43cd5ac2  rx16-sweep-weights.dxf

@@ -11,6 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.DoubleFunction;
 
 import org.geocedg.common.export.GeometryExportModel.ArcGeometry;
 import org.geocedg.common.export.GeometryExportModel.CircleGeometry;
@@ -32,6 +33,41 @@ public final class DxfExporter {
 	private static final int FIRST_ENTITY_HANDLE = 0x100;
 	private static final String MODEL_SPACE = "*Model_Space";
 	private static final String PAPER_SPACE = "*Paper_Space";
+	private final DxfReferenceSplineWriter referenceWriter;
+
+	/** Exporter with the approved pair formatter for every value. */
+	public DxfExporter() {
+		this(DxfExporter::formatReal);
+	}
+
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-EXP: test seam for the write round-trip check of section 5.2 of
+	 * {@code cedg-reference-export/v1}; the formatter applies to reference data values only.
+	 *
+	 * @param referenceRealFormat formatter of the reals written from reference data
+	 */
+	DxfExporter(DoubleFunction<String> referenceRealFormat) {
+		referenceWriter = new DxfReferenceSplineWriter(referenceRealFormat);
+	}
+
+	/**
+	 * The approved real formatter of every DXF pair: {@code Double.toString}, {@code -0.0}
+	 * written as {@code 0.0}, non-finite values refused.
+	 *
+	 * @param number finite value
+	 * @return decimal token
+	 */
+	static String formatReal(double number) {
+		if (Double.isNaN(number) || Double.isInfinite(number)) {
+			throw new IllegalArgumentException("DXF values must be finite");
+		}
+		return Double.toString(number == 0 ? 0 : number);
+	}
+
+	/** @return the writer of imported references, sharing this exporter's formatter */
+	DxfReferenceSplineWriter referenceWriter() {
+		return referenceWriter;
+	}
 
 	/**
 	 * @param model neutral model
@@ -56,6 +92,27 @@ public final class DxfExporter {
 	 * @return deterministic text and neutral-entity handle mappings
 	 */
 	DxfEncodingResult encode(GeometryExportModel model) {
+		return encode(model, null);
+	}
+
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-EXP ({@code cedg-reference-export/v1} section 8 item 3): encodes
+	 * the construction model as before and then the written references as {@code SPLINE}
+	 * entities after every construction entity, continuing the handle sequence, with
+	 * {@code $HANDSEED} updated and the layer {@code GEOCEDG_REF} added only when a reference
+	 * is written. Without a written reference every byte is the approved one.
+	 *
+	 * @param model neutral model
+	 * @param references reference population of the same preflight, or null
+	 * @return deterministic text and neutral-entity and reference handle mappings
+	 */
+	DxfEncodingResult encode(GeometryExportModel model, DxfReferencePopulation references) {
+		if (references != null && references.getNotWritableCount() > 0) {
+			throw new IllegalArgumentException(
+					"An included reference is not writable: the operation is rejected");
+		}
+		List<DxfReferenceExportItem> written = references == null
+				? new ArrayList<>() : references.getWrittenItems();
 		if (model == null) {
 			throw new IllegalArgumentException("Geometry export model is required");
 		}
@@ -74,9 +131,9 @@ public final class DxfExporter {
 		}
 		Map<String, SourceExportOutcome> emittedOutcomes = emittedOutcomes(model);
 		DxfPairs out = new DxfPairs();
-		writeHeader(out, allEntitiesExact(model), model);
+		writeHeader(out, allEntitiesExact(model) && written.isEmpty(), model, written.size());
 		Structure structure = new Structure();
-		writeTables(out, model, structure);
+		writeTables(out, model, structure, !written.isEmpty());
 		writeBlocks(out, structure);
 		out.pair(0, "SECTION");
 		out.pair(2, "ENTITIES");
@@ -103,17 +160,80 @@ public final class DxfExporter {
 					"Exportable outcome has no neutral entity: "
 							+ emittedOutcomes.keySet().iterator().next());
 		}
+		Map<String, DxfEncodingResult.ReferenceEncoding> referenceEncodings =
+				new LinkedHashMap<>();
+		int trueColor = references == null ? 0
+				: references.getRequest().getPresentationTrueColor();
+		for (DxfReferenceExportItem item : written) {
+			String actualHandle = Integer.toHexString(handle++).toUpperCase();
+			referenceWriter.write(out::pair, item, actualHandle, trueColor);
+			referenceEncodings.put(item.getReferenceId(),
+					new DxfEncodingResult.ReferenceEncoding(item.getReferenceId(),
+							actualHandle, DxfReferenceSplineWriter.ENTITY_TYPE));
+		}
 		out.pair(0, "ENDSEC");
 		writeObjects(out, structure);
 		out.pair(0, "EOF");
-		return new DxfEncodingResult(model, out.toString(), encodings);
+		String text = out.toString();
+		if (!written.isEmpty()) {
+			verifyWrittenReferences(text, written, referenceEncodings);
+		}
+		return references == null ? new DxfEncodingResult(model, text, encodings)
+				: new DxfEncodingResult(model, text, encodings, references,
+						referenceEncodings);
+	}
+
+	// cedg-reference-export/v1 section 5.2: before promotion, every written real of every
+	// reference entity is parsed back from the produced text and compared with the record
+	// under binary64 ==.
+	private static void verifyWrittenReferences(String text,
+			List<DxfReferenceExportItem> written,
+			Map<String, DxfEncodingResult.ReferenceEncoding> encodings) {
+		String[] records = text.split(NEW_LINE, -1);
+		for (DxfReferenceExportItem item : written) {
+			String handle = encodings.get(item.getReferenceId()).getHandle();
+			int start = -1;
+			for (int index = 0; index + 3 < records.length; index += 2) {
+				if ("0".equals(records[index])
+						&& DxfReferenceSplineWriter.ENTITY_TYPE.equals(records[index + 1])
+						&& "5".equals(records[index + 2]) && handle.equals(records[index + 3])) {
+					start = index;
+					break;
+				}
+			}
+			if (start < 0) {
+				throw new IllegalStateException(
+						"WRITE_ROUND_TRIP_FAILED: reference entity not found " + handle);
+			}
+			List<Integer> codes = new ArrayList<>();
+			List<String> values = new ArrayList<>();
+			for (int index = start + 2; index + 1 < records.length
+					&& !"0".equals(records[index]); index += 2) {
+				codes.add(Integer.valueOf(records[index].trim()));
+				values.add(records[index + 1]);
+			}
+			String defect = DxfReferenceSplineWriter.verifyWritten(codes, values,
+					item.getReference().reference().data());
+			if (defect != null) {
+				throw new IllegalStateException("NOT_WRITABLE: WRITE_ROUND_TRIP_FAILED for "
+						+ "reference " + item.getReferenceId() + " (" + defect + ")");
+			}
+		}
 	}
 
 	private static void writeHeader(DxfPairs out, boolean allExact,
-			GeometryExportModel model) {
+			GeometryExportModel model, int writtenReferences) {
 		out.pair(999, allExact
 				? "GeoCeDG neutral 2D geometry export; exact G5 entities only"
 				: "GeoCeDG neutral 2D geometry export; fidelity sidecar required");
+		if (writtenReferences > 0) {
+			// cedg-reference-export/v1 section 4: traceability in the DXF itself
+			out.pair(999, "GeoCeDG imported references (" + DxfReferenceExportRequest.POLICY
+					+ "): " + writtenReferences + " SPLINE entities on layer "
+					+ DxfReferenceSplineWriter.LAYER
+					+ " after the construction entities; external data, not CeDG "
+					+ "construction geometry");
+		}
 		GeometryExportContext context = model.getContext();
 		if (model.getTargetUnit() == GeometryExportModel.Unit.USM) {
 			// PRE-G9B-R6-plus-C (DQ-C11): the core DXF stays unitless; the
@@ -137,7 +257,7 @@ public final class DxfExporter {
 		out.pair(1, ACAD_VERSION);
 		out.pair(9, "$HANDSEED");
 		out.pair(5, Integer.toHexString(FIRST_ENTITY_HANDLE
-				+ model.getEntities().size()).toUpperCase());
+				+ model.getEntities().size() + writtenReferences).toUpperCase());
 		out.pair(9, "$INSUNITS");
 		out.pair(70, model.getTargetUnit().getInsunitsCode());
 		out.pair(0, "ENDSEC");
@@ -151,11 +271,15 @@ public final class DxfExporter {
 	 * Structural handles stay below the entity handles, which keep their G5 values.
 	 */
 	private static void writeTables(DxfPairs out, GeometryExportModel model,
-			Structure structure) {
+			Structure structure, boolean referenceLayer) {
 		Set<String> layers = new LinkedHashSet<>();
 		layers.add("0");
 		for (Entity entity : model.getEntities()) {
 			layers.add(entity.getLayer());
+		}
+		if (referenceLayer) {
+			// decision RX-D7: one fixed ASCII layer, only when a reference is written
+			layers.add(DxfReferenceSplineWriter.LAYER);
 		}
 		out.pair(0, "SECTION");
 		out.pair(2, "TABLES");
@@ -506,11 +630,7 @@ public final class DxfExporter {
 
 		private String format(Object value) {
 			if (value instanceof Double) {
-				double number = (Double) value;
-				if (Double.isNaN(number) || Double.isInfinite(number)) {
-					throw new IllegalArgumentException("DXF values must be finite");
-				}
-				return Double.toString(number == 0 ? 0 : number);
+				return formatReal((Double) value);
 			}
 			return String.valueOf(value);
 		}

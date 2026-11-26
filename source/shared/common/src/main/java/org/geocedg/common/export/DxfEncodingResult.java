@@ -44,9 +44,43 @@ public final class DxfEncodingResult {
 		}
 	}
 
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-EXP ({@code cedg-reference-export/v1} section 8 item 4): actual
+	 * DXF identity of one written imported reference, reported separately from the neutral
+	 * entities.
+	 */
+	public static final class ReferenceEncoding {
+		private final String referenceId;
+		private final String handle;
+		private final String entityType;
+
+		ReferenceEncoding(String referenceId, String handle, String entityType) {
+			this.referenceId = requireText(referenceId, "reference id");
+			this.handle = requireText(handle, "DXF handle");
+			this.entityType = requireText(entityType, "DXF entity type");
+		}
+
+		/** @return 32-hex reference identifier */
+		public String getReferenceId() {
+			return referenceId;
+		}
+
+		/** @return actual hexadecimal DXF handle */
+		public String getHandle() {
+			return handle;
+		}
+
+		/** @return actual DXF entity type ({@code SPLINE}) */
+		public String getEntityType() {
+			return entityType;
+		}
+	}
+
 	private final String dxfText;
 	private final Map<String, EntityEncoding> encodedEntities;
 	private final GeometryExportModel sourceModel;
+	private final DxfReferencePopulation sourceReferences;
+	private final Map<String, ReferenceEncoding> encodedReferences;
 
 	/**
 	 * @param dxfText complete deterministic DXF text
@@ -54,6 +88,35 @@ public final class DxfEncodingResult {
 	 */
 	DxfEncodingResult(GeometryExportModel sourceModel, String dxfText,
 			Map<String, EntityEncoding> encodedEntities) {
+		this(sourceModel, dxfText, encodedEntities, null, new LinkedHashMap<>());
+	}
+
+	/**
+	 * @param sourceModel encoded neutral model
+	 * @param dxfText complete deterministic DXF text
+	 * @param encodedEntities neutral mappings in emitted entity order
+	 * @param sourceReferences encoded reference population, or null with the option off
+	 * @param encodedReferences reference mappings in emitted order, keyed by reference id
+	 */
+	DxfEncodingResult(GeometryExportModel sourceModel, String dxfText,
+			Map<String, EntityEncoding> encodedEntities,
+			DxfReferencePopulation sourceReferences,
+			Map<String, ReferenceEncoding> encodedReferences) {
+		this.sourceReferences = sourceReferences;
+		if (encodedReferences == null
+				|| sourceReferences == null && !encodedReferences.isEmpty()) {
+			throw new IllegalArgumentException("Reference mappings need their population");
+		}
+		LinkedHashMap<String, ReferenceEncoding> references = new LinkedHashMap<>();
+		for (Map.Entry<String, ReferenceEncoding> entry : encodedReferences.entrySet()) {
+			ReferenceEncoding value = require(entry.getValue(), "reference encoding");
+			if (!value.getReferenceId().equals(entry.getKey())) {
+				throw new IllegalArgumentException(
+						"Reference mapping key does not match its reference id");
+			}
+			references.put(entry.getKey(), value);
+		}
+		this.encodedReferences = Collections.unmodifiableMap(references);
 		this.sourceModel = require(sourceModel, "source export model");
 		if (dxfText == null || dxfText.isEmpty()) {
 			throw new IllegalArgumentException("DXF text is required");
@@ -89,6 +152,31 @@ public final class DxfEncodingResult {
 	 */
 	public boolean isEncodingOf(GeometryExportModel model) {
 		return sourceModel == model;
+	}
+
+	/**
+	 * @param model model presented to a controlled manifest boundary
+	 * @param references reference population of the same preflight, or null
+	 * @return whether this encoding was produced from exactly those immutable inputs
+	 */
+	public boolean isEncodingOf(GeometryExportModel model, DxfReferencePopulation references) {
+		return sourceModel == model && sourceReferences == references;
+	}
+
+	/**
+	 * @return written references in emitted order, keyed by reference id; empty with the
+	 *         option off or when none is written
+	 */
+	public Map<String, ReferenceEncoding> getEncodedReferences() {
+		return encodedReferences;
+	}
+
+	/**
+	 * @param referenceId 32-hex reference identifier
+	 * @return actual encoding, or null when the reference was not written
+	 */
+	public ReferenceEncoding getReferenceEncoding(String referenceId) {
+		return encodedReferences.get(referenceId);
 	}
 
 	/**

@@ -21,6 +21,8 @@ import org.geocedg.common.export.ComponentAddress;
 import org.geocedg.common.export.DxfEncodingResult;
 import org.geocedg.common.export.DxfEncodingResult.EntityEncoding;
 import org.geocedg.common.export.DxfExporter;
+import org.geocedg.common.export.DxfReferenceExportItem;
+import org.geocedg.common.export.DxfReferencePopulation;
 import org.geocedg.common.export.GeometryExportArea;
 import org.geocedg.common.export.GeometryExportContext;
 import org.geocedg.common.export.GeometryExportModel;
@@ -50,6 +52,12 @@ public final class DxfFidelityManifestWriter {
 	 * measured against its closure certificate. A version-2 sidecar keeps its meaning.
 	 */
 	private static final int SCHEMA_VERSION = 3;
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-EXP ({@code cedg-reference-export/v1} section 10): version 4 adds
+	 * the section {@code external_references} and is written only when the reference option
+	 * is on; every other export keeps version 3 with its meaning and bytes.
+	 */
+	private static final int SCHEMA_VERSION_WITH_REFERENCES = 4;
 	private static final String UNIT_METADATA_SCHEMA =
 			"org.geocedg.dxf.unit-metadata";
 	private static final int UNIT_METADATA_VERSION = 1;
@@ -81,7 +89,7 @@ public final class DxfFidelityManifestWriter {
 		validatePreflight(preflight);
 		byte[] dxfBytes = encodeAsciiDxf(Objects.requireNonNull(encoding)
 				.getDxfText());
-		validateEncoding(preflight.getModel(), encoding);
+		validateEncoding(preflight, encoding);
 		if (!preflight.isSidecarRequired()) {
 			return DxfPreparedOutput.exact(dxfBytes, preflight);
 		}
@@ -106,7 +114,7 @@ public final class DxfFidelityManifestWriter {
 		}
 		Objects.requireNonNull(encoding, "DXF encoding is required");
 		byte[] dxfBytes = encodeAsciiDxf(encoding.getDxfText());
-		validateEncoding(preflight.getModel(), encoding);
+		validateEncoding(preflight, encoding);
 		return encode(preflight, encoding, dxfBytes);
 	}
 
@@ -126,9 +134,11 @@ public final class DxfFidelityManifestWriter {
 	private Map<String, Object> manifest(GeometryExportPreflight preflight,
 			DxfEncodingResult encoding, String dxfSha256) {
 		GeometryExportModel model = preflight.getModel();
+		DxfReferencePopulation references = preflight.getReferences();
 		Map<String, Object> root = object();
 		root.put("schema", SCHEMA);
-		root.put("schema_version", SCHEMA_VERSION);
+		root.put("schema_version", references == null ? SCHEMA_VERSION
+				: SCHEMA_VERSION_WITH_REFERENCES);
 		root.put("application", application());
 		root.put("dxf", dxf(model, dxfSha256));
 		root.put("units", units(model));
@@ -139,6 +149,10 @@ public final class DxfFidelityManifestWriter {
 		root.put("outcomes", outcomes(model, encoding));
 		root.put("outside_export_area", outsideExportArea(model));
 		root.put("warnings", warnings(model));
+		if (references != null) {
+			root.put("external_references", DxfReferenceManifestSection.section(
+					preflight, references, encoding));
+		}
 		return root;
 	}
 
@@ -489,9 +503,11 @@ public final class DxfFidelityManifestWriter {
 		}
 	}
 
-	private static void validateEncoding(GeometryExportModel model,
+	private static void validateEncoding(GeometryExportPreflight preflight,
 			DxfEncodingResult encoding) {
-		if (!encoding.isEncodingOf(model)) {
+		GeometryExportModel model = preflight.getModel();
+		DxfReferencePopulation references = preflight.getReferences();
+		if (!encoding.isEncodingOf(model, references)) {
 			throw new IllegalArgumentException(
 					"DXF encoding belongs to a different export preflight model");
 		}
@@ -500,11 +516,33 @@ public final class DxfFidelityManifestWriter {
 			throw new IllegalArgumentException(
 					"DXF handle mappings do not cover the neutral model");
 		}
+		// PRE-G9B-MAINT-A-DXF0-EXP (section 8 item 4): model entities and reference
+		// entities are counted separately; references follow every model entity.
+		List<DxfReferenceExportItem> written = references == null
+				? new ArrayList<>() : references.getWrittenItems();
+		if (encoding.getEncodedReferences().size() != written.size()) {
+			throw new IllegalArgumentException(
+					"DXF reference mappings do not cover the written references");
+		}
 		Set<String> handles = new HashSet<>();
 		List<ParsedEntity> parsed = parseEntities(encoding.getDxfText());
-		if (parsed.size() != model.getEntities().size()) {
+		if (parsed.size() != model.getEntities().size() + written.size()) {
 			throw new IllegalArgumentException(
 					"DXF entity stream disagrees with the neutral model");
+		}
+		for (int index = 0; index < written.size(); index++) {
+			DxfReferenceExportItem item = written.get(index);
+			DxfEncodingResult.ReferenceEncoding mapped = encoding.getReferenceEncoding(
+					item.getReferenceId());
+			ParsedEntity emitted = parsed.get(model.getEntities().size() + index);
+			if (mapped == null || !"SPLINE".equals(mapped.getEntityType())
+					|| !"SPLINE".equals(emitted.type)
+					|| !mapped.getHandle().equals(emitted.handle)
+					|| !mapped.getHandle().matches("[0-9A-F]+")
+					|| !handles.add(mapped.getHandle())) {
+				throw new IllegalArgumentException(
+						"DXF reference entity disagrees with its handle mapping");
+			}
 		}
 		for (int ordinal = 0; ordinal < model.getEntities().size(); ordinal++) {
 			Entity entity = model.getEntities().get(ordinal);

@@ -15,19 +15,30 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.table.DefaultTableModel;
 
 import org.geocedg.common.export.ApproximationEvidence.Guarantee;
 import org.geocedg.common.export.DxfEncodingResult;
+import org.geocedg.common.export.DxfReferenceExportDiagnostic;
+import org.geocedg.common.export.DxfReferenceExportItem;
+import org.geocedg.common.export.DxfReferenceExportRequest;
+import org.geocedg.common.export.DxfReferencePopulation;
+import org.geocedg.common.export.DxfReferenceResolver;
 import org.geocedg.common.export.G9X1GeometryExportAdapter;
 import org.geocedg.common.export.GeometryExportArea;
 import org.geocedg.common.export.GeometryExportContext;
@@ -38,6 +49,10 @@ import org.geocedg.common.export.GeometryExportPreflight;
 import org.geocedg.common.export.GeometryExportRequest;
 import org.geocedg.common.export.GeometryExportRequest.SemanticDomain;
 import org.geocedg.common.export.GeometryExportService;
+import org.geocedg.common.importer.dxf.DxfReferenceId;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshotProvider;
+import org.geocedg.common.importer.dxf.DxfStoredReference;
 import org.geocedg.common.kernel.units.UnitState;
 import org.geocedg.desktop.export.DxfExportPreflightPresentation;
 import org.geocedg.desktop.export.DxfExportPreflightPresentation.Destination;
@@ -60,10 +75,26 @@ final class GeoCeDGDxfExportController {
 	private static final String SELECTION = "Current selection";
 	private static final String DEFAULT_TOLERANCE = "0.001";
 	private static final String DEFAULT_DXF_FILE_NAME = "geocedg-export.dxf";
+	/** PRE-G9B-MAINT-A-DXF0-EXP: the check box of {@code cedg-reference-export/v1} 11. */
+	static final String INCLUDE_REFERENCES = "Include imported DXF references";
+	/** Component name of the check box (tests and accessibility). */
+	static final String INCLUDE_REFERENCES_NAME = "geocedg.dxf.references.include";
+	/** Component name of the Review button. */
+	static final String REVIEW_REFERENCES_NAME = "geocedg.dxf.references.review";
+	/** Component name of the one-line summary. */
+	static final String REFERENCES_SUMMARY_NAME = "geocedg.dxf.references.summary";
+	static final String REVIEW = "Review\u2026";
+	static final String REVIEW_TITLE = "Review imported DXF references";
+	static final String NOTICE_SPLINE = "References are written as SPLINE with their "
+			+ "imported definition; they are not CeDG geometry.";
+	static final String NOTICE_SIDECAR = "A sidecar file will be created.";
+	static final String EMPTY_BOTH_POPULATIONS = "The selected export population is empty "
+			+ "and no imported DXF reference is included and writable; nothing was written.";
 	private final AppD app;
 	private final GeometryExportService service;
 	private final DxfFidelityManifestWriter manifestWriter;
 	private final DxfPairedOutputWriter outputWriter;
+	private final DxfReferenceStoreSnapshotProvider referenceStore;
 
 	GeoCeDGDxfExportController(AppD app) {
 		this(app, new GeometryExportService());
@@ -76,10 +107,28 @@ final class GeoCeDGDxfExportController {
 	GeoCeDGDxfExportController(AppD app, GeometryExportService service,
 			DxfFidelityManifestWriter manifestWriter,
 			DxfPairedOutputWriter outputWriter) {
+		this(app, service, manifestWriter, outputWriter, null);
+	}
+
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-EXP: controller with the read-only store of the open document
+	 * ({@code cedg-reference-export/v1} section 8 item 1). Without a store, or with an empty
+	 * one, the dialog offers no reference option and every export is the approved one.
+	 *
+	 * @param app application
+	 * @param service export service
+	 * @param manifestWriter sidecar writer, or null for the default
+	 * @param outputWriter paired writer, or null for the default
+	 * @param referenceStore read-only store of the document, or null
+	 */
+	GeoCeDGDxfExportController(AppD app, GeometryExportService service,
+			DxfFidelityManifestWriter manifestWriter, DxfPairedOutputWriter outputWriter,
+			DxfReferenceStoreSnapshotProvider referenceStore) {
 		this.app = app;
 		this.service = service;
 		this.manifestWriter = manifestWriter;
 		this.outputWriter = outputWriter;
+		this.referenceStore = referenceStore;
 	}
 
 	/** Run G5 by default and the explicit G9X1 flow only when opted in. */
@@ -105,12 +154,25 @@ final class GeoCeDGDxfExportController {
 		List<GeoElement> sources = choice.sources;
 
 		try {
-			GeometryExportPreflight preflight = service.preflight(sources,
-					choice.selectionMode, choice.request, this::exportContext);
+			GeometryExportPreflight preflight = choice.references == null
+					? service.preflight(sources, choice.selectionMode, choice.request,
+							this::exportContext)
+					: service.preflight(sources, choice.selectionMode, choice.request,
+							this::exportContext, choice.references);
+			DxfReferencePopulation references = preflight.getReferences();
+			if (sources.isEmpty() && (references == null
+					|| references.getWrittenCount() == 0
+							&& references.getNotWritableCount() == 0)) {
+				// cedg-reference-export/v1 section 9.1: a references-only operation with
+				// no included writable reference ends here, stating both populations
+				showError(EMPTY_BOTH_POPULATIONS + (references == null ? ""
+						: "\n\n" + referencesText(references)));
+				return;
+			}
 			DxfExportPreflightPresentation presentation =
 					DxfExportPreflightPresentation.from(preflight);
 			Destination destination = presentation.requestDestination(
-					new SwingDestinationPort(parent));
+					new SwingDestinationPort(parent, references));
 			if (destination == null) {
 				return;
 			}
@@ -400,6 +462,9 @@ final class GeoCeDGDxfExportController {
 		panel.add(new JLabel("Disabled (strict complete request)"));
 		panel.add(new JLabel("Sidecar:"));
 		panel.add(sidecar);
+		// PRE-G9B-MAINT-A-DXF0-EXP (section 11): the option exists only when the document
+		// has references, off by default
+		ReferenceOption referenceOption = hasReferences() ? new ReferenceOption(panel) : null;
 
 		while (true) {
 			int decision = JOptionPane.showConfirmDialog(parent, panel,
@@ -413,7 +478,11 @@ final class GeoCeDGDxfExportController {
 						? SelectionMode.COMPLETE_CONSTRUCTION
 						: SelectionMode.CURRENT_SELECTION;
 				List<GeoElement> sources = source(selectionMode);
-				if (sources.isEmpty()) {
+				DxfReferenceExportRequest references = referenceOption == null ? null
+						: referenceOption.request();
+				// section 9.1: with the option on, an empty construction population goes on
+				// to the preflight; with it off the guard is exactly the approved one
+				if (sources.isEmpty() && references == null) {
 					showError("The selected export population is empty.");
 					continue;
 				}
@@ -422,7 +491,7 @@ final class GeoCeDGDxfExportController {
 						evaluations.getText(), depth.getText(),
 						componentVertices.getText(), totalVertices.getText(),
 						sidecar.isSelected(), sources);
-				return new RequestChoice(selectionMode, request, sources);
+				return new RequestChoice(selectionMode, request, sources, references);
 			} catch (IllegalArgumentException exception) {
 				showError("Invalid DXF export request: " + exception.getMessage());
 			}
@@ -576,6 +645,14 @@ final class GeoCeDGDxfExportController {
 		}
 	}
 
+	private boolean hasReferences() {
+		if (referenceStore == null) {
+			return false;
+		}
+		DxfReferenceStoreSnapshot snapshot = referenceStore.snapshot();
+		return snapshot != null && !snapshot.isEmpty();
+	}
+
 	private List<GeoElement> source(SelectionMode selectionMode) {
 		if (selectionMode == SelectionMode.CURRENT_SELECTION) {
 			return new ArrayList<>(app.getSelectionManager().getSelectedGeos());
@@ -614,6 +691,9 @@ final class GeoCeDGDxfExportController {
 			message.append('\n').append(
 					presentation.getCompletionEvidenceText());
 		}
+		if (preflight.getReferences() != null) {
+			message.append("\n\n").append(referencesText(preflight.getReferences()));
+		}
 		JOptionPane.showMessageDialog(app.getMainComponent(),
 				new DxfReportPane(message.toString(), 18, 72),
 				"GeoCeDG DXF export", JOptionPane.INFORMATION_MESSAGE);
@@ -627,9 +707,11 @@ final class GeoCeDGDxfExportController {
 	private final class SwingDestinationPort
 			implements DxfExportPreflightPresentation.DestinationPort {
 		private final Component parent;
+		private final DxfReferencePopulation references;
 
-		private SwingDestinationPort(Component parent) {
+		private SwingDestinationPort(Component parent, DxfReferencePopulation references) {
 			this.parent = parent;
+			this.references = references;
 		}
 
 		@Override
@@ -638,6 +720,11 @@ final class GeoCeDGDxfExportController {
 			String details = presentation.getSummaryText() + "\n\n"
 					+ presentation.getApproximationEvidenceText() + "\n\n"
 					+ presentation.getWarningsText();
+			if (references != null) {
+				// cedg-reference-export/v1 sections 7.3 and 11: counts, exclusions and the
+				// cause of a rejection are part of the operation report
+				details += "\n\n" + referencesText(references);
+			}
 			Object[] content = {
 					"Preflight completed before destination selection.",
 					new DxfReportPane(details, 22, 88)
@@ -713,12 +800,258 @@ final class GeoCeDGDxfExportController {
 		private final SelectionMode selectionMode;
 		private final GeometryExportRequest request;
 		private final List<GeoElement> sources;
+		private final DxfReferenceExportRequest references;
 
 		private RequestChoice(SelectionMode selectionMode,
-				GeometryExportRequest request, List<GeoElement> sources) {
+				GeometryExportRequest request, List<GeoElement> sources,
+				DxfReferenceExportRequest references) {
 			this.selectionMode = selectionMode;
 			this.request = request;
 			this.sources = new ArrayList<>(sources);
+			this.references = references;
+		}
+	}
+
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-EXP: the report of the reference population
+	 * ({@code cedg-reference-export/v1} sections 7.3, 9 and 11): counts, each reference with
+	 * its state and disposition, the cause of a rejection with field kind, index and value,
+	 * and the notices.
+	 *
+	 * @param references reference population of a preflight
+	 * @return plain text
+	 */
+	static String referencesText(DxfReferencePopulation references) {
+		StringBuilder text = new StringBuilder("Imported DXF references (")
+				.append(DxfReferenceExportRequest.POLICY).append("):")
+				.append("\n  included and written as SPLINE: ")
+				.append(references.getWrittenCount())
+				.append("\n  included but not writable: ")
+				.append(references.getNotWritableCount())
+				.append("\n  excluded as already represented by constructions: ")
+				.append(references.getExcludedRepresentedCount())
+				.append("\n  excluded by the user: ").append(references.getExcludedByUserCount())
+				.append("\n  excluded by preference: ")
+				.append(references.getExcludedByPreferenceCount())
+				.append("\n  outside the export area: ")
+				.append(references.getOutsideExportAreaCount());
+		if (references.getSituation() == DxfReferencePopulation.Situation.REJECTED) {
+			text.append("\nREJECTED: an included reference cannot be written as SPLINE with "
+					+ "its imported definition; no DXF and no sidecar are written. Exclude "
+					+ "it in Review and export again.");
+		}
+		for (DxfReferenceExportItem item : references.getItems()) {
+			DxfReferenceResolver.Resolution resolution = item.getResolution();
+			text.append("\n- ").append(referenceName(item.getReference())).append(" [")
+					.append(item.getReferenceId()).append("]: ")
+					.append(stateLabel(resolution.getUnderlyingState()));
+			if (resolution.getSelection() != DxfReferenceResolver.Selection.DEFAULT) {
+				text.append(", ").append(resolution.getSelection());
+			}
+			text.append(" -> ").append(item.getDisposition());
+			if (item.getExclusionReason() != null) {
+				text.append(' ').append(item.getExclusionReason());
+			}
+			if (item.getNotWritableReason() != null) {
+				text.append(' ').append(item.getNotWritableReason());
+			}
+			if (item.isHidden()) {
+				text.append(" (hidden: 60 = 1)");
+			}
+			Object cause = item.getNotWritableReason() == null
+					? DxfReferenceExportItem.NotWritableReason.EXPONENT_NOT_PORTABLE
+					: item.getNotWritableReason();
+			for (DxfReferenceExportDiagnostic.Value value : item.getOffendingValues()) {
+				text.append("\n    ").append(cause).append(": ").append(value.getFieldKind())
+						.append('[').append(value.getIndex()).append("] = ")
+						.append(value.getToken());
+			}
+		}
+		for (DxfReferenceExportDiagnostic diagnostic : references.getDiagnostics()) {
+			switch (diagnostic.getCode()) {
+			case RELATED_CONSTRUCTION_MODIFIED:
+			case DUPLICATE_REPRESENTATION:
+			case ASSOCIATION_UNRESOLVABLE:
+			case ORPHAN_REFERENCE_PROVENANCE:
+			case SAME_DATA_AS_REFERENCE:
+			case PARTICIPATION_CONSERVATIVE:
+				text.append("\n  ").append(diagnostic.getCode()).append(' ')
+						.append(diagnostic.getReferenceId())
+						.append(diagnostic.getConstruction() == null ? ""
+								: " (" + diagnostic.getConstruction().getLabel() + ")")
+						.append(": ").append(diagnostic.getMessage());
+				break;
+			default:
+				break;
+			}
+		}
+		text.append('\n').append(NOTICE_SPLINE).append('\n').append(NOTICE_SIDECAR);
+		return text.toString();
+	}
+
+	/**
+	 * @param state resolved state
+	 * @return the label of section 11
+	 */
+	static String stateLabel(DxfReferenceResolver.State state) {
+		switch (state) {
+		case REPRESENTED_EXACT:
+			return "Converted";
+		case REPRESENTED_APPROXIMATION:
+			return "Approximated";
+		case RELATED_CONSTRUCTION_MODIFIED:
+			return "Related construction modified";
+		case ASSOCIATION_UNRESOLVED:
+			return "Association unresolved";
+		case NO_CEDG_REPRESENTATION:
+		default:
+			return "No CeDG representation";
+		}
+	}
+
+	/**
+	 * @param stored stored reference
+	 * @return the user's name, or the name derived from provenance (never an identity)
+	 */
+	static String referenceName(DxfStoredReference stored) {
+		return stored.name() != null ? stored.name()
+				: GeoCeDGDxfReferenceText.displayName(stored.reference());
+	}
+
+	/**
+	 * @param resolution resolution of every stored reference
+	 * @return the one line of section 11: how many are included and how many are already
+	 *         represented and not duplicated
+	 */
+	static String referencesSummary(DxfReferenceResolver.Result resolution) {
+		int included = 0;
+		int represented = 0;
+		for (DxfReferenceResolver.Resolution reference : resolution.getResolutions()) {
+			if (reference.isIncluded()) {
+				included++;
+			} else if (reference.getUnderlyingState().isRepresented()) {
+				represented++;
+			}
+		}
+		return included + " will be included \u00b7 " + represented
+				+ " are already represented by constructions and are not duplicated";
+	}
+
+	/**
+	 * The reference part of the request dialog: present only when the document has
+	 * references; its toggles apply to the operation (decision RX-D10).
+	 */
+	private final class ReferenceOption {
+		private final JCheckBox include = new JCheckBox(INCLUDE_REFERENCES, false);
+		private final JLabel summary = new JLabel();
+		private final JButton review = new JButton(REVIEW);
+		private final Map<DxfReferenceId, Boolean> choices = new LinkedHashMap<>();
+
+		private ReferenceOption(JPanel panel) {
+			include.setName(INCLUDE_REFERENCES_NAME);
+			summary.setName(REFERENCES_SUMMARY_NAME);
+			review.setName(REVIEW_REFERENCES_NAME);
+			panel.add(new JLabel("Imported DXF references:"));
+			panel.add(include);
+			panel.add(summary);
+			panel.add(review);
+			JLabel spline = new JLabel(NOTICE_SPLINE);
+			JLabel sidecar = new JLabel(NOTICE_SIDECAR);
+			panel.add(spline);
+			panel.add(sidecar);
+			include.addItemListener(event -> refresh(spline, sidecar));
+			review.addActionListener(event -> {
+				review(panel);
+				refresh(spline, sidecar);
+			});
+			refresh(spline, sidecar);
+		}
+
+		private void refresh(JLabel spline, JLabel sidecar) {
+			boolean on = include.isSelected();
+			summary.setVisible(on);
+			review.setVisible(on);
+			spline.setVisible(on);
+			sidecar.setVisible(on);
+			if (on) {
+				summary.setText(referencesSummary(resolve(choices)));
+			}
+		}
+
+		private DxfReferenceResolver.Result resolve(Map<DxfReferenceId, Boolean> operation) {
+			return DxfReferenceResolver.resolve(referenceStore.snapshot(),
+					DxfReferenceResolver.observe(app.getKernel().getConstruction()),
+					operation);
+		}
+
+		private void review(Component parent) {
+			final DxfReferenceResolver.Result defaults = resolve(null);
+			DxfReferenceResolver.Result current = resolve(choices);
+			String[] columns = {"Name", "Nature", "State", "Include", "Notes"};
+			DefaultTableModel model = new DefaultTableModel(columns, 0) {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				public Class<?> getColumnClass(int column) {
+					return column == 3 ? Boolean.class : String.class;
+				}
+
+				@Override
+				public boolean isCellEditable(int row, int column) {
+					return column == 3;
+				}
+			};
+			boolean modifiedNotice = false;
+			for (DxfReferenceResolver.Resolution resolution : current.getResolutions()) {
+				DxfStoredReference stored = resolution.getReference();
+				String notes = resolution.getSameDataReferenceIds().isEmpty() ? ""
+						: "Same data as " + String.join(", ",
+								resolution.getSameDataReferenceIds());
+				if (resolution.getUnderlyingState()
+						== DxfReferenceResolver.State.RELATED_CONSTRUCTION_MODIFIED) {
+					modifiedNotice = true;
+				}
+				model.addRow(new Object[] {referenceName(stored),
+					stored.reference().nature().name(),
+					stateLabel(resolution.getUnderlyingState()), resolution.isIncluded(),
+					notes});
+			}
+			JTable table = new JTable(model);
+			table.setName("geocedg.dxf.references.table");
+			List<Object> content = new ArrayList<>();
+			content.add(new JScrollPane(table));
+			if (modifiedNotice) {
+				content.add("A modified construction derived from a reference marked "
+						+ "\"Related construction modified\" exists and will also be "
+						+ "exported.");
+			}
+			content.add("Choices apply to this export only; the persistent preference is "
+					+ "set in the reference manager.");
+			if (JOptionPane.showConfirmDialog(parent, content.toArray(), REVIEW_TITLE,
+					JOptionPane.OK_CANCEL_OPTION,
+					JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+				return;
+			}
+			if (table.isEditing()) {
+				table.getCellEditor().stopCellEditing();
+			}
+			choices.clear();
+			List<DxfReferenceResolver.Resolution> rows = defaults.getResolutions();
+			for (int row = 0; row < rows.size(); row++) {
+				boolean chosen = Boolean.TRUE.equals(model.getValueAt(row, 3));
+				if (chosen != rows.get(row).isIncluded()) {
+					choices.put(rows.get(row).getReference().id(), chosen);
+				}
+			}
+		}
+
+		private DxfReferenceExportRequest request() {
+			if (!include.isSelected()) {
+				return null;
+			}
+			return DxfReferenceExportRequest.of(referenceStore,
+					app.getKernel().getConstruction(), choices,
+					GeoCeDGDxfReferencePainter.REFERENCE_COLOR.getARGB() & 0xffffff);
 		}
 	}
 }
