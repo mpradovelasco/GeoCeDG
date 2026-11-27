@@ -349,6 +349,12 @@ Diagnósticos de `STATIC` e `INTEGRATION`: solo los permanentes (`diagnostic.gov
 `diagnostic.historical-consistency` UNAVAILABLE). `FINAL` no se ejecutó. Los recibos de
 `6fc56d05` (§8) siguen siendo evidencia de `6fc56d05`, no del nuevo candidato.
 
+### 12.8 Descendientes documentales del nuevo candidato
+
+| Commit | Árbol | Contenido | Comprobación |
+|---|---|---|---|
+| `0fa7e0bd2ea41cc7ab866a20a72885b8dcad4137` | `1588235ad5f0c7f1549cbea4dcc1e6df91c64e58` | este §12, AD-8 y la guía focal | `documentary-descendant.ps1 -TechnicalCommit ec0b9c4a… -DocumentCommit 0fa7e0bd…` → `DOCUMENTARY_ONLY`, salida 0 (tres rutas `DOCUMENTARY`); `STATIC` `verification-fe78cabfa978432ea117d01ad6e01973`, `ACCEPTED` / `COMPLETE` (3/3), registro `artifacts/agent/ux-r1-static-0fa7e0bd` |
+| descendiente siguiente | — | solo esta tabla | `STATIC` sobre él, comunicado al coordinador |
 ### 12.7 Decisiones que quedan para el autor
 
 | Id | Pregunta |
