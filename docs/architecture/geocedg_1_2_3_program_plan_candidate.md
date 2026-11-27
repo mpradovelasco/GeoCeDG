@@ -87,9 +87,10 @@ distribución.
 
 ```text
 A  cierre y planificación
-   INTEROP (cierre + publicación, pendiente)   INTEROP-UX-R1   DXF-BATCH-N0 ∥ DXF-BATCH-S0   ROADMAP-1.2.3
+   INTEROP-CLOSEOUT (cierre + publicación, pendiente)   INTEROP-UX-R1   DXF-BATCH-N0 ∥ DXF-BATCH-S0   ROADMAP-1.2.3
 B  implementación DXF-BATCH
-   DXF-BATCH-N0 (cierre normativo) → DXF-BATCH (implementación, verificación, smoke)
+   DXF-BATCH-N0-CLOSEOUT (adopción) + INTEROP-CLOSEOUT (o dispensa autoral)
+   → DXF-BATCH (implementación, verificación, smoke)
 C  consolidación de producto
    GEOCEDG-1.2.3-C1 (integración, defectos bloqueantes, regresión, baseline 1.2.3)
 D  documentación, licencias y empaquetado
@@ -115,7 +116,10 @@ Estados esperados al terminar la puerta A (encargo §17):
 
 ### 3.A Bloque A — cierre y planificación
 
-#### A.0 `PRE-G9B-MAINT-INTEROP` — cierre autoral y publicación de RC-S0, DXF1-S0, RC, EXP y DXF1
+#### A.0 `PRE-G9B-MAINT-INTEROP-CLOSEOUT` — cierre autoral y publicación de RC-S0, DXF1-S0, RC, EXP y DXF1
+
+Identificador de la operación de cierre autoral; es distinto de la operación técnica
+`PRE-G9B-MAINT INTEROP-CLOSEOUT-R1`, que produjo el candidato `4d5d1cef`.
 
 | Campo | Valor |
 |---|---|
@@ -124,7 +128,7 @@ Estados esperados al terminar la puerta A (encargo §17):
 | Dependencias convenientes | Resolver en `INTEROP-UX-R1` la precisión A-4 y D2 antes del cierre, para cerrar sin observaciones abiertas propias |
 | Estado actual | Candidato `AUTHOR-SMOKE-READY`; **`AUTHOR_SMOKE = PASS — AUTHOR REPORTED` (RC, EXP y DXF1; autor, 2026-11-27)**; decisión de cierre `NOT RECORDED`; publicación pendiente |
 | Autorización | Ninguna para el cierre ni la publicación. Exige autorización expresa sobre SHA y árbol exactos (AGENTS §8.1; [informe R1 §15](../validation/pre_g9b_maint_interop_closeout_r1_report.md)) |
-| Criterios de entrada al cierre | Condiciones del informe R1 §15: smokes (ya comunicados); revisión autoral de los textos RX-A1, RX-A2 (con AR-1/AR-2), AX-D6, D-INT-1 y KD-1; decisión sobre A-4 y, si procede, sobre los riesgos hipotéticos y lagunas de la auditoría; D2; autorización de cierre y publicación |
+| Criterios de entrada | Al cierre, condiciones del informe R1 §15: smokes (ya comunicados); revisión autoral de los textos RX-A1, RX-A2 (con AR-1/AR-2), AX-D6, D-INT-1 y KD-1; decisión sobre A-4 y, si procede, sobre los riesgos hipotéticos y lagunas de la auditoría; D2; autorización de cierre y publicación |
 | Verificación | Ninguna nueva para el contenido técnico ya verificado. Un registro de cierre es un descendiente exclusivamente documental (`STATIC`; ruta de `tools/agent/documentary-descendant.ps1` cuando se cite el resultado técnico de `4d5d1cef`) |
 | Smoke | Hecho: RC, EXP y DXF1 `PASS — AUTHOR REPORTED`. No se repiten si UX-R1 no afecta a sus rutas (encargo §6.3) |
 | Condiciones de parada | `main` remoto distinto de la base comprobada; candidato que no desciende de `main`; worktrees sucios; cualquier contradicción entre el SHA autorizado y el verificado |
@@ -138,7 +142,7 @@ Estados esperados al terminar la puerta A (encargo §17):
 | Objetivo y capa | Acción visible `Archivo → Insertar → Gestionar referencias DXF…` que abre el gestor existente sin importar; textos de «Review…» y relacionados con referencias y exportación DXF a los recursos de localización EN/ES existentes; ruta 9 de la guía Classic ajustada al guardado `.cedg`; registro de los tres smokes; precisión documental A-4 (`cedg-reference-store/v1` §7.2 cita `MyXMLioJre` y también interviene `AppD`). Capa: Desktop/frontend, localización y documentación; sin semántica geométrica |
 | Dependencias estrictas | Base `5a14f806e` (contiene INTEROP); decisiones de §2.1 |
 | Dependencias convenientes | Ninguna con DXF-BATCH: los alcances están separados por ficheros (reglas comunes de la puerta A) |
-| Estado actual | En ejecución en la puerta A (otro agente, worktree `GeoCeDG-wt-maint-interop-ux-r1`) |
+| Estado actual | En curso en la puerta A (worktree `GeoCeDG-wt-maint-interop-ux-r1`); candidato pendiente, sin SHA congelado a la fecha de este plan; ver el informe coordinado de la puerta A |
 | Autorización | **Autorizado** por el encargo A §1 y §6, con el alcance literal de §6.1–§6.5. No autoriza `FINAL`, push ni promoción |
 | Criterios de entrada | Caracterización previa de acciones, menús y registros existentes para el cambio mínimo (§6.1) |
 | Verificación | `STATIC` + `PHASE` aplicable + `INTEGRATION` (encargo §12), con la selección registrada en el verificador canónico; inventarios y pines regenerados con los productores oficiales cuando proceda |
@@ -154,7 +158,7 @@ Estados esperados al terminar la puerta A (encargo §17):
 | Objetivo y capa | Contrato candidato versionado del procedimiento (modelo de lote, entradas, opciones, identidades, clasificación por capacidad de conversión, garantías de conversión exacta, aproximación opcional con `q = 3`, tolerancia AX-D6 y `N_A ≤ 128`, resultado por entidad, informe agregado, límites, interfaz, pruebas y smokes), ADR si la decisión lo requiere, matriz de validación y prompt candidato de implementación. Alcance inicial: entidades `SPLINE` 2D admitidas por la infraestructura vigente. Capa: orquestación fuera del kernel que reutiliza importador, almacén R-c, clasificación, servicio A-DXF1, biblioteca B-spline y persistencia existentes |
 | Dependencias estrictas | Contratos aprobados R-c, exportación y A-DXF1; resultados de S0 para la decisión transaccional |
 | Dependencias convenientes | Ninguna con UX-R1 |
-| Estado actual | En ejecución en la puerta A (worktree `GeoCeDG-wt-maint-dxf-batch-n0-s0`) |
+| Estado actual | Candidato confirmado y pendiente de revisión autoral: el candidato DXF-BATCH-N0/S0 de la rama `phase/pre-g9b-maint-a-dxf-batch-n0-s0` (worktree `GeoCeDG-wt-maint-dxf-batch-n0-s0`), en corrección tras revisión independiente. Documentos: contrato `cedg-dxf-batch-import/v1` (`CANDIDATE`), ADR 0046 (`PROPOSED`), matriz BT-1 a BT-38, hoja de decisiones DB-1 a DB-22, prompt candidato (`implementationAuthorized=false`) |
 | Autorización | **Autorizado** como diseño y caracterización (encargo §1, §7, §9). **No se autoriza implementar DXF-BATCH antes de aprobar su contrato** |
 | Criterios de entrada | Lectura de los contratos vigentes; enmiendas necesarias escritas como texto propuesto dentro de sus propios documentos (no edita especificaciones existentes) |
 | Verificación | `STATIC` |
@@ -170,7 +174,7 @@ Estados esperados al terminar la puerta A (encargo §17):
 | Objetivo y capa | Caracterizar construcción y confirmación de objetos, transacciones, Undo/Redo, instantáneas, identidades, estado modificado, persistencia, cancelación, restauración ante fallos y concurrencia frente a los invariantes del encargo §8.1, con los casos discriminantes de §8.2. Capa: pruebas y documentación. Es la tarea técnicamente más importante de la puerta A: el contrato R-c mantiene hoy las referencias fuera del Undo ordinario de `Construction` y el autor exige un único Undo/Redo del lote |
 | Dependencias estrictas | Base `5a14f806e` |
 | Dependencias convenientes | Ninguna |
-| Estado actual | En ejecución en la puerta A |
+| Estado actual | Candidato confirmado junto con A.2 en la misma rama, pendiente de revisión autoral: informe de caracterización S0 |
 | Autorización | **Autorizado** como caracterización (encargo §8); no autoriza cambios en los administradores Undo |
 | Criterios de entrada | No asumir que una sola llamada a `storeUndoInfo()` resuelve el problema (§8) |
 | Verificación | `STATIC` + `PHASE` de caracterización si incorpora pruebas ejecutables (encargo §12) |
@@ -185,7 +189,9 @@ Estados esperados al terminar la puerta A (encargo §17):
 |---|---|
 | Objetivo y capa | Plan integral hasta GeoCeDG 1.2.3 y la puerta G9B; capa documental |
 | Dependencias estrictas | Ninguna |
+| Dependencias convenientes | Estados de A.1–A.3 en el momento de cada revisión, para mantener al día §3.A y §11 |
 | Estado actual | `PLANNING CANDIDATE — PENDING AUTHOR APPROVAL` |
+| Criterios de entrada | Encargo A recibido; base `5a14f806e` comprobada en Git; lectura de las autoridades de la cabecera desde disco |
 | Autorización | **Autorizado** como planificación documental (encargo §5, §10, §11) |
 | Verificación | `STATIC` sobre el commit exacto (§10) |
 | Smoke | No aplica |
@@ -195,20 +201,24 @@ Estados esperados al terminar la puerta A (encargo §17):
 
 ### 3.B Bloque B — implementación DXF-BATCH
 
-#### B.1 `PRE-G9B-MAINT-A-DXF-BATCH-N0` — cierre normativo (adopción autoral)
+#### B.1 `PRE-G9B-MAINT-A-DXF-BATCH-N0-CLOSEOUT` — cierre normativo (adopción autoral)
+
+Identificador de la operación de adopción; es distinto del diseño `PRE-G9B-MAINT-A-DXF-BATCH-N0`
+(A.2), que produce el candidato que aquí se adopta (precedente: rama
+`phase/pre-g9b-maint-a-n2-closeout` del cierre normativo de A-N2).
 
 | Campo | Valor |
 |---|---|
-| Objetivo y capa | Adopción autoral expresa del contrato, del ADR (si existe), de la matriz y del prompt canónico; aplicación de las enmiendas propuestas a las especificaciones afectadas (`reference-store.md`, `dxf-spline-approximation.md` u otras) como enmiendas fechadas, con el precedente del cierre normativo de A-N2. Capa normativa |
-| Dependencias estrictas | Entregables A.2 y A.3; revisión del agente revisor independiente (encargo §4) |
+| Objetivo y capa | Adopción autoral expresa del conjunto normativo de DXF-BATCH y aplicación de sus enmiendas a las especificaciones afectadas como enmiendas fechadas, con el precedente del cierre normativo de A-N2. Capa normativa |
+| Dependencias estrictas | Entregables A.2 y A.3 en su versión corregida; revisión del agente revisor independiente (encargo §4). En la medida en que la adopción enmiende o se apoye en textos de `dxf-spline-approximation/v1` que siguen `PENDING AUTHOR REVIEW` (enmiendas AX-D6, D-INT-1 y KD-1, cabecera de la especificación), la revisión autoral de esos textos, normalmente en A.0, o una dispensa autoral expresa |
 | Dependencias convenientes | A.0 publicado, para que el cierre normativo parta de un `main` que ya contenga R-c, EXP y A-DXF1 |
 | Estado actual | Planificado |
 | Autorización | **No autorizado.** El autor aprobará expresamente la normativa antes del código (§13 A-2) |
-| Criterios de entrada | Decisiones autorales sobre las preguntas abiertas del contrato candidato; si S0 demuestra que hace falta ampliar la semántica compartida del kernel o del Undo, decisión autoral específica sobre esa ampliación |
+| Criterios de entrada | Decisión autoral sobre el conjunto completo de adopción: (1) contrato `cedg-dxf-batch-import/v1` (DB-1); (2) todas las enmiendas del anexo A del contrato (DB-2): B-RC-1 (nuevo §7.3 de `cedg-reference-store/v1`, paso Undo del lote) y B-RC-2 a B-RC-6, B-ADR44-1, B-IMP-1, B-IMP-2, B-AX-1 y B-EXP-1; la enmienda R-c es **prerrequisito estricto** de la implementación (B.2), porque R-c §7 mantiene hoy las referencias fuera de Undo/Redo; (3) ADR 0046 (DB-17); (4) las decisiones DB-1 a DB-22, en particular el límite de objetos por lote (DB-12), el alcance de la cancelación frente a la decisión autoral 5 (DB-10) y la clase de verificación congelada (DB-18). Si S0 hubiera demostrado la necesidad de ampliar la semántica compartida del kernel o del Undo, decisión autoral específica sobre esa ampliación |
 | Verificación | `STATIC` (clase `DOCUMENTATION_STATUS_ONLY`) |
 | Smoke | No aplica |
-| Condiciones de parada | Cambio normativo no cubierto por la decisión autoral; conflicto con R-c §7 o con el Undo ordinario sin decisión |
-| Entregable | Registro de aprobación, especificaciones enmendadas, prompt canónico autorizado en su propio commit |
+| Condiciones de parada | Cambio normativo no cubierto por la decisión autoral; conflicto con R-c §7 o con el Undo ordinario sin decisión; adopción que dependa de textos AX-D6, D-INT-1 o KD-1 no revisados ni dispensados |
+| Entregable | Registro de aprobación, especificaciones enmendadas, prompt canónico autorizado en su propio commit, clase de verificación congelada |
 | Fuera de alcance | Código |
 
 #### B.2 `PRE-G9B-MAINT-A-DXF-BATCH` — implementación, verificación y smoke
@@ -216,14 +226,14 @@ Estados esperados al terminar la puerta A (encargo §17):
 | Campo | Valor |
 |---|---|
 | Objetivo y capa | Implementar el procedimiento «referencias y construcciones automáticas» manteniendo el procedimiento manual: lectura con el importador vigente, admisión R-c, clasificación, conversión exacta de lo compatible, aproximación opcional parametrizable, conservación como referencia de lo no aproximable, resultado consolidado; transacción del lote con atomicidad individual, continuación ante fallos recuperables, un Undo y un Redo únicos, rollback completo ante cancelación o fallo global. Capa: orquestación y Desktop fuera del kernel; cualquier toque compartido, solo el aprobado en B.1 |
-| Dependencias estrictas | B.1 aprobado; prompt canónico autorizado; base exacta nombrada por el autor |
-| Dependencias convenientes | A.1 integrado (mismo menú Archivo → Insertar y mismo gestor) para evitar conflictos de ficheros |
+| Dependencias estrictas | B.1 aprobado, incluida la enmienda R-c del anexo A (B-RC-1 a B-RC-6); cierre autoral de A.0 (INTEROP), porque DXF-BATCH se construye sobre código RC, EXP y DXF1 aún no aprobado y compone los textos AX-D6, D-INT-1 y KD-1 pendientes de revisión autoral, o una dispensa autoral expresa de esa dependencia; prompt canónico autorizado; base exacta nombrada por el autor |
+| Dependencias convenientes | A.1 integrado (mismo menú Archivo → Insertar y mismo gestor) para evitar conflictos de ficheros; A.0 publicado en `main` |
 | Estado actual | Planificado |
 | Autorización | **No autorizado** |
-| Criterios de entrada | `VERIFICATION_CLASS` congelada al empezar; selección `PHASE` registrada (inventario JUnit y registro), porque el perfil `DEV` no es evidencia ejecutable |
-| Verificación | `STATIC` + `PHASE PRE-G9B-MAINT-A-DXF-BATCH` + `INTEGRATION` (`CORE + FOCUSED`). Si toca el camino de Undo compartido: `VERIFICATION_ESCALATION_REQUEST` al autor; `FINAL` solo con autorización expresa |
-| Smoke | Smoke autoral con el guion del contrato (lote mixto, fallo individual, cancelación durante un ajuste prolongado, Undo/Redo, guardar y reabrir antes y después de Undo) |
-| Condiciones de parada | Las del prompt y del encargo §14; en particular, pérdida de persistencia o trazabilidad, rollback no garantizado, identidades inferidas, segundo DAG o evaluadores duplicados |
+| Criterios de entrada | `VERIFICATION_CLASS` congelada por declaración autoral expresa antes de la implementación (`verification-levels.md` §12.8; decisión DB-18, que recomienda `INTEGRATED_PHASE`); selección `PHASE` registrada (inventario JUnit y registro), porque el perfil `DEV` no es evidencia ejecutable |
+| Verificación | Según la clase congelada; con la recomendación de DB-18, `INTEGRATED_PHASE` = `STATIC` + `PHASE PRE-G9B-MAINT-A-DXF-BATCH` + `INTEGRATION`, con la cobertura de integración nombrada en el plan congelado (pruebas BT-9, BT-27, BT-33 y BT-35 a BT-37 que DB-18 asocia a los riesgos del gestor de Undo). `FINAL` no se propone y solo cabe con autorización expresa |
+| Smoke | Smoke autoral SMK-1 a SMK-8 del contrato candidato (DB-18), con el alcance de cancelación que el autor decida en DB-10 |
+| Condiciones de parada | Las del prompt y del encargo §14; en particular, pérdida de persistencia o trazabilidad, rollback no garantizado, identidades inferidas, segundo DAG o evaluadores duplicados. Cualquier necesidad de tocar ficheros heredados o compartidos de Undo o del kernel no aprobada en B.1 es condición de parada: produce una `VERIFICATION_ESCALATION_REQUEST` y espera al autor |
 | Entregable | Candidato verificado, informe, guion de smoke y registro de decisiones; integración posterior en C1 |
 | Fuera de alcance | Entidades DXF distintas de `SPLINE` 2D, A-DXF1b, A3, NURBS nativa, actualización dinámica de aproximaciones |
 
@@ -251,7 +261,7 @@ Estados esperados al terminar la puerta A (encargo §17):
 
 | Campo | Valor |
 |---|---|
-| Objetivo y capa | Guías [EN](../user/geocedg_user_guide_en.md) y [ES](../user/geocedg_user_guide_es.md) con estructura idéntica, índice [estable](../user/geocedg_user_guide.md), ayuda integrada (Ayuda → Guía de usuario, por idioma) y textos contextuales; sección de límites conocidos de 1.2.3 (al menos: `DEBT-INTEROP-TESS-MEM` y el margen de C-4, lectores 1.2.2 y anteriores que no conservan referencias ni abren `BSpline`, envolvente experimental AutoCAD 2026 de la exportación de referencias, `ESTIMATED` sin garantía certificada). Capa: documentación y recursos |
+| Objetivo y capa | Guías [EN](../user/geocedg_user_guide_en.md) y [ES](../user/geocedg_user_guide_es.md) con estructura idéntica, índice [estable](../user/geocedg_user_guide.md), ayuda integrada (Ayuda → Guía de usuario, por idioma) y textos contextuales; sección de límites conocidos de 1.2.3 (al menos: `DEBT-INTEROP-TESS-MEM` y el margen de C-4, lectores 1.2.2 y anteriores que no conservan referencias ni abren `BSpline`, envolvente experimental AutoCAD 2026 de la exportación de referencias, `ESTIMATED` sin garantía certificada). Ejemplos previstos, idénticos en EN y ES: importación de referencias DXF y su gestión desde `Archivo → Insertar → Gestionar referencias DXF…` (renombrar, ocultar, mostrar, eliminar, detalles); guardar y reabrir un documento con referencias; exportación DXF de referencias con sus avisos; conversión exacta y aproximación A-DXF1 con la tolerancia propuesta editable; y, solo si el autor incluye DXF-BATCH en 1.2.3 (D-123-1), la importación por lotes con su informe por entidad y su Undo único. Ayuda integrada prevista: textos contextuales y de diálogo localizados de la acción nueva y de los diálogos DXF, y entradas de la guía enlazadas desde la ayuda. Un archivo DXF de ejemplo distribuido con el producto solo si el autor lo decide, con procedencia y derechos revisados en D.2. Capa: documentación y recursos |
 | Dependencias estrictas | C.1 (comportamiento final del producto) |
 | Dependencias convenientes | Puede prepararse en paralelo con D.2 y D.6 |
 | Estado actual | Planificado. Las guías vigentes declaran 1.2.2 y ya documentan INTEROP en el candidato (`docs/user/*` cambia en `9547ed797..5a14f806e`) |
@@ -333,10 +343,13 @@ Estados esperados al terminar la puerta A (encargo §17):
 |---|---|
 | Objetivo y capa | Actualizar la matriz de condiciones pendientes de `COMMERCIAL` (§8.2) con la composición de 1.2.3; capa de licencias, solo hechos y preguntas |
 | Dependencias estrictas | D.2 |
+| Dependencias convenientes | D.4, para citar el SBOM y el manifiesto de construcción reales de 1.2.3 |
 | Estado actual | Planificado; matriz inicial en §8.2 |
 | Autorización | Preparación documental permitida por el encargo (§3, §10.3); **sin** contacto con titulares, negociación ni habilitación |
+| Criterios de entrada | Informe factual de D.2 disponible; ninguna autorización de contacto implícita |
 | Verificación | `STATIC` |
-| Condiciones de parada | Cualquier paso que requiera habilitar el perfil comercial (encargo §14) |
+| Smoke | No aplica |
+| Condiciones de parada | Cualquier paso que requiera habilitar el perfil comercial (encargo §14); necesidad de formular una conclusión jurídica |
 | Entregable | Matriz actualizada |
 | Fuera de alcance | Contactos (`templates/` siguen sin enviar), conclusiones jurídicas, empaquetado comercial |
 
@@ -346,12 +359,15 @@ Estados esperados al terminar la puerta A (encargo §17):
 
 | Campo | Valor |
 |---|---|
-| Objetivo y capa | Expediente de revisión del candidato de release (identidades, recibos, paquetes, digests, revisión legal, smokes, límites) y decisión autoral de aprobación; decisión expresa sobre `FINAL` (§7.4) |
+| Objetivo y capa | Expediente de revisión del candidato de release (identidades, recibos, paquetes, digests, revisión legal, smokes, límites) y decisión autoral de aprobación; decisión expresa sobre `FINAL` (§7.4). Capa: release y gobernanza |
 | Dependencias estrictas | C.1, D.1–D.5 |
+| Dependencias convenientes | D.6 cerrado, para que el expediente muestre el estado comercial vigente |
 | Estado actual | Planificado |
 | Autorización | **No autorizado** |
-| Verificación | Las ya obtenidas sobre los commits exactos; un descendiente documental solo con `STATIC` |
-| Condiciones de parada | Excepción de verificación no decidida expresamente para 1.2.3 |
+| Criterios de entrada | Candidato de release exacto (SHA y árbol) con sus verificaciones aceptadas, paquetes verificados y smokes de D.5 informados; decisión autoral sobre `FINAL` (D-123-3) registrada antes de congelar si se autoriza |
+| Verificación | Las ya obtenidas sobre los commits exactos; un descendiente documental solo con `STATIC`; `FINAL` solo si el autor lo autoriza |
+| Smoke | Revisión autoral del paquete NC instalado (resultado de D.5); no se repiten smokes sin causa |
+| Condiciones de parada | Excepción de verificación no decidida expresamente para 1.2.3; discrepancia entre el candidato revisado y el empaquetado |
 | Entregable | Registro de aprobación autoral (patrón `geocedg_1_2_2_author_approval_record.md`) |
 | Fuera de alcance | Publicación (E.2) |
 
@@ -359,11 +375,14 @@ Estados esperados al terminar la puerta A (encargo §17):
 
 | Campo | Valor |
 |---|---|
-| Objetivo y capa | Avance rápido no forzado de `main` al commit aprobado, etiqueta anotada `v1.2.3` y release de GitHub con los paquetes NC, sumas, manifiesto, SBOM, inventario y notice NC (procedimiento AGENTS §8.1) |
+| Objetivo y capa | Avance rápido no forzado de `main` al commit aprobado, etiqueta anotada `v1.2.3` y release de GitHub con los paquetes NC, sumas, manifiesto, SBOM, inventario y notice NC (procedimiento AGENTS §8.1). Capa: release |
 | Dependencias estrictas | E.1 y autorización autoral expresa de publicación que nombre commit y árbol exactos |
+| Dependencias convenientes | Limpieza 2 (§9.2) aplazada hasta después de E.2, para conservar candidatos y artefactos |
 | Estado actual | Planificado |
 | Autorización | **No autorizado** (encargo §15: publicación de releases fuera de alcance) |
-| Verificación | Lectura del `main` remoto antes y después; comparación de digests publicados con los locales |
+| Criterios de entrada | `main` remoto leído y reconciliado; candidato descendiente de `main`; worktrees del candidato y de `main` limpios; paquetes locales con `SHA256SUMS.txt` comprobados |
+| Verificación | Lectura del `main` remoto antes y después; comparación de digests publicados con los locales; ningún perfil de aceptación nuevo |
+| Smoke | No aplica (el smoke del paquete es D.5) |
 | Condiciones de parada | Remoto distinto de la base comprobada; rechazo del servidor (se registra la respuesta exacta y se detiene) |
 | Entregable | Publicación y auditoría de publicación |
 | Fuera de alcance | Contactos externos, perfil comercial |
@@ -372,26 +391,49 @@ Estados esperados al terminar la puerta A (encargo §17):
 
 | Campo | Valor |
 |---|---|
-| Objetivo y capa | `docs/releases/v1.2.3.release.json` conforme al esquema del puente del libro, con contraste con GitHub, verificación del commit publicado, evidencia heredada y límites; entrada aditiva del roadmap y filas de cabecera |
+| Objetivo y capa | `docs/releases/v1.2.3.release.json` conforme al esquema del puente del libro, con contraste con GitHub, verificación del commit publicado, evidencia heredada y límites; entrada aditiva del roadmap y filas de cabecera. Capa documental |
 | Dependencias estrictas | E.2 (el registro nombra el objeto de la etiqueta) |
+| Dependencias convenientes | Ninguna |
+| Estado actual | Planificado |
 | Autorización | **No autorizado** |
+| Criterios de entrada | Etiqueta y release publicadas y contrastadas con GitHub |
 | Verificación | `STATIC` |
+| Smoke | No aplica |
+| Condiciones de parada | Registro que contradiga Git (identidad de etiqueta, commit, árbol o digests) |
 | Entregable | Registro de release y entrada del roadmap |
+| Fuera de alcance | Editar registros de releases anteriores; decidir la baseline del libro |
 
 #### E.4 `GEOCEDG-1.2.3-E4` — reconciliación del backlog
 
 | Campo | Valor |
 |---|---|
-| Objetivo y capa | Reconciliar §5 tras la publicación: qué se cerró, qué pasa a la línea siguiente y qué queda diferido, con decisión autoral |
+| Objetivo y capa | Reconciliar §5 tras la publicación: qué se cerró, qué pasa a la línea siguiente y qué queda diferido, con decisión autoral. Capa documental |
 | Dependencias estrictas | E.2 |
+| Dependencias convenientes | E.3 |
+| Estado actual | Planificado |
 | Autorización | **No autorizado** |
+| Criterios de entrada | Estado publicado de 1.2.3 y registros de cierre de los incrementos incluidos |
 | Verificación | `STATIC` |
+| Smoke | No aplica |
+| Condiciones de parada | Reclasificar como autorizado un elemento sin decisión autoral |
 | Entregable | Tabla de backlog reconciliada y propuesta de la siguiente línea |
+| Fuera de alcance | Autorizar incrementos |
 
 #### E.5 `G9B-ENTRY-DOSSIER` — expediente de entrada de G9B (sin ejecución)
 
-Ver §6. Planificado, no autorizado, documental (`STATIC`). No es una fase de G9B ni la
-inicia.
+| Campo | Valor |
+|---|---|
+| Objetivo y capa | Expediente documental descrito en §6.1; no es una fase de G9B ni la inicia. Capa documental |
+| Dependencias estrictas | Ninguna técnica: la única dependencia semántica de G9B es la del roadmap (§6) y el expediente solo la comprueba |
+| Dependencias convenientes | E.4 (orden de ejecución elegible por el autor, no dependencia) |
+| Estado actual | Planificado |
+| Autorización | **No autorizado** |
+| Criterios de entrada | Encargo autoral expreso para preparar el expediente |
+| Verificación | `STATIC` |
+| Smoke | No aplica |
+| Condiciones de parada | Cualquier paso que ejecute G9B, seleccione un slice o cree un prompt autorizado (encargo §14) |
+| Entregable | Expediente de entrada con las preguntas para el autor |
+| Fuera de alcance | Implementación, selección `PHASE`, G9C, G9U2 |
 
 ## 4. Publicación de INTEROP y de UX-R1: secuencias posibles (sin decidir)
 
@@ -450,7 +492,7 @@ contenido planificado de la versión; **ninguno queda autorizado por este plan**
 | Constantes de A-DXF1 y conformidad externa provisionales; `κ_max = 2^16` candidato; BS-8, BS-11, BS-24, AP-2 | DC | AD-3; roadmap 2026-11-24 y 2026-11-25 | no | — |
 | Importación DXF fuera del subconjunto 2D aprobado; otras entidades para el lote | FF | plan PRE-G9B-MAINT §7; encargo §7 | no | requieren contratos propios |
 | Persistencia R-b y R-d; actualización dinámica de aproximaciones; migraciones automáticas; barrido B2-F2 | FF | plan PRE-G9B-MAINT §7 | no | R-d no autorizada; B2-F2 rechazada |
-| DXF-BATCH (implementación) | DE | encargo §1; §3.B | condicional | depende de B.1; su inclusión en 1.2.3 es decisión autoral D-123-1 |
+| DXF-BATCH (implementación, `PRE-G9B-MAINT-A-DXF-BATCH`) | FF | encargo §1; §3.B | condicional | función futura cuya dependencia estricta propia es B.1 (y el cierre de A.0 o su dispensa); su inclusión en 1.2.3 es decisión autoral D-123-1 |
 | M08-D, I3, reconstrucción general, arrastre universal sobre Locus V2 | FF | resolución P0; disposición CU7 | no | — |
 | I2G-3, OD-1, OD-2 | DC | plan PRE-G9B-MAINT §7 | no | — |
 | Fallo histórico `PreG9BCu2AuthorModelConsumerTest` y `final.desktop` no refrescable | BR | evidencia de cierre 1.2.2 §5; informe R1 §13 | no | bloqueo real **solo** para una campaña `FINAL`: el inventario `final.desktop` no puede refrescarse; no bloquea `CORE + FOCUSED` |
@@ -567,9 +609,9 @@ No contiene conclusiones jurídicas. No se ha contactado a ningún titular.
 | Condición | Hechos registrados | Preguntas abiertas | Fuente |
 |---|---|---|---|
 | Acuerdo o autorización comercial de GeoGebra para los Materials retenidos | El producto retiene Language Files, imágenes y estilos de UI y otros Materials de GeoGebra; `blocking_terms` de `package.yml` nombra el «GeoGebra License and Collaboration Agreement»; el código fuente de GeoGebra está bajo EUPL-1.2 con independencia del acuerdo | alcance de las clases de recursos cubiertas; modificación y localización; avisos; uso de identificadores; términos económicos (preguntas 1–7 del expediente) | [expediente GeoGebra](../licensing/geogebra-commercial-agreement-dossier.md); [política comercial](../licensing/commercial-policy.md) |
-| OpenGeoProver | Retenido para NC (`20120725`) con acceso a fuente GPL; los metadatos archivados GPLv3 y el aviso no comercial del código fuente entran en conflicto para uso comercial; GeoGebra no puede conceder ese permiso | aclaración o permiso del titular; alternativa de retirada o sustitución | PROFILE COMMERCIAL; `package.yml` `blocking_terms` |
+| OpenGeoProver | Retenido para NC (`20120725`) con acceso a fuente GPL. Según PROFILE COMMERCIAL, sus metadatos archivados GPLv3 y el aviso no comercial del código fuente «support the approved NC disposition but are not interpreted permissively for commercial use»; la misma fuente indica que GeoGebra no puede conceder ese permiso independiente en nombre de los titulares de OpenGeoProver. La política comercial registra que su retención comercial requiere aclaración o permiso del licenciante. Este plan no extrae conclusiones jurídicas | aclaración o permiso del titular; alternativa de retirada o sustitución | PROFILE COMMERCIAL; `package.yml` `blocking_terms` |
 | Derechos de recursos, traducciones y elementos visuales | Desde `v1.2.2`: tres iconos SVG propios añadidos y registrados en `assets-manifest.yml`; cadenas escritas por GeoCeDG añadidas en `command*.properties` y `menu*.properties` heredados (y UX-R1 añadirá más); marca denominativa `GeoCeDG` M4403138 solicitada, registro pendiente; sin evidencia de marca figurativa | clase de licencia y disposición de cadenas GeoCeDG insertas en ficheros de idioma de GeoGebra (CC BY-NC-SA) para COMMERCIAL-A y COMMERCIAL-B; tratamiento de traducciones modificadas | [matriz de componentes](../licensing/component-matrix.md); [`assets-manifest.yml`](../../geocedg/resources/assets-manifest.yml) |
-| Composición de dependencias | 39/39 JAR externos y 46/46 fuentes trazados para NC; Temurin `25.0.4+7`; carga MS-RL de WiX en MSI/EXE; sin cambios de dependencias entre `v1.2.2` y `5a14f806e` | auditoría fresca obligatoria para cualquier composición comercial y para la composición final de 1.2.3 | [cierre D1](../validation/pre_g9b_d1_closeout_report.md); [`THIRD_PARTY.md`](../../THIRD_PARTY.md) |
+| Composición de dependencias | 39/39 JAR externos y 46/46 tipografías del renderizador trazados para NC; Temurin `25.0.4+7`; carga MS-RL de WiX en MSI/EXE; sin cambios de dependencias entre `v1.2.2` y `5a14f806e` | auditoría fresca obligatoria para cualquier composición comercial y para la composición final de 1.2.3 | [cierre D1](../validation/pre_g9b_d1_closeout_report.md); [`THIRD_PARTY.md`](../../THIRD_PARTY.md) |
 | Avisos y acceso a fuentes | Bundle legal neutral de perfil; notice por perfil; `source-access-manifest.json`; obligaciones de fuente correspondiente de Giac/GMP/MPFR y OpenGeoProver; árbol `runtime/legal/**` | contenido de avisos que exigiría un acuerdo comercial; entrega de fuentes en canales comerciales | [`NOTICE.md`](../../NOTICE.md); [`source-access-manifest.json`](../../geocedg/resources/source-access-manifest.json) |
 | Alternativa COMMERCIAL-A | Ruta preferida a corto plazo: arquitectura actual más acuerdo con GeoGebra y permiso de OpenGeoProver | autorización autoral para contactar (plantillas sin enviar) | política comercial |
 | Alternativa COMMERCIAL-B | Programa futuro de recursos propios (traducciones, iconos, estilos, accesibilidad), con desencadenantes registrados; implementación no autorizada | decisión autoral de convertirlo en programa financiado | política comercial |
@@ -645,7 +687,8 @@ procedencia.
 | Commit | Contenido | Perfil | Resultado |
 |---|---|---|---|
 | `10fa8dcdfef04e849875b11296eb7af3ba8bf1e1` (árbol `bd65a437d291b2dcbd54edcc544ebe2395c603d4`) | plan y entrada aditiva del roadmap | `STATIC` | `verification-333744fdea26400d88da0b6bde533062`, `ACCEPTED / COMPLETE` (3/3), código de salida 0, `result_hash` `53d77d79648ed32c0f6927f12b8ec96bbe3ac744d30f5343a67de8ec9861d415` (recalculado y coincidente); diagnósticos: solo los permanentes (`diagnostic.governance` `DIAGNOSTIC_FINDING`, `diagnostic.historical-consistency` `DIAGNOSTIC_UNAVAILABLE`); documentación, estructura de guías, estilo y espacios en blanco `DIAGNOSTIC_CLEAR`; registro `artifacts/agent/roadmap-1-2-3-static-10fa8dcd` (ignorado por Git) |
-| descendiente documental | este §10 | `STATIC` | su resultado lo informa el coordinador; no se atribuye el de `10fa8dcd` |
+| `02c94827c785625751afaaaabbf52b832b8840b2` (árbol `eb9915659eafa7042becf3a9b28de9caf86de86e`) | descendiente documental: resultado anterior en §10 | `STATIC` | `verification-7b9f57bf8e464de3b89621ac658be48e`, `ACCEPTED / COMPLETE`, código 0, `result_hash` `4621f7f19208fce1fe69fb9725cdffb3356d219bec458b299d852a69b73ecb0f` (recalculado y coincidente); solo los dos diagnósticos permanentes |
+| revisión 2 (este commit) | correcciones de la revisión independiente: los once campos en todos los incrementos, dependencias de B.1 y B.2, clase de verificación de B.2, identificadores sin ambigüedad, OpenGeoProver, DB-10, DB-12 y DB-18 | `STATIC` | se registra en un descendiente documental; no se atribuye el resultado de commits anteriores |
 
 Comando: `tools/agent/verify.ps1 -Profile STATIC -LogDirectory artifacts\agent\<carpeta>`,
 ejecutado con PowerShell desde la raíz del worktree limpio. `FINAL`, `PHASE` e
@@ -663,6 +706,16 @@ ejecutado con PowerShell desde la raíz del worktree limpio. `FINAL`, `PHASE` e
 | D-123-5 | Nombres de las puertas `GEOCEDG-1.2.3-*` |
 | D-123-6 | Identificación del «contrato de primitivas» para el expediente de entrada de G9B |
 | D-123-7 | Autorización de la limpieza 1 cuando se cumplan sus condiciones |
+
+Decisiones de la hoja DB-1 a DB-22 del candidato DXF-BATCH-N0/S0 (rama
+`phase/pre-g9b-maint-a-dxf-batch-n0-s0`) que este plan señala por su efecto en la
+secuencia; su registro y su recomendación viven en esa hoja, no aquí:
+
+| Id | Decisión | Por qué afecta al plan |
+|---|---|---|
+| DB-10 | Alcance de la cancelación una vez empezada la creación (la hoja recomienda un bloque de confirmación único no cancelable, con Cancel solo en lectura y preparación) | debe conciliarse expresamente con la decisión autoral 5 del encargo A (cancelación con rollback completo); condiciona el smoke de B.2 |
+| DB-12 | Límite de objetos por lote (`BATCH_OBJECTS_MAX`, valor provisional del autor confirmado por medición antes del cierre) | criterio de entrada de B.1 y medición obligatoria en B.2 |
+| DB-18 | Clase de verificación, fase y smokes (la hoja recomienda `INTEGRATED_PHASE`) | clase congelada por declaración autoral antes de B.2 (`verification-levels.md` §12.8) |
 
 ## Anexo A. Inventario de solo lectura de worktrees y ramas de INTEROP (2026-11-27)
 
