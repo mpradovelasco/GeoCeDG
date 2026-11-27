@@ -3,7 +3,7 @@
   "schema_version": 2,
   "registry_id": "geocedg.verification.v2",
   "catalogs": [
-    { "catalog_id": "junit_inventory", "path": "geocedg/specs/operations/verification-junit-inventory.json", "sha256": "90a43b071541e68f59f9792939c2ab2eafa41aee445ae05fa3032bd26c2b37fa" },
+    { "catalog_id": "junit_inventory", "path": "geocedg/specs/operations/verification-junit-inventory.json", "sha256": "1f0c0d1768e06f2f4ecc42191dd4ed3e21f6757b2cc5327fbd94f388934570de" },
     { "catalog_id": "static_contracts", "path": "geocedg/specs/operations/verification-static-contracts.json", "sha256": "59c75d9f1c378429586daba20bab8e82efc52e539f8079ef7231f5868a75d757" }
   ],
   "profiles": [
