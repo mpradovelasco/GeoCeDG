@@ -644,7 +644,12 @@ procedencia.
 
 | Commit | Contenido | Perfil | Resultado |
 |---|---|---|---|
-| este commit | plan y entrada aditiva del roadmap | `STATIC` | se registra en un descendiente documental |
+| `10fa8dcdfef04e849875b11296eb7af3ba8bf1e1` (árbol `bd65a437d291b2dcbd54edcc544ebe2395c603d4`) | plan y entrada aditiva del roadmap | `STATIC` | `verification-333744fdea26400d88da0b6bde533062`, `ACCEPTED / COMPLETE` (3/3), código de salida 0, `result_hash` `53d77d79648ed32c0f6927f12b8ec96bbe3ac744d30f5343a67de8ec9861d415` (recalculado y coincidente); diagnósticos: solo los permanentes (`diagnostic.governance` `DIAGNOSTIC_FINDING`, `diagnostic.historical-consistency` `DIAGNOSTIC_UNAVAILABLE`); documentación, estructura de guías, estilo y espacios en blanco `DIAGNOSTIC_CLEAR`; registro `artifacts/agent/roadmap-1-2-3-static-10fa8dcd` (ignorado por Git) |
+| descendiente documental | este §10 | `STATIC` | su resultado lo informa el coordinador; no se atribuye el de `10fa8dcd` |
+
+Comando: `tools/agent/verify.ps1 -Profile STATIC -LogDirectory artifacts\agent\<carpeta>`,
+ejecutado con PowerShell desde la raíz del worktree limpio. `FINAL`, `PHASE` e
+`INTEGRATION` no aplican a esta línea documental.
 
 ## 11. Decisiones que este plan pide al autor
 
