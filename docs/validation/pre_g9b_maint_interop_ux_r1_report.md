@@ -115,16 +115,14 @@ ya declarada en ambas guías y ahora acotada en ellas.
 
 ## 5. Precisión A-4 y revisión de enmiendas (§6.4)
 
-`cedg-reference-store/v1` §7.2, frase final sustituida (fila «Precision A-4» en la cabecera,
-pendiente de revisión autoral): leer, conservar y reescribir los bytes siguen en `MyXMLioJre`;
-los descartes se hacen desde `AppD`: `AppD.clearConstruction` al vaciar el documento (New;
-`openURL`, porque `GuiManagerD.openURL`, `GuiManagerD.java:1839-1840`, llama a
-`app.clearConstruction()`; y `AppD.reset()` de un documento sin archivo, `AppD.java:574-578`) y
-`AppD.runApiDocumentReplacement` (reemplazo API, `GgbAPID.setXML`), con remisión a
-`DEBT-INTEROP-CLASSIC-API-SAME-XML`. Comprobado en el código antes de escribir (la primera
-redacción atribuía `openURL` a `AppD` y omitía `reset()`; corregida en el descendiente
-documental). Ninguna regla cambia. Observación sin cambio: la fila `AppD` de §13 tampoco
-menciona esos descartes.
+`cedg-reference-store/v1` §7.2, frase final sustituida en el candidato `6fc56d05` (fila
+«Precision A-4» en la cabecera, pendiente de revisión autoral): leer, conservar y reescribir los
+bytes siguen en `MyXMLioJre`; los descartes se hacen desde `AppD` (`clearConstruction` para New
+y `openURL`; `runApiDocumentReplacement` para el reemplazo API, `GgbAPID.setXML`), con remisión
+a `DEBT-INTEROP-CLASSIC-API-SAME-XML`. Ninguna regla cambia. Esa primera redacción, verificada
+con el candidato, es imprecisa en dos puntos (atribuye `openURL` a `AppD` y omite
+`AppD.reset()` sin archivo); su corrección es D-UX-5 (§11), diferida. Observación sin cambio: la
+fila `AppD` de §13 tampoco menciona esos descartes.
 
 Revisión de solo lectura de RX-A1, RX-A2 (con AR-1/AR-2), AX-D6, D-INT-1 y KD-1 frente a sus
 registros. **Nada se ha aplicado**; cada hallazgo es una decisión del autor con la opción «sin
@@ -210,7 +208,8 @@ ajena a este cambio).
 | Commit | Árbol | Contenido | Comprobación |
 |---|---|---|---|
 | `32c3e44c760963d4bc8b31844635b89730ba4b10` | `ba2d545fed3ad6a9bb53eb8c50a30d9b04a9aeb0` | este informe y la guía de smoke focal | `documentary-descendant.ps1 -TechnicalCommit 6fc56d05… -DocumentCommit 32c3e44c…` → `DOCUMENTARY_ONLY`, salida 0; `STATIC` `verification-a31de20aa3194b5c9de2d0a8b610d2e7`, `ACCEPTED` / `COMPLETE` (3/3), registro `artifacts/agent/ux-r1-static-32c3e44c` |
-| revisión independiente (descendiente siguiente) | — | decisiones D-UX-1 a D-UX-4, AD-7 sin SHA afirmado, precisión A-4 corregida, §11 | se registra en el descendiente posterior |
+| `2b423b7f055f81d8bda4ccc1a5b8bbb30847c0ad` | `c9597ea6965b0e587ed34c231c50390e3deb012d` | revisión independiente: decisiones D-UX-1 a D-UX-4, AD-7 sin SHA afirmado, §11, y la precisión A-4 corregida en `reference-store.md` | `documentary-descendant.ps1` → `REQUIRES_DECISION`, salida 5: la herramienta clasifica `geocedg/specs/**` como `NORMATIVE`. `STATIC` `verification-a164d7e3832e4ead89f25e04c305b55c`, `ACCEPTED` / `COMPLETE` (3/3), registro `artifacts/agent/ux-r1-static-2b423b7f`. Se conserva como historia; decisión del coordinador: opción 2 |
+| descendiente siguiente | — | `reference-store.md` restaurado byte a byte al contenido de `6fc56d05` (`git diff 6fc56d05 HEAD -- geocedg/specs` vacío); la corrección A-4 pasa a D-UX-5 (§11) | se registra en el descendiente posterior |
 
 ## 9. Impacto upstream
 
@@ -247,6 +246,7 @@ tras el smoke focal del autor, para agruparlas con lo que el smoke encuentre:
 | m1 | `GeoCeDGDxfExportController.envelopeMessage` duplica en inglés `DxfReferenceAutoCadEnvelope.message`: delegar en el método compartido para `"en"` y probar también la condición de coordenada (`COORDINATE_ABOVE_ENVELOPE`) | una sola fuente del texto inglés del contrato; hoy la igualdad la vigila una prueba, no la construcción |
 | m3 | reforzar las pruebas: añadir al oráculo de «nada cambia» el UUID del documento, el archivo actual, la selección y el modo; un clic en **Aproximar…** desde la ventana abierta por la acción nueva; la ventana en español con un documento que tenga referencias | cobertura más estricta de las garantías de §6.1 y §6.5 |
 | — | reescribir el comentario de `tools/agent/workspace-profile-validation.ps1` como «required by the action authorized in §6.1; tool change pending author ratification» | el texto actual exagera la autorización (D-UX-3); cambiar la herramienta exige re-fijar su contrato estático y el pin del registro |
+| D-UX-5 | corregir la frase A-4 de `cedg-reference-store/v1` §7.2 (y su fila de cabecera) así: «… the drops are made from `AppD` (upstream Desktop file, minimal GeoCeDG additions): `AppD.clearConstruction` drops them when it clears the document, that is for New, for `openURL` (`GuiManagerD.openURL` calls `app.clearConstruction()` before asking for the address) and for `AppD.reset()` of a document without a file, and `AppD.runApiDocumentReplacement` drops them after an API document replacement (`GgbAPID.setXML`).» Comprobado en `GuiManagerD.java:1839-1840` y `AppD.java:574-578` | `6fc56d05` lleva la primera redacción, verificada con el candidato; aplicada en `2b423b7f`, un descendiente con un cambio bajo `geocedg/specs/` deja de ser documental para `documentary-descendant.ps1` (`REQUIRES_DECISION`), así que se retiró y se aplicará con la revisión del candidato tras el smoke |
 | m5 | anotar en `notes` del perfil que el efecto `read-only` de `import.dxf-reference-manager` describe abrir la ventana, que aloja operaciones que sí modifican (renombrar, quitar, convertir…) | evitar que `read-only` se lea como propiedad de toda la ventana |
 
 ## Estado de salida
@@ -256,7 +256,7 @@ PRE-G9B-MAINT-INTEROP-UX-R1 — IMPLEMENTED — VERIFIED CANDIDATE — PENDING A
 CANDIDATE = 6fc56d059681f7be5794230fc7756c3e079c4e40 (tree b5bd537af8139ee0a564ac4103e428d970d09539)
 AUTHOR_SMOKE (focal) = NOT RUN
 AUTHOR_DECISION (closeout) = NOT RECORDED
-OPEN AUTHOR DECISIONS = D-UX-1, D-UX-2, D-UX-3, D-UX-4a..e
+OPEN AUTHOR DECISIONS = D-UX-1, D-UX-2, D-UX-3, D-UX-4a..e (D-UX-5 deferred, §11)
 ```
 
 No se ha hecho push, merge, etiqueta, release, empaquetado ni `FINAL`. El cierre y la
