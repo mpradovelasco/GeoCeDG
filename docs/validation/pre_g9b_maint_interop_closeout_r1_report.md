@@ -15,7 +15,7 @@
 | Base publicada (`main`, `origin/main` y remoto, comprobados) | `9547ed7979bb91f1b4eb66a5b7122b5fb59aa35f` | `0244b10ed2d6bd2a27b2b7a6d498565c794fd6f6` |
 | Candidato integrado verificado previo R | `002bf8881f3100a30527bbc99b67567a14dedcc1` | `a101e0fe2aa4e0f98f85da83161cd79200a9a5e6` |
 | Cabeza documental integrada (punto de partida) | `17179069b70efd4db597a496ca9f81ab15869220` | `8e409da23420643d08fb6d6c600b1ebe0e190771` |
-| Candidato final de esta operación | §11 | §11 |
+| Candidato final de esta operación (congelado y verificado, §11) | `4d5d1cefbcfa3265cc261437d293adbc0410466d` | `214e273f77f38a68e8f9d09c2d502690280e0e5b` |
 
 Comprobaciones previas: la base es ascendiente de R y R de `17179069`; los siete worktrees de
 INTEROP estaban limpios; ningún otro proceso Gradle trabajaba sobre esos checkouts. Los ocho
@@ -226,8 +226,62 @@ con almacén. Quedan como observaciones para el autor; no se añadieron pruebas 
 
 ## 11. Verificaciones y recibos del candidato exacto
 
-Pendiente: lo completa el descendiente documental que registra las ejecuciones sobre el
-candidato congelado.
+Commits de la operación sobre `17179069`:
+
+| Commit | Árbol | Contenido |
+|---|---|---|
+| `8d340194225c1bd88b6d918c844a6acfe167b8b0` | `1f88fd93eaccda81a72df798ccc8bffdf993fc7a` | enmiendas, registros, auditoría, prueba focal, M-1, registro de la prueba en la selección |
+| `4d5d1cefbcfa3265cc261437d293adbc0410466d` | `214e273f77f38a68e8f9d09c2d502690280e0e5b` | **candidato final**: inventario JUnit y pin del registro regenerados |
+| descendiente documental | — | este §11 (solo documentación) |
+
+Inventario regenerado con los productores oficiales
+(`tools/agent/checks/gradle-test-evidence-producer.ps1`, en el commit limpio `8d340194`) y
+`tools/agent/update-verification-junit-inventory.ps1`:
+
+| Evidencia | Resultado | SHA-256 de la evidencia |
+|---|---|---|
+| `discovery.shared` (dry run) | `COMPLETED`; identidades sin cambio | `8df0cfa943ab12bbe145370c2791e4369f7e5f3bc5186c6fd3dca92d4460fecf` |
+| `discovery.desktop` (dry run) | `COMPLETED`; 2 714 → 2 718 identidades | `20a2f7f59abb05fc550a17086427833594f72b3cce3ab69c143dc8ab16ceae22` |
+| `pre-g9b-maint-a-dxf1.desktop` (ejecutada) | `COMPLETED`, salida 0; 75 → 79 identidades (`4015c8db…`) | `c9e800996acbacb859872c8ce636e21083e6e4f5fd9e7e4b16de83283e23f666` |
+
+`8d340194` se añadió como identidad de entrada de las dos selecciones actualizadas (precedente
+DXF1). Pin del inventario en el registro: `90a43b07…` → `1f0c0d1768e06f2f4ecc42191dd4ed3e21f6757b2cc5327fbd94f388934570de`
+(método validado reproduciendo el pin anterior desde el blob de `17179069`). Ninguna selección
+de PHASE ni de INTEGRATION con comodines absorbe la clase nueva; `final.desktop` no se refresca
+(deuda CU2) y solo lo ejecuta `FINAL`, no autorizado.
+
+Verificaciones canónicas sobre el candidato final, worktree limpio, `git diff --check 9547ed7979bb HEAD`
+sin salida (código 0). Cada recibo tiene `candidate_commit` `4d5d1cef…` y `candidate_tree`
+`214e273f…`, y su `result_hash` recalculado coincide:
+
+| Perfil | Ejecución | Veredicto | Pruebas | Registro |
+|---|---|---|---|---|
+| `STATIC` | `verification-0c2940a4515f46998843167291b4165d` | `ACCEPTED` / `COMPLETE` (3/3) | — | `artifacts/agent/pre-g9b-maint-interop-r1-static-4d5d1cef` |
+| `PHASE PRE-G9B-MAINT-A-DXF1` | `verification-452e55ef16ab475da2ca6ddb840c64ba` | `ACCEPTED` / `COMPLETE` (6/6) | shared 106; Desktop 79 (incluidas las 4 de D-INT-1); 0 fallos | `artifacts/agent/pre-g9b-maint-interop-r1-phase-dxf1-4d5d1cef` |
+| `PHASE PRE-G9B-MAINT-A-DXF0-RC` | `verification-6e141cc343054581ac3bc061176425e6` | `ACCEPTED` / `COMPLETE` (6/6) | shared 45; Desktop 235; 0 fallos | `artifacts/agent/pre-g9b-maint-interop-r1-phase-rc-4d5d1cef` |
+| `INTEGRATION` | `verification-338b28a62a0041b9b3f959e573def5b7` | `ACCEPTED` / `COMPLETE` (18/18) | `core.shared` 453; `core.desktop` 126; 0 fallos | `artifacts/agent/pre-g9b-maint-interop-r1-integration-4d5d1cef` |
+
+Diagnósticos: solo los permanentes (`diagnostic.governance` FINDING y
+`diagnostic.historical-consistency` UNAVAILABLE); `repository.whitespace-diagnostic`, estilo,
+documentación y estructura de guías, CLEAR. `FINAL` no se ejecutó.
+
+Clase aplicada: PHASE DXF1 por la prueba nueva de su selección; PHASE RC porque se tocó un
+fuente de su perímetro (M-1, un espacio en un comentario); INTEGRATION por el cambio de
+fuente e inventario; STATIC por las enmiendas. Las PHASE de RC-S0, DXF1-S0, EXP y A-DXF0 no se
+repitieron: ningún fuente, prueba ni selección suya cambió; sus resultados sobre R siguen siendo
+evidencia de R y no se atribuyen al candidato final.
+
+## Estado de salida
+
+```text
+PRE-G9B-MAINT INTEROP — AUTHOR-SMOKE-READY CANDIDATE — PENDING AUTHOR REVIEW
+CANDIDATE = 4d5d1cefbcfa3265cc261437d293adbc0410466d (tree 214e273f77f38a68e8f9d09c2d502690280e0e5b)
+AUTHOR_SMOKES = NOT RUN
+AUTHOR_DECISION (closeout) = NOT RECORDED
+```
+
+D-INT-1 resuelto (AD-4), C-4 y enmiendas revisadas (AD-5), auditoría upstream completada con sus
+hallazgos demostrados resueltos por decisión autoral (AD-6) o registrados (A-4).
 
 ## 12. Alcance y modificaciones upstream
 
