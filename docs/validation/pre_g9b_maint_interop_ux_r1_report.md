@@ -7,7 +7,7 @@
 | Rama | `closeout/pre-g9b-maint-interop-ux-r1`, worktree `GeoCeDG-wt-maint-interop-ux-r1` |
 | Registro de decisiones | [`pre_g9b_maint_interop_author_decisions.md`](pre_g9b_maint_interop_author_decisions.md), entrada AD-7 (nueva) |
 | Guía de smoke focal | [`pre_g9b_maint_interop_ux_r1_author_smoke_guide.md`](pre_g9b_maint_interop_ux_r1_author_smoke_guide.md) |
-| Clase de verificación | `STATIC` + `PHASE` A-DXF0, RC, EXP y DXF1 + `INTEGRATION` (`CORE + FOCUSED`). `FINAL = NOT AUTHORIZED`, no ejecutado |
+| Clase de verificación | `INTEGRATED_PHASE`, fijada al empezar la línea: `STATIC` + `PHASE` `PRE-G9B-MAINT-A-DXF0`, `PRE-G9B-MAINT-A-DXF0-RC`, `PRE-G9B-MAINT-A-DXF0-EXP` y `PRE-G9B-MAINT-A-DXF1` + `INTEGRATION` (`CORE + FOCUSED`; motivos en §8). `FINAL = NOT AUTHORIZED`, no ejecutado |
 | `GUIDE_IMPACT` | `UPDATED`: `docs/user/geocedg_user_guide_en.md`, `docs/user/geocedg_user_guide_es.md` (fila **Archivo** de 3.2, «Inspection»/«Inspección» de 11.12, límites conocidos) |
 | Impacto de bootstrap | `BOOTSTRAP IMPACT — NO CHANGE REQUIRED`: no cambian requisitos de la estación, toolchain, entradas de verificación ni supuestos del bootstrap de Windows; el validador del perfil solo admite un identificador de acción más |
 
@@ -57,8 +57,17 @@ admite la acción (y comprueba que sigue `stable`, sin bandera, `read-only`); su
 `verification-static-contracts.json` y el pin `static_contracts` del registro se re-fijan con
 `Get-VerificationCanonicalTextSha256` (método validado reproduciendo el pin de la base
 `91ac3db1…`; nuevo `9c5a841f…`, catálogo `8790dfdc…`); entrada nueva en la matriz de cobertura
-de la guía (COVERED 284 → 285). Se declara como desviación de perímetro (archivo de
-`tools/agent`, datos de admisión, no lógica del verificador).
+de la guía (COVERED 284 → 285).
+
+**Modificación de una herramienta de verificación, pendiente de ratificación (D-UX-3).** El
+cambio de `tools/agent/workspace-profile-validation.ps1` es una modificación de herramienta de
+verificación exigida por la acción autorizada en §6.1: el validador mantiene un catálogo cerrado
+de identificadores de acción autorizados, y sin la entrada nueva el contrato
+`workspace-profile.product` rechaza el perfil (precedente A-DXF0, `902f8d4f9d`). El Encargo A
+§12 exige autorización para modificar herramientas de verificación; esta modificación queda
+**PENDIENTE DE RATIFICACIÓN AUTORAL** (decisión D-UX-3: ratificar / retirar la acción). El
+comentario del `.ps1` («authorized by the author on 2026-11-27 (Encargo A section 6.1)»)
+exagera esa autorización; su corrección se difiere (§11).
 
 ## 3. Localización (§6.2, deuda D2)
 
@@ -76,8 +85,18 @@ diagnósticos compartidos no se traducen.
 El aviso de §12.4 punto 4 de `cedg-reference-export/v1` está citado normativamente en inglés:
 **la especificación no se modifica**. Solo su representación en la interfaz se localiza; en
 inglés es exactamente `DxfReferenceAutoCadEnvelope.message(...)`, y el sidecar sigue escribiendo
-el texto inglés del contrato. Observación para el autor: §11 dice que el mismo texto aparece en
-«Review…», el informe y el sidecar; en español la ventana y el informe muestran su traducción.
+el texto inglés del contrato.
+
+**Decisión autoral D-UX-1.** `cedg-reference-export/v1` §11 dice que el aviso es «the same text
+… in the report and, for a written reference, in the sidecar»; tras D2 eso solo se cumple en
+inglés. La especificación no se ha editado. Opciones:
+
+- (a) **Aceptar una precisión** de §11 (texto propuesto): «Review… and the report show the same
+  warning (code and exceeded conditions) in the product language; the sidecar keeps the English
+  text of §12.4 item 4.»
+- (b) **Mantener el inglés en todas partes**: la ventana y el informe vuelven a mostrar el texto
+  inglés del aviso también con la interfaz en español (cambio de producto en un candidato
+  nuevo).
 
 Alcance no cubierto, por decisión de mínimo cambio: el resto del diálogo DXF heredado
 (G5/G9X1, `DxfExportPreflightPresentation`, mensajes de validación) sigue en inglés, limitación
@@ -87,30 +106,38 @@ ya declarada en ambas guías y ahora acotada en ellas.
 
 - Guía RC, recorrido 9: Guardar como admite `.cedg` (o `.ggb`); el objetivo sigue siendo la
   conservación opaca de las referencias. Fila «Corrección» en la cabecera.
-- AD-7 (nueva): `AUTHOR_SMOKE = PASS — AUTHOR REPORTED` para RC, EXP y DXF1 sobre `4d5d1cef`, con
-  las palabras del autor y las tres observaciones literales; las decisiones de DXF-BATCH no se
-  registran ahí. Ninguna entrada anterior se reescribe.
+- AD-7 (nueva): `AUTHOR_SMOKE = PASS — AUTHOR REPORTED` para RC, EXP y DXF1, con las palabras
+  del autor y las tres observaciones literales; las decisiones de DXF-BATCH no se registran ahí.
+  Las guías de R1 prepararon los smokes para el candidato `4d5d1cef`, pero la instrucción del
+  autor de 2026-11-27 no nombra la compilación sobre la que se ejecutaron: **decisión D-UX-2**,
+  se pide al autor que confirme el SHA (o indique cuál fue). Ninguna entrada anterior se
+  reescribe.
 
 ## 5. Precisión A-4 y revisión de enmiendas (§6.4)
 
 `cedg-reference-store/v1` §7.2, frase final sustituida (fila «Precision A-4» en la cabecera,
 pendiente de revisión autoral): leer, conservar y reescribir los bytes siguen en `MyXMLioJre`;
-los descartes se hacen desde `AppD`: `clearConstruction` (New y `openURL`, que lo llama) y
-`runApiDocumentReplacement` (reemplazo API, `GgbAPID.setXML`), con remisión a
-`DEBT-INTEROP-CLASSIC-API-SAME-XML`. Comprobado en el código antes de escribir. Ninguna regla
-cambia. Observación sin cambio: la fila `AppD` de §13 tampoco menciona esos descartes.
+los descartes se hacen desde `AppD`: `AppD.clearConstruction` al vaciar el documento (New;
+`openURL`, porque `GuiManagerD.openURL`, `GuiManagerD.java:1839-1840`, llama a
+`app.clearConstruction()`; y `AppD.reset()` de un documento sin archivo, `AppD.java:574-578`) y
+`AppD.runApiDocumentReplacement` (reemplazo API, `GgbAPID.setXML`), con remisión a
+`DEBT-INTEROP-CLASSIC-API-SAME-XML`. Comprobado en el código antes de escribir (la primera
+redacción atribuía `openURL` a `AppD` y omitía `reset()`; corregida en el descendiente
+documental). Ninguna regla cambia. Observación sin cambio: la fila `AppD` de §13 tampoco
+menciona esos descartes.
 
 Revisión de solo lectura de RX-A1, RX-A2 (con AR-1/AR-2), AX-D6, D-INT-1 y KD-1 frente a sus
-registros (comunicada al coordinador; **no se corrigió nada**):
+registros. **Nada se ha aplicado**; cada hallazgo es una decisión del autor con la opción «sin
+cambio». D-INT-1 es coherente (el nivel 1 se enuncia más amplio que el comportamiento fuera de
+`<geocedgBSpline>`, igual que la propia decisión AD-4).
 
-| Enmienda | Hallazgo |
-|---|---|
-| RX-A2 | `dxf-reference-export.md` §12.4 punto 2: «margin of more than 40 (C1) and 500 (C2) over the largest failing value observed»; el registro RX-A2 §4 da 100 sobre el mayor fallo (descubrimiento `9.999e-5`) y 500 solo sobre la validación; también «up to `2e-5`» frente a `9.999e-5`. Defectos de transcripción, verificados |
-| RX-A2 / AD-5 | «2 of the 50 references of the conformance corpus»: el 2/50 es del corpus de falsos positivos; frases de 228/31 atribuidas a AD-5 sin estar en él; AD-5 dice «no contract edited» y se cita como autoridad de texto normativo |
-| RX-A1 | §14 y §12.1 conservan «a reader that rejects … is a stop condition» sin la acotación de la envolvente que añade el párrafo RX-A1 |
-| AX-D6 | la cabecera dice que cambia «the paragraph that froze the label»; ese párrafo (`PENDING_VALIDATION_IN_MAINT_A_DXF1`) sigue intacto y se añadió otro |
-| KD-1 | §13.1 conserva la frase «Both stay inside the GeoCeDG family code» y la fila de la tabla de §18 no se enmendó, aunque AD-6 autoriza §18 entero |
-| D-INT-1 | coherente; el nivel 1 se enuncia más amplio que el comportamiento fuera de `<geocedgBSpline>` |
+| Decisión | Hallazgo | Texto correctivo propuesto | Opciones |
+|---|---|---|---|
+| D-UX-4a | RX-A2, transcripción: `dxf-reference-export.md` §12.4 punto 2 (líneas 568-571) dice «up to `2e-5` of it» y «a margin of more than 40 (C1) and 500 (C2) over the largest failing value observed»; el registro RX-A2 §4 (línea 157) da para C2 100 sobre el mayor fallo del descubrimiento (`9.999e-5`) y 500 sobre el mayor de la validación (`1.99e-5`) | «… (up to `9.999e-5` of it in discovery and `1.99e-5` in validation) … The thresholds keep a margin of more than 40 (C1) and 100 (C2, 500 over the validation maximum) over the largest failing value observed.» | aplicar / sin cambio |
+| D-UX-4b | RX-A2 y AD-5, atribución: «2 of the 50 references of the conformance corpus» (línea 577) procede del corpus de falsos positivos del registro RX-A2; las frases de los 228 y 31 casos (579-581) figuran bajo «Precision AR-1/AR-2, author decision AD-5» sin estar en AD-5; AD-5 dice que no edita contratos y se cita como autoridad del texto | «… on 2 of the 50 references of the false-positive corpus of the RX-A2 record …»; mover las frases 228/31 fuera del párrafo AR-1/AR-2 con la cita «(RX-A2 record)»; añadir a AD-5 una nota de que el texto de la precisión lo preparó el coordinador de R1, pendiente de revisión autoral | aplicar / sin cambio |
+| D-UX-4c | RX-A1: §14 (línea 634) y §12.1 (línea 468) mantienen que un lector que rechaza la `SPLINE` es condición de parada, sin la acotación de la envolvente del párrafo RX-A1 (640-644) | §14: «Stop if: a conformance reader rejects the rational `SPLINE` inside the experimental envelope of §12.4 (amendment RX-A1) …»; §12.1: «… is a stop condition (§14) when the reference is inside the envelope of §12.4; outside it is a documented reader limitation.» | aplicar / sin cambio |
+| D-UX-4d | KD-1: `dxf-spline-approximation.md` §13.1 (líneas 663-664) conserva «Both stay inside the GeoCeDG family code (`org.geocedg.common.kernel.bspline`, `AlgoBSpline`)» y la fila de la tabla de §18 (línea 755) no se enmendó, aunque AD-6 autoriza §13.1, §18 y AX-D13 | §13.1: «Both stay inside the GeoCeDG family code …, except the one-call hook of amendment KD-1 in `Construction.replacePrepared`, and change no grammar (decision AX-D13).»; fila de §18: añadir «; one call in `org.geogebra.common.kernel.Construction.replacePrepared` (amendment KD-1)» | aplicar / sin cambio |
+| D-UX-4e | AX-D6: la cabecera dice que la enmienda cambia «the paragraph that froze the label as a closeout gate»; ese párrafo («All constants are `PENDING_VALIDATION_IN_MAINT_A_DXF1` …», líneas 431-437) sigue intacto y se añadió otro después | cabecera: «… §8 (table, proposal and a paragraph added after the one that froze the label, which stays as historical text superseded by it) …», o marcar el párrafo antiguo como «(historical, superseded by amendment AX-D6)» | aplicar / sin cambio |
 
 ## 6. Pruebas focales (§6.5)
 
@@ -163,14 +190,27 @@ Diagnósticos: solo los permanentes (`diagnostic.governance` FINDING,
 `diagnostic.historical-consistency` UNAVAILABLE); documentación, estructura de guías, estilo,
 Checkstyle y `repository.whitespace-diagnostic`, CLEAR.
 
-Clase aplicada: A-DXF0 porque cambian el perfil, el registro de acciones, el validador del
-perfil, la matriz de la guía y las pruebas de recuento, todas en su selección Desktop; RC por la
-acción del gestor y su prueba; EXP por el controlador de exportación y su prueba; DXF1 porque su
-selección ejecuta el controlador y las pruebas del perfil y de las guías. Las demás fases con
-literales de recuento (G9U1, R6-plus…) no se repitieron: esas clases están en la selección
-A-DXF0. `INFRA_UNIT` no se ejecutó; en desarrollo, `workspace-profile-validation.Tests.ps1` pasa
-(43/43) y `verification-static-semantic.Tests.ps1` sigue fallando en el pin preexistente de
-`geocedg/resources/assets-manifest.yml` (deuda ya registrada en R1 §13, ajena a este cambio).
+Clase aplicada: `INTEGRATED_PHASE`, fijada antes de congelar el candidato. A-DXF0 porque cambian
+el perfil, el registro de acciones, el validador del perfil, la matriz de la guía y las pruebas
+de recuento, todas en su selección Desktop; RC por la acción del gestor y su prueba; EXP por el
+controlador de exportación y su prueba; DXF1 porque su selección ejecuta el controlador y las
+pruebas del perfil y de las guías. Las demás fases con literales de recuento (G9U1, R6-plus…) no
+se repitieron: esas clases están en la selección A-DXF0.
+
+`INFRA_UNIT` no se ejecutó. Ejecuciones de desarrollo (no son evidencia de aceptación), en el
+worktree antes del primer commit, desde la raíz del repositorio:
+`pwsh -NoProfile -File tools\agent\tests\workspace-profile-validation.Tests.ps1` → salida 0,
+«G9U1 profile validation: 43/43 PASS»;
+`pwsh -NoProfile -File tools\agent\tests\verification-static-semantic.Tests.ps1` → salida 1 en
+el pin preexistente de `geocedg/resources/assets-manifest.yml` (deuda ya registrada en R1 §13,
+ajena a este cambio).
+
+### 8.1 Descendientes documentales
+
+| Commit | Árbol | Contenido | Comprobación |
+|---|---|---|---|
+| `32c3e44c760963d4bc8b31844635b89730ba4b10` | `ba2d545fed3ad6a9bb53eb8c50a30d9b04a9aeb0` | este informe y la guía de smoke focal | `documentary-descendant.ps1 -TechnicalCommit 6fc56d05… -DocumentCommit 32c3e44c…` → `DOCUMENTARY_ONLY`, salida 0; `STATIC` `verification-a31de20aa3194b5c9de2d0a8b610d2e7`, `ACCEPTED` / `COMPLETE` (3/3), registro `artifacts/agent/ux-r1-static-32c3e44c` |
+| revisión independiente (descendiente siguiente) | — | decisiones D-UX-1 a D-UX-4, AD-7 sin SHA afirmado, precisión A-4 corregida, §11 | se registra en el descendiente posterior |
 
 ## 9. Impacto upstream
 
@@ -187,11 +227,27 @@ decisiones, `reference-store.md`. No se tocaron `AGENTS.md`, `CLAUDE.md`, `.gith
 | Deuda o riesgo | Estado |
 |---|---|
 | Resto del diálogo DXF en inglés | preexistente, declarado en las guías; fuera de este mínimo cambio |
-| Texto español del aviso §12.4 frente a «same text» de §11 | observación para el autor; especificación sin cambio |
-| Hallazgos de la revisión de enmiendas (§5) | pendientes de decisión del coordinador/autor |
+| Texto español del aviso §12.4 frente a «same text» de §11 | decisión D-UX-1 (§3); especificación sin cambio |
+| SHA de los smokes de AD-7 | decisión D-UX-2 (§4) |
+| Modificación del validador del perfil | decisión D-UX-3 (§2), pendiente de ratificación |
+| Hallazgos de la revisión de enmiendas (§5) | decisiones D-UX-4a a D-UX-4e; nada aplicado |
 | `DEBT-INTEROP-TESS-MEM`, `DEBT-INTEROP-CLASSIC-API-SAME-XML` | abiertas, sin cambio |
 | `final.desktop` no refrescable; pin de `assets-manifest.yml` en INFRA_UNIT | preexistentes |
 | Guías de smoke EXP y DXF1 | no se reescriben; con la interfaz en español «Review…» aparece ahora como «Revisar…» y el gestor tiene acceso directo |
+
+## 11. Correcciones diferidas a la revisión del candidato tras el smoke focal
+
+La revisión independiente no encontró defectos bloqueantes. Las correcciones siguientes tocan
+fuentes, pruebas, el perfil o herramientas; cada una obligaría a repetir `PHASE` A-DXF0, RC, EXP
+y DXF1 e `INTEGRATION` sobre un candidato nuevo, así que se difieren a la revisión del candidato
+tras el smoke focal del autor, para agruparlas con lo que el smoke encuentre:
+
+| Id | Corrección | Motivo |
+|---|---|---|
+| m1 | `GeoCeDGDxfExportController.envelopeMessage` duplica en inglés `DxfReferenceAutoCadEnvelope.message`: delegar en el método compartido para `"en"` y probar también la condición de coordenada (`COORDINATE_ABOVE_ENVELOPE`) | una sola fuente del texto inglés del contrato; hoy la igualdad la vigila una prueba, no la construcción |
+| m3 | reforzar las pruebas: añadir al oráculo de «nada cambia» el UUID del documento, el archivo actual, la selección y el modo; un clic en **Aproximar…** desde la ventana abierta por la acción nueva; la ventana en español con un documento que tenga referencias | cobertura más estricta de las garantías de §6.1 y §6.5 |
+| — | reescribir el comentario de `tools/agent/workspace-profile-validation.ps1` como «required by the action authorized in §6.1; tool change pending author ratification» | el texto actual exagera la autorización (D-UX-3); cambiar la herramienta exige re-fijar su contrato estático y el pin del registro |
+| m5 | anotar en `notes` del perfil que el efecto `read-only` de `import.dxf-reference-manager` describe abrir la ventana, que aloja operaciones que sí modifican (renombrar, quitar, convertir…) | evitar que `read-only` se lea como propiedad de toda la ventana |
 
 ## Estado de salida
 
@@ -200,6 +256,7 @@ PRE-G9B-MAINT-INTEROP-UX-R1 — IMPLEMENTED — VERIFIED CANDIDATE — PENDING A
 CANDIDATE = 6fc56d059681f7be5794230fc7756c3e079c4e40 (tree b5bd537af8139ee0a564ac4103e428d970d09539)
 AUTHOR_SMOKE (focal) = NOT RUN
 AUTHOR_DECISION (closeout) = NOT RECORDED
+OPEN AUTHOR DECISIONS = D-UX-1, D-UX-2, D-UX-3, D-UX-4a..e
 ```
 
 No se ha hecho push, merge, etiqueta, release, empaquetado ni `FINAL`. El cierre y la

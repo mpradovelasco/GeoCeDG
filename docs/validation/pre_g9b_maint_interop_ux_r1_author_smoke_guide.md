@@ -5,7 +5,7 @@
 | Línea | `PRE-G9B-MAINT-INTEROP-UX-R1`, instrucción del autor de 2026-11-27 («Encargo A», §6 y §13 A-1) |
 | Estado | `AUTHOR_SMOKE = PENDING`. `selfApproved=false`. Esta guía prepara la comprobación; no la registra |
 | Informe | [pre_g9b_maint_interop_ux_r1_report.md](pre_g9b_maint_interop_ux_r1_report.md) (candidato exacto, recibos y alcance) |
-| Alcance | acceso al gestor de referencias DXF existente, textos de la opción de referencias de la exportación DXF en español e inglés. Los smokes completos de RC, EXP y DXF1 no se repiten (AD-7) |
+| Alcance | acceso al gestor de referencias DXF existente, textos de la opción de referencias de la exportación DXF en español e inglés. Los smokes completos de RC, EXP y DXF1 no se repiten (instrucción del autor, Encargo A §6.3) |
 
 ## 1. Construir y abrir el candidato
 
@@ -34,7 +34,7 @@ Set-Location C:\DesarrolloyDatos\Areas\ProyectosNoFinanciados\CeDG\GeoCeDG-wt-ma
 | 5 | Desde esa ventana: **Detalles…**, **Mostrar/Ocultar**, **Renombrar…**, **Exportación DXF…**, **Quitar** (con confirmación), **Convertir en B-spline** (cúbica), **Aproximar…** (cuarto de circunferencia) | Cada operación se comporta como en los smokes de RC y DXF1; solo las operaciones que cambian algo marcan el documento como modificado, y solo convertir y aproximar crean un paso de **Deshacer** |
 | 6 | Abrir y cerrar la ventana varias veces sin tocar nada | Ni la construcción, ni **Deshacer**/**Rehacer**, ni el estado guardado cambian |
 | 7 | Con referencias, **Archivo → Exportar geometría 2D como DXF…** en español; marque la casilla de referencias y pulse **Revisar…**; importe antes `fuera-envolvente.dxf` | La casilla dice «Incluir las referencias DXF importadas», la línea «Se incluirán … · … ya están representadas por construcciones y no se duplican», el botón «Revisar…»; la ventana «Revisar las referencias DXF importadas» tiene columnas Nombre, Naturaleza, Estado, Incluir, Notas, la nota «Fuera de la envolvente ensayada con AutoCAD 2026» y el aviso en español tras `AUTOCAD_ENVELOPE_EXCEEDED (WEIGHT_BELOW_ENVELOPE …)`. El resto del diálogo DXF sigue en inglés (limitación conocida de la guía) |
-| 8 | Exporte; abra el sidecar `.manifest.json` | El aviso del sidecar sigue en inglés y con el mismo texto que antes (dato del contrato, no interfaz) |
+| 8 | Exporte; abra el sidecar `.manifest.json` | El aviso del sidecar está en inglés con el texto de §12.4 de `cedg-reference-export/v1`, igual que antes. Que la ventana **Revisar…** y el informe lo muestren en español es la decisión abierta D-UX-1 del informe: anote lo que observe sin darlo por aceptado |
 | 9 | Repita 1, 2 y 7 con la interfaz en inglés (acción **Idioma del producto…**) | «Manage DXF References…», «No DXF reference in this document.», «Include imported DXF references», «Review…», «Review imported DXF references», como antes del cambio |
 
 ## 3. Qué no debe ocurrir
