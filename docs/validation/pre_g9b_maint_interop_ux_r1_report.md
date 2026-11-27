@@ -395,7 +395,8 @@ Sin cambio ahora (el candidato está congelado):
 |---|---|---|---|
 | `0fa7e0bd2ea41cc7ab866a20a72885b8dcad4137` | `1588235ad5f0c7f1549cbea4dcc1e6df91c64e58` | este §12, AD-8 y la guía focal | `documentary-descendant.ps1 -TechnicalCommit ec0b9c4a… -DocumentCommit 0fa7e0bd…` → `DOCUMENTARY_ONLY`, salida 0 (tres rutas `DOCUMENTARY`); `STATIC` `verification-fe78cabfa978432ea117d01ad6e01973`, `ACCEPTED` / `COMPLETE` (3/3), registro `artifacts/agent/ux-r1-static-0fa7e0bd` |
 | `5466ef41823d3f2518374bafaa22a76883082bdf` | `7a814e1ad9e1a1f20492d74f9c38125047e765a7` | registro de la fila anterior | `DOCUMENTARY_ONLY`, salida 0; `STATIC` `verification-22ef9c00f04a4718a93e29fc01c985ce`, `ACCEPTED` / `COMPLETE` (3/3), registro `artifacts/agent/ux-r1-static-5466ef41` |
-| descendiente siguiente | — | evidencia U1 de la herramienta, preguntas y observaciones de §12.6–§12.8, orden de secciones | se registra en el descendiente posterior |
+| `23a60000d7701d6b0fcfa3287b1802fe00d98231` | `d4e21f0c9a6dcce9b8785245b77355decbb74fb2` | evidencia U1 de la herramienta, preguntas y observaciones de §12.6–§12.8, orden de secciones | `DOCUMENTARY_ONLY`, salida 0; `STATIC` `verification-90715a8d3c3e427ba8da208444b62034`, `ACCEPTED` / `COMPLETE` (3/3), registro `artifacts/agent/ux-r1-static-23a60000` |
+| descendiente siguiente | — | solo esta fila | `STATIC` sobre él, comunicado al coordinador |
 
 ## Estado de salida
 
