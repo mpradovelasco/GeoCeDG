@@ -16,7 +16,9 @@ selfApproved = false; authorApproved = false; implementationAuthorized = false
 PHASE_KIND   = PRODUCT INCREMENT — ORCHESTRATION OUTSIDE THE KERNEL (import adapter, Desktop, GeoCeDG Undo companion)
 DEPENDS_ON   = cedg-dxf-batch-import/v1 ADOPTED; ADR 0046 ACCEPTED; Annex A amendments APPLIED
                (incl. cedg-reference-store/v1 §7.3); PRE-G9B-MAINT-A-DXF-BATCH-S0 REVIEWED
-               (answers S0-P1..S0-P12, report §11); RC, EXP, DXF1 in the base
+               (answers S0-P1..S0-P12, report §11; evidence artifacts/agent/dxf-batch-s0-evidence/,
+               SHA256SUMS.txt a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764);
+               DB-10 (cancellation option) and DB-23 (control layouts) answered; RC, EXP, DXF1 in the base
 RESERVED     = BATCH_OBJECTS_MAX is fixed only by the author (DB-12), provisionally before code and
                confirmed or revised on this increment's measurements; the constants
                bspline-param-lsq-constants/v1 are not edited
@@ -28,26 +30,33 @@ RESERVED     = BATCH_OBJECTS_MAX is fixed only by the author (DB-12), provisiona
 Implement `cedg-dxf-batch-import/v1` as adopted: the mode choice of the existing «Import DXF
 reference…» flow (`REFERENCES_ONLY` preselected and byte-for-byte the current import);
 the mode `REFERENCES_AND_CONSTRUCTIONS` with the phases of §5: read and prepare off the event
-thread without mutation (Cancel = discard), then one uninterrupted commit block on the event
-thread (§12.2, §12.3: quiescence barrier, capture, candidate snapshot read through the service
+thread without mutation (Cancel = discard), then the commit block on the event thread
+(§12.2, §12.3: quiescence barrier, capture, candidate snapshot read through the service
 provider, suspension of the Construction Protocol notification and of listeners and scripts,
 per-entity creation in batch mode, integrity and persistence checks, one verified Undo store,
-non-throwing store swap); classification by the existing `DxfConversionOffer`; exact
+non-throwing store swap), uninterrupted or cancellable between entities as the author decides
+in DB-10 (option A narrows author decision 5 and needs its express acceptance); the
+neutralization of a failed or late confirmation store before any rollback (§12.5 step 0); classification by the existing `DxfConversionOffer`; exact
 conversion and optional approximation through the existing `DxfReferenceConversionService` and
 pure library with the per-reference tolerance of §6.3; per-entity atomicity and continuation
 (§11.1); global refusal and global rollback (§11.2, §11.3, §12.5); the `BatchStoreDelta`
 companion and the crossing rule of §12.4, with minting against ids retained for Redo (§7);
 saved state (§12.6); per-entity and aggregate report (§14); `BATCH_OBJECTS_MAX` with the
 author's value (§15); dialog, progress, cancel and result (§16), localized EN/ES; cases `BT-1`
-to `BT-38` of the
+to `BT-39` (and `BT-6b` under option B of DB-10) of the
 [validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md),
 including the S0 probes P02 to P08 and P12 turned into registered tests; the smoke guide for
 `SMK-1` to `SMK-8`. The manual procedure stays unchanged.
 
 ```text
-CHANGE_ROUTE = ORDINARY; VERIFICATION_CLASS = INTEGRATED_PHASE
+CHANGE_ROUTE = ORDINARY; VERIFICATION_CLASS = INTEGRATED_PHASE (frozen by the author's
+               explicit declaration before implementation, DB-18; verification-levels.md §12.8)
 PLANNED_ACCEPTANCE = STATIC + PHASE PRE-G9B-MAINT-A-DXF-BATCH + INTEGRATION (CORE + FOCUSED)
+INTEGRATION_COVERAGE = GeoCeDGUndoManager serves every GeoCeDG document: F3, CU7 and
+               control-layout Undo suites, RC, EXP, DXF1 and the manual conversion
 GUIDE_IMPACT = UPDATE; FINAL = NOT PROPOSED; AUTHOR_SMOKE = SMK-1..SMK-8
+ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio or the kernel: stop and
+               file a VERIFICATION_ESCALATION_REQUEST for an author decision; never escalate silently
 ```
 
 <!-- geocedg-field: implementation_base -->
@@ -78,22 +87,32 @@ GUIDE_IMPACT = UPDATE; FINAL = NOT PROPOSED; AUTHOR_SMOKE = SMK-1..SMK-8
 
 - New pure batch model (plan, classification, per-entity result, aggregate report, options,
   tolerance derivation) in a new package outside the kernel packages, proposal
-  `org.geocedg.common.importer.dxf.batch`.
+  `org.geocedg.common.importer.dxf.batch`. The tolerance derivation **reuses**
+  `BSplineParamLsq.controlPolygonDiagonal`, `BSplineParamLsq.numericalFloor`,
+  `BSplineParamLsq.proposedTolerance` and `BSplineParamLsq.floorDecidesProposal` (no second
+  formula); with `f = 10^-5` its result equals `proposedTolerance` bit for bit (BT-24).
 - `DxfReferenceConversionService`: one additive batch creation mode without
   `storeUndoInfo`, with a lookup over a candidate snapshot, in which a failed XML restoration of
-  the per-entity rollback is reported (global failure) instead of only logged; existing behavior
-  unchanged.
+  the per-entity rollback is reported (global failure) instead of only logged, and an unexpected
+  `RuntimeException`/`Error` is a global failure rather than `CONSTRUCTION_REJECTED` (DB-24);
+  existing behavior unchanged.
 - `GeoCeDGDxfReferenceSession`: candidate snapshot, publish at confirmation, remove-by-ids and
   reinsert-at-indices as non-throwing swaps, minting against ids retained for Redo.
-- `GeoCeDGUndoManager`: the `BatchStoreDelta` companion (registered through
-  `captureUndoXML`/`createUndoState`, composed with `NativeFileAppState`, disposed with its
-  state) and the crossing rule in `undo()`/`redo()`, inside the GeoCeDG subclass only.
+- `GeoCeDGUndoManager`: the `BatchStoreDelta` companion as a side table keyed by the verified
+  `UndoCommand` (not an `AppState` subclass: the inherited `ControlLayoutFileState` is private),
+  disposed by diffing the table against the live history in the existing overrides; the
+  crossing rule in `undo()`/`redo()` restoring cursor and history itself on failure; the
+  neutralization of a pending confirmation store with the existing `detach()`/`attach()` and the
+  public baseline methods (contract §12.5 step 0); inside the GeoCeDG subclass only. Upstream
+  impact: **none expected**; any need to change an inherited or shared Undo class is a stop
+  condition (below).
 - Calls (not modifications) of existing public switches during the commit block:
   `setNotifyConstructionProtocolViewAboutAddRemoveActive`, `EventDispatcher.disableListeners`,
   script blocking, and the session-restoration pattern of `GeoCeDGDocumentInsertion`.
 - Desktop: a batch controller, the mode and parameter dialog, progress and cancel, result and
   details; `GeoCeDGDxfReferenceImport` gains the mode choice; localized resources EN/ES.
-- Tests (unit and Desktop) for `BT-1` to `BT-38`; non-regression of RC, EXP, DXF1, F3 and CU7.
+- Tests (unit and Desktop) for `BT-1` to `BT-39` (and `BT-6b` under option B of DB-10);
+  non-regression of RC, EXP, DXF1, F3, CU7 and the control-layout Undo suites.
 - `PHASE` registration `PRE-G9B-MAINT-A-DXF-BATCH` in `geocedg/specs/operations/verification-registry.json`
   with `repository.boundary-safety`, `compile.shared.semantic`, `compile.desktop.semantic`,
   `workspace-profile.product`, `junit.shared.pre-g9b-maint-a-dxf-batch.semantic` and
@@ -106,8 +125,8 @@ GUIDE_IMPACT = UPDATE; FINAL = NOT PROPOSED; AUTHOR_SMOKE = SMK-1..SMK-8
 <!-- geocedg-field: forbidden_scope -->
 ## Explicitly forbidden scope
 
-The upstream Undo managers (`UndoManager`, `UndoManagerD`, `DefaultUndoManager`),
-`Construction`, `MyXMLHandler`, `MyXMLio`, `MyXMLioJre`, the store schema and codec grammar,
+The inherited and shared Undo classes (`UndoManager`, `UndoManagerD`, `DefaultUndoManager`,
+`UndoCommand`, `FileAppState`, `ControlLayoutFileState`), the kernel, `Construction`, `MyXMLHandler`, `MyXMLio`, `MyXMLioJre`, the store schema and codec grammar,
 the `<geocedgBSpline>` grammar and the provenance grammar; references inside `Construction`,
 its XML or the DAG; identities inferred from coordinates, digests, handles, layers or order;
 the fitting method, its constants and the reader's limits; a certified bound (`MAINT-A-DXF1b`);
@@ -155,10 +174,14 @@ git diff --check <base> HEAD
 
 Commit before `STATIC` (it binds the HEAD identity). Report exact commands, exit codes, run
 ids and log paths. Evidence that S0 could not give and this increment must produce before its
-closeout (contract §17.2): injected failure of the asynchronous Undo store (BT-9); last-resort
-recovery (BT-33); time, maximum heap and Undo-state size at 100, 400, 1 000 and 10 000
-references and at the author's `BATCH_OBJECTS_MAX` (BT-35), recorded with JVM, heap and
-workstation; restoration of selection, mode and views after an XML reprocess (BT-6).
+closeout (contract §17.2): injected failure and timeout of the asynchronous confirmation store
+(BT-9) and a **late confirmation store released after the rollback** that must discard itself
+without adding a command or calling `notifyUnsaved()` (BT-39); last-resort recovery (BT-33);
+time, maximum heap and Undo-state size at 100, 400, 1 000 and 10 000 references and at the
+author's `BATCH_OBJECTS_MAX` (BT-35), recorded with JVM, heap and workstation; restoration of
+selection, mode and views after an XML reprocess (BT-6); batch, Undo, Redo and rollback in
+**documents with control layouts and with native Locus V2 Undo states** (BT-6, BT-36); under
+option B of DB-10, safe yielding (BT-32) before the cancellable block is coded (BT-6b).
 `FINAL` is not authorized.
 
 <!-- geocedg-field: authorization_boundary -->
@@ -187,7 +210,7 @@ AUTHOR_DECISION           = NOT_RECORDED_IN_THIS_ARTIFACT
 ## Required artifacts
 
 Technical commits; registry entry and regenerated inventory; verification identities and
-receipts; candidate report with the per-case evidence of `BT-1` to `BT-38`, the resource table
+receipts; candidate report with the per-case evidence of `BT-1` to `BT-39`, the resource table
 and the bootstrap-impact outcome (expected `NO_CHANGE`, with rationale); infrastructure-impact
 assessment; smoke guide for `SMK-1` to `SMK-8`; `GUIDE_IMPACT = UPDATE` with the EN/ES guide
 changes.
@@ -195,7 +218,12 @@ changes.
 ## Stop conditions
 
 Those of `cedg-dxf-batch-import/v1` §19 and of the composed contracts; plus: any need to touch
-a forbidden path; a confirmation that is not verified as exactly one Undo command; a commit
+a forbidden path, in particular any inherited or shared Undo class, `MyXMLio` or the kernel
+(this also requires a `VERIFICATION_ESCALATION_REQUEST` and an author decision before code);
+a confirmation that is not verified as exactly one Undo command, or a pending confirmation
+store that cannot be neutralized before the rollback; a rollback that is not exact in documents
+with control layouts or native Locus V2 states while construction mode is offered there
+(DB-23); a commit
 block that is not linear in the number of entities or whose measured heap at the author's
 `BATCH_OBJECTS_MAX` leaves no margin; a cancellation or global failure that does
 not meet the restoration oracle of the matrix §0; a Redo that cannot restore references and

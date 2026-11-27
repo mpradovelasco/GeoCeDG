@@ -53,10 +53,14 @@ needs no ADR.
    results without the document (cancellation is a discard), then, in one uninterrupted
    event-thread block from a quiescent Undo manager, creates its constructions without storing
    Undo points (Construction Protocol notification suppressed by the existing switch), and is
-   confirmed by exactly **one** Undo point, verified as exactly one new command.
-2. **Store delta companion.** That Undo point carries an immutable companion listing, by id,
-   the references the batch admitted (record and index). It is held by the GeoCeDG Undo
-   manager, never written into the construction XML, never persisted.
+   confirmed by exactly **one** Undo point, verified as exactly one new command. Whether the
+   user may cancel inside that block (option B) or only before it (option A, a narrowing of
+   author decision 5) is decision DB-10.
+2. **Store delta companion.** That Undo command carries an immutable companion listing, by id,
+   the references the batch admitted (record and index). It is held in a side table of the
+   GeoCeDG Undo manager keyed by the `UndoCommand` (not an `AppState` subclass, because the
+   inherited `ControlLayoutFileState` is private), disposed when the command leaves the history,
+   never written into the construction XML, never persisted.
 3. **Crossing rule.** Undo across the batch state removes, after the construction XML has
    loaded, the companion's references still present (captured with their current presentation
    state); Redo across it first checks ids and budget, refusing atomically on conflict, then
@@ -65,9 +69,12 @@ needs no ADR.
 4. **Store published last.** Before the confirmation the live store is never changed (the
    conversion service reads a candidate snapshot through its provider); after the confirmed
    Undo store, the store is installed by a non-throwing swap. Global failures therefore have
-   one rollback target, the state captured at the start of the block, restored by reverse
-   removal, XML reprocess if needed, UUID, session state and saved flag; the Insert File
-   recovery machinery is only a last resort.
+   one rollback target, the state captured at the start of the block. A confirmation store
+   that failed or did not land in time is first neutralized (detach the history, commit a
+   temporary baseline that advances the history generation so the stale store discards itself,
+   re-attach the captured commands), so it can never land after the rollback; then reverse
+   removal, XML reprocess if needed (unavailable for control-layout documents), UUID, session
+   state and saved flag. The Insert File recovery machinery is only a last resort.
 5. **References-only stays outside Undo.** The existing import, and every other store
    operation (rename, show, hide, preference, remove), keep ADR 0044 decision 7 unchanged
    (recommended in decision DB-4 of the sheet).
@@ -80,12 +87,12 @@ needs no ADR.
 | Item | Content |
 |---|---|
 | Contract affected | `cedg-reference-store/v1` §0, §6, §7 (new §7.3 and the rows Import and Undo/Redo), §13, §16; ADR 0044 decisions 1 and 7; `dxf-spline-reference/v1` §11, §17; `dxf-spline-approximation/v1` §13.1; `cedg-reference-export/v1` §6.2, §6.6 (proposed texts B-RC-1 to B-EXP-1, contract Annex A). Also the observable GeoCeDG Undo behavior of the batch step. No kernel contract: geometric semantics, the DAG, identity and serialization are unchanged |
-| Minimal integration point | (a) `GeoCeDGUndoManager`: register the companion through `captureUndoXML`/`createUndoState` (as `NativeFileAppState`, composed with it), apply the crossing rule in its `undo()`/`redo()` overrides, dispose it in the state's `delete()`; (b) `GeoCeDGDxfReferenceSession`: candidate snapshot, publish, remove-by-ids and reinsert as non-throwing swaps, minting against retained ids; (c) `DxfReferenceConversionService`: an additive batch mode without `storeUndoInfo`, whose failed XML restoration is reported instead of logged; (d) a new batch model package outside the kernel and a Desktop controller. Existing public switches are only called (`setNotifyConstructionProtocolViewAboutAddRemoveActive`, `EventDispatcher.disableListeners`), never modified |
+| Minimal integration point | (a) `GeoCeDGUndoManager`: a side table `UndoCommand → companion` filled after the verified confirmation store, the crossing rule in its `undo()`/`redo()` overrides (restoring cursor and history itself on failure), disposal by diffing the table against the live history in its existing overrides, and the neutralization of a pending store with its existing `detach()`/`attach()` and the public baseline methods; (b) `GeoCeDGDxfReferenceSession`: candidate snapshot, publish, remove-by-ids and reinsert as non-throwing swaps, minting against retained ids; (c) `DxfReferenceConversionService`: an additive batch mode without `storeUndoInfo`, whose failed XML restoration is reported instead of logged; (d) a new batch model package outside the kernel and a Desktop controller. Existing public switches are only called (`setNotifyConstructionProtocolViewAboutAddRemoveActive`, `EventDispatcher.disableListeners`), never modified |
 | Alternatives | below |
-| Upstream impact | none: the hooks are protected methods of `UndoManagerD` already overridden by the GeoCeDG manager (S0 §9); the inherited `UndoManager`, `UndoManagerD`, `MyXMLHandler`, `Construction` and the file format are unchanged |
+| Upstream impact | **none expected**: the design uses only protected or public methods of `UndoManagerD` that the GeoCeDG manager already overrides or calls (S0 §9), and a side table instead of extending the private `ControlLayoutFileState`. If the implementation finds that any inherited or shared Undo class (`UndoManager`, `UndoManagerD`, `DefaultUndoManager`, `UndoCommand`, `FileAppState`, `ControlLayoutFileState`), `MyXMLio`, `MyXMLHandler`, `Construction` or the kernel must change, it stops and files a `VERIFICATION_ESCALATION_REQUEST` for an author decision (contract §19, DB-18) |
 | Persistence | none: the companion lives in the Undo history, which is not persisted; a document saved after the batch holds its references and constructions, after its Undo neither (S0 P06) |
-| Compatibility risks | Undo of a batch also changes the store, new for users of A-DXF0-RC (guide); a Redo can be refused by budget or id conflict (message); retained records keep tessellations alive while a Redo state exists (`DEBT-INTEROP-TESS-MEM`); composition with `NativeFileAppState` and `ControlLayoutFileState`; the asynchronous store failure is only observable as `degraded` and was not injected by S0; the commit block cannot repaint, its duration bounded by the batch object limit |
-| Regression tests | the RC suites (RC-9 Undo never touches the store for ordinary steps; RC-15), A-DXF1 Undo cases (AP-1, AP-4, AP-8, NUM-4), EXP transitions (RX-7), F3 and CU7 Undo-manager suites (`NativeFileAppState`, recovery), plus the batch cases BT-9, BT-12 to BT-16, BT-34 to BT-37 of the batch matrix and the S0 probes P02 to P08 and P12 turned into registered tests |
+| Compatibility risks | Undo of a batch also changes the store, new for users of A-DXF0-RC (guide); a Redo can be refused by budget or id conflict (message); retained records keep tessellations alive while a Redo state exists (`DEBT-INTEROP-TESS-MEM`); composition with `NativeFileAppState` and `ControlLayoutFileState`; documents with control layouts or native Locus V2 states, where the XML rollback route is unavailable or unproven (S0 fixtures had neither; DB-23); the asynchronous store failure or timeout is only observable as `degraded` or as a missing command and was not injected by S0; under option A of DB-10 the commit block cannot repaint, its duration bounded by the batch object limit |
+| Regression tests | the RC suites (RC-9 Undo never touches the store for ordinary steps; RC-15), A-DXF1 Undo cases (AP-1, AP-4, AP-8, NUM-4), EXP transitions (RX-7), F3 and CU7 Undo-manager suites (`NativeFileAppState`, recovery), control-layout Undo suites, plus the batch cases BT-6, BT-9, BT-12 to BT-16, BT-34 to BT-37 and BT-39 of the batch matrix and the S0 probes P02 to P08 and P12 turned into registered tests (evidence: `artifacts/agent/dxf-batch-s0-evidence/`, `SHA256SUMS.txt` SHA-256 `a1c3094e…7764`) |
 
 ## Alternatives
 

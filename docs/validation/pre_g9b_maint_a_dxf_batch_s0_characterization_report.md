@@ -51,8 +51,10 @@ Las cifras de tiempo y memoria son mediciones de una estación y de un JVM de pr
    Crear N construcciones con el servicio actual cuesta O(N²): 7,9 s para 25, 31 s para 50 y 137 s
    para 100 referencias (P09). El 99 % del tiempo es la vista Protocolo de construcción, que recalcula
    la altura de **todas** sus filas en cada `notifyAdd` (P10). Suprimiendo esa notificación durante
-   el lote (mecanismo upstream existente) el coste pasa a lineal: 100 referencias en 0,45–1,5 s,
-   400 en 3,3–4,7 s (P12). Sin esa supresión el lote no es viable ni siquiera en cientos de entidades.
+   el lote (mecanismos upstream existentes) el coste pasa a lineal (P12): con las vistas
+   desacopladas (`setNotifyViewsActive(false)`) 100 referencias en 0,45 s y 400 en 3,3 s de creación
+   (+ 0,5 s y 1,6 s de reacople); con sólo el conmutador de la vista Protocolo, 1,5 s y 4,7 s de
+   creación (+ 0,7 s y 1,4 s de reconstrucción `initView`). Sin esa supresión el lote no es viable ni siquiera en cientos de entidades.
 6. **Condiciones de parada §14:** ninguna se dispara para la caracterización. Dos quedan
    **condicionadas** a decisiones del autor: la enmienda de R-c (ampliación normativa no autorizada
    todavía) y el límite de objetos por lote (memoria con 10 000 referencias; §10). No se infiere
@@ -127,7 +129,7 @@ Números de línea de la base `5a14f806e`.
 | U5 | `undo()` llama `undo` sobre el comando del cursor, que carga el *checkpoint* previo; `redo()` carga el estado del comando siguiente; existe el encadenado `stitchToNext`, sólo usado por comandos de acción (`UndoCommandBuilder`) | `UM:158-187`; `UC:110-180`; `UndoCommandBuilder.java:71` |
 | U6 | El Undo nativo lee **sólo** la entrada `geogebra.xml` (`readZipFromMemory`): el almacén `geocedg_references.xml` nunca entra ni sale por Undo | `MyXMLioJre.java:434-450`; R-c F5 |
 | U7 | `GeoCeDGUndoManager` (propiedad GeoCeDG) ya asocia a un estado Undo un **compañero inmutable** (`NativeFileAppState` con `UndoTemplate`), registrado en `captureUndoXML` por identidad del `StringBuilder` y materializado en `createUndoState`; se mueve y se libera con el `AppState` | `GUM:328-377` |
-| U8 | `GeoCeDGUndoManager` envuelve `undo()`/`redo()` (`runOwnedHistoryOperation`) y restaura cursor e historial ante fallo | `GUM:458-507` |
+| U8 | `GeoCeDGUndoManager` envuelve `undo()`/`redo()` (`runOwnedHistoryOperation`), pero **sólo** cuando el historial contiene algún `NativeFileAppState` (Locus V2 nativo) aplica su transacción y, ante fallo, restaura cursor e historial; en cualquier otro historial delega directamente en el Undo heredado (`if (!nativeHistory) { operation.run(); return; }`), sin restauración propia. El compañero del lote necesitará su propia regla de fallo y cursor en ambos casos | `GUM:458-507` (condición 470-473) |
 | U9 | Contabilidad conservadora de almacenes pendientes: `pending` sube al programar y baja sólo en el camino de éxito; una excepción del cuerpo marca `degraded`; `isQuiescent() = pending == 0 && !degraded` | `GUM:510-609` |
 | U10 | `Kernel.setUndoActive(false)` sólo pone una bandera que convierte `storeUndoInfo()` en no-op (no reinicializa el historial; `App.setUndoActive(true)` sí lo reinicializa) | `KER:4324-4342`; `APP:2818-2832` |
 | U11 | Undo de una conversión manual hoy: un Undo quita puntos, lista y curva; el almacén no cambia; Redo restaura el XML idéntico con el bloque | P01; DXF1-S0 NUM-4 |
@@ -175,9 +177,13 @@ Números de línea de la base `5a14f806e`.
 
 ## 3. Sondas y evidencia
 
-Carpeta de evidencia (fuera del repositorio):
+Carpeta de evidencia. **Copia duradera:** `artifacts/agent/dxf-batch-s0-evidence/` dentro del
+worktree (ignorada por Git), copiada por el coordinador y reverificada contra `SHA256SUMS.txt`
+(21 archivos, 0 discrepancias; SHA-256 de `SHA256SUMS.txt`
+`a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764`). **Origen:**
 `C:\Users\usuario\AppData\Local\Temp\claude\5588964541e2c4bc\9bec40fb-dc4c-41c8-b127-8f4cc31b0532\scratchpad\gate-a\s0\`
-(`evidence/`, `logs/`, `probe-src/org/geocedg/desktop/`, `probe-init.gradle`, `SHA256SUMS.txt`).
+(carpeta de trabajo de la sesión, no duradera). Contenido: `evidence/`, `logs/`,
+`probe-src/org/geocedg/desktop/`, `probe-init.gradle`, `SHA256SUMS.txt`.
 
 **Órdenes** (PowerShell, directorio de proceso = raíz del worktree):
 
@@ -353,7 +359,16 @@ Adoptar **A** como arquitectura del lote, con estos elementos que la evidencia h
    recurso: instantánea nativa / aislamiento (C).
 4. **Confirmación única verificable**: almacén Undo tras barrera de quiescencia, espera acotada, lista
    con exactamente un comando nuevo cuyo XML público es el esperado (precedente `INS:2060-2065`);
-   `degraded` o lista inesperada → fallo global.
+   `degraded` o lista inesperada → fallo global. **Esperar no basta:** si el almacén final falla o
+   agota la espera, su hilo puede seguir pendiente y aterrizar **después** del rollback, añadiendo un
+   estado con el lote y marcando el documento modificado (el patrón de resurrección de P04b'). El
+   protocolo debe **neutralizar** ese almacén antes de dar el rollback por terminado: el único
+   mecanismo existente es la barrera de generación de `UndoManagerD` (un almacén programado para una
+   generación anterior se borra sin añadirse ni podar ni notificar, `UMD:86-93`), que sólo avanza
+   `commitUndoBaseline` (`UMD:209-223`); por eso el rollback tras un almacén final dudoso debe
+   apartar el historial y confirmar una línea base dentro del monitor del gestor, como la barrera
+   de inserción (`INS:1756-1806`, `GUM:647-681`), y reinstalar después los comandos originales.
+   Esto no se sondeó con un fallo inyectado (R2).
 5. **Compañero de delta** en `GeoCeDGUndoManager` (patrón U7): Undo, *después* de cargar con éxito el
    XML previo, retira por id las referencias del lote aún presentes y las retiene con su versión
    actual; Redo, *antes* de cargar, comprueba presupuesto e identidad (sin duplicados), y tras cargar
@@ -417,17 +432,23 @@ contrato del lote debe decirlo y entonces ese modo no usa el compañero.
 
 - **Coste por entidad.** Con la vista Protocolo notificada por alta: O(N²) (P09: 100 referencias
   ≈ 128–137 s). Con la notificación suprimida: lineal, ≈ 8–12 ms por referencia de 6 puntos
-  (P12: 400 en 3,3–4,7 s). Extrapolación lineal **no medida**: 10 000 referencias pequeñas ≈ 1,5–2
+  (P12, 400 referencias: 3,3 s de creación + 1,6 s de reacople con las vistas desacopladas; 4,7 s
+  + 1,4 s de `initView` con sólo el conmutador de la vista Protocolo). Extrapolación lineal **no medida**: 10 000 referencias pequeñas ≈ 1,5–2
   minutos de EDT bajo diálogo modal.
-- **Objetos.** Cada construcción R2 crea `c + 4` objetos (puntos, lista de nudos, lista de puntos,
-  grado, curva): 10 por referencia de 6 puntos (P09 `geosPerRef=10.0`). Con el presupuesto R-c
+- **Objetos.** Cada construcción R2 crea exactamente `c + 4` objetos etiquetados (`SVC:308-349`):
+  `c` puntos libres (`SVC:311-317`), la lista de nudos `K` (`SVC:322-330`), y del comando
+  `BSpline({P…}, p, K)` la lista de puntos promovida a objeto dependiente y el grado literal promovido
+  a número independiente (las entradas que el bucle `SVC:341-346` añade; nombres `l1` y `a` en
+  DXF1-S0 §2) más la curva (`SVC:347`). Medido: 10 objetos por referencia de 6 puntos (P09
+  `geosPerRef=10.0`, `= 6 + 4`). Con el presupuesto R-c
   (1 500 000 valores), el número de puntos de control admitidos puede llegar a unos 300 000 si todas
   las referencias son convertibles; eso serían ≈ 300 000 `GeoElement` libres, más XML Undo del
   orden de 570 KB por cada 1 000 objetos (P09), es decir ≈ 170 MB de XML por punto Undo, más el
   coste de Redo (P12: 1,9 s para 4 000 objetos). **No medido**; claramente fuera del margen de una
   JVM de 1 GiB con el resto de C-4 (margen estrecho ya registrado; `DEBT-INTEROP-TESS-MEM`).
 - **Conclusión.** El presupuesto R-c no es un límite viable para las construcciones del lote. Hace
-  falta un límite propio (`BATCH_OBJECTS_MAX`, propuesto por N0 como Σ(c + 2) o similar) fijado por el
+  falta un límite propio (`BATCH_OBJECTS_MAX`, contado como **Σ(c + 4)** sobre las construcciones planificadas, según el
+  recuento anterior; una fórmula Σ(c + 2) subestimaría en 2 objetos por construcción) fijado por el
   autor sobre una medición de memoria con objetos reales (no se midió aquí por encima de 4 000
   objetos). Por encima del límite, el lote debe ofrecer sólo referencias o un subconjunto elegido.
 - **Preflight completo del documento** (S0-P8 de N0): 1,2–4,2 s y archivos de 61 KB–1,2 MB en P11
@@ -442,7 +463,7 @@ contrato del lote debe decirlo y entonces ese modo no usa el compañero.
 | S0-P1 confirmación única | **sí**: barrera de quiescencia, un `storeUndoInfo`, espera acotada, lista con un comando nuevo (`historyDelta=1`); el fallo del cuerpo asíncrono no se propaga (U2) pero se detecta como `degraded` (U9). La inyección de un fallo del almacén Undo **no** se sondeó | P02, P03; `UMD:86-109`; `GUM:510-609`; precedente `INS:2060-2065` |
 | S0-P2 compañero inmutable sin upstream | **sí por código** (patrón U7); la sonda lo modeló fuera del gestor por identidad del `UndoCommand` | `GUM:328-377`; P02 |
 | S0-P3 cruce y Redo rechazable | **sí**: delta aplicado tras la carga; Redo rechazado antes de cargar con cursor intacto (`history=2 cursor=1`) por presupuesto y por id duplicado | P02, P05d, P07 |
-| S0-P4 primitiva de rollback | retirada inversa por entidad (exacta, conserva instancias, P03); para el lote, reproceso del XML capturado (exacto en XML, etiquetas, UUID observado conservado; **recrea instancias**, `preInstanceKept=false`) + almacén + bandera; historial intacto porque no hubo almacenes. La selección y el modo no se midieron: restaurarlos como `INS:355-382` | P03, P04b, P05a |
+| S0-P4 primitiva de rollback | retirada inversa por entidad (exacta, conserva instancias, P03); para el lote, reproceso del XML capturado (exacto en XML, etiquetas, UUID observado conservado; **recrea instancias**, `preInstanceKept=false`) + almacén + bandera; historial intacto porque no hubo almacenes. La selección y el modo no se midieron: restaurarlos como `INS:355-382`. **No aplicable tal cual** a documentos con distribución de controles (`processXMLString` la rechaza, R8) y no caracterizado con estados nativos Locus V2 | P03, P04b, P05a |
 | S0-P5 R2 sin `storeUndoInfo` | **sí** con Undo suspendido: ningún almacén ni poda durante el lote (`history=1`) y rollback por entidad exacto a mitad de lote | P02, P03 |
 | S0-P6 estado guardado | restaurable exactamente si se captura la bandera (no `isSaved()`); Undo/Redo heredados no restauran «guardado» | P04a, P08 |
 | S0-P7 ceder el EDT entre entidades | **no medido**. Hechos: sin guardado automático; temporizadores de presentación; oyentes de scripts y animación pueden actuar en un EDT libre; la supresión de vistas cambia el coste de forma decisiva. Recomendación: una sola pasada EDT con cancelación sólo en preparación, salvo que la implementación demuestre una cesión segura | C4, C5; P12 |
@@ -472,7 +493,18 @@ vistas): restaurar como la inserción; (R4) T1 traga el fallo de la restauració
 debe ser fallo global; (R5) retención de registros tras Undo mientras exista Redo
 (`DEBT-INTEROP-TESS-MEM`); (R6) composición del compañero con `NativeFileAppState` y
 `ControlLayoutFileState`; (R7) scripts globales u oyentes que reaccionen a altas durante la
-confirmación (suspender oyentes como la carga Undo, C4).
+confirmación (suspender oyentes como la carga Undo, C4); (R8) **documentos con distribución de
+controles**: `getCurrentUndoXML` emite el atributo de distribución en `<construction>`
+(`CONS:1588-1597`) y `processXMLString` lo rechaza antes de limpiar el documento
+(`XIO:216-220` → `rejectControlLayoutInGenericXml`, `XIO:436-441`, `ControlLayoutException`). En un
+documento con distribución de controles, el rollback de lote por reproceso del XML capturado **no
+es aplicable** tal cual, y el rollback por entidad del servicio, si llegara a su rama de
+reproceso (`SVC:393-399`), fallaría y sólo registraría el fallo (T1). La recuperación debe usar la
+ruta de instantánea de construcción que admite la distribución (la del Undo nativo, `UMD:162-185`)
+o la instantánea nativa (C); las fixtures de este S0 **no** tenían distribuciones de controles ni
+estados nativos Locus V2, así que ninguna de las dos situaciones está caracterizada; (R9) almacén
+Undo final pendiente tras un fallo o una espera agotada: debe neutralizarse con la barrera de
+generación (§7 punto 4), no sólo esperarse; si no, reaparece el patrón de resurrección de P04b'.
 
 ## 13. Casos que la implementación futura debe probar
 
@@ -495,7 +527,9 @@ confirmación (suspender oyentes como la carga Undo, C4).
 17. Lote sin ninguna construcción creada (según la decisión de §8 iii).
 18. Escala: 100, 400 y el límite propuesto; tiempo lineal con la vista Protocolo suspendida; filas del Protocolo coherentes tras confirmar, Undo y Redo.
 19. Interacción con un historial que contiene `NativeFileAppState` (Locus V2) y estados de distribución de controles.
-20. Separación semántica: las referencias nunca son `GeoElement`, el XML de construcción no las contiene, ninguna construcción depende de ellas.
+20. Lote en un documento **con distribución de controles** y en uno con objetos Locus V2 nativos: cancelación, fallo global por entidad y de lote, Undo y Redo; el rollback restaura la distribución exactamente sin pasar por `processXMLString` genérico (R8).
+21. Almacén Undo final que falla o agota la espera y aterriza **después** del rollback (hilo retenido, p. ej. reteniendo el monitor del gestor): queda neutralizado por la barrera de generación; ningún estado del lote reaparece, ni en Undo/Redo posteriores ni en el estado guardado (R9).
+22. Separación semántica: las referencias nunca son `GeoElement`, el XML de construcción no las contiene, ninguna construcción depende de ellas.
 
 ## 14. Pruebas duraderas
 
