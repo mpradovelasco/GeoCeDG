@@ -339,3 +339,32 @@ This entry records smoke results only. It does not mark `RC`, `EXP`, `DXF1`, any
 text or the INTEROP candidate as author approved, and it authorizes no closeout, publication on
 `main`, tag, release or `FINAL`; those need an express author decision on an exact SHA and tree.
 `selfApproved=false`.
+
+## AD-8 — focal resolution of gate A: D-UX-1, D-UX-3, D-UX-4, D-UX-5 and minor corrections
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-27 |
+| Decided by | the author, in the instruction «GeoCeDG — PRE-G9B / 1.2.3. Resolución focal de la puerta A — INTEROP-UX-R1 y DXF-BATCH-N0/S0» (§1, §4); relayed verbatim by the coordinating session of gate A |
+| Applied in | candidate `ec0b9c4aa61a2ca1b0b9a77f974fa9927b3cae31` (tree `3ba8efb752f0c633711aa9baeee3f5b68553dd45`); [UX-R1 report](pre_g9b_maint_interop_ux_r1_report.md) §12 |
+| D-UX-2 | recorded in AD-7 above |
+
+### Decision on the verification tool (verbatim excerpt, D-UX-3)
+
+> AUTORIZO el cambio focal en: `tools/agent/workspace-profile-validation.ps1`
+> Su único objetivo es reconocer el identificador de la nueva acción de menú «Gestionar referencias DXF…», siguiendo la política cerrada de acciones y el precedente de A-DXF0.
+
+with the conditions of §4.1 (no general rule change, no relaxed admission, no generic exception,
+exact identity checked, focal test, independent review of the diff, recorded as an authorized
+modification of verification infrastructure); the authorization covers D-UX-3 only.
+
+### Decisions on texts and documents (summary; the instruction is the authority)
+
+| Id | Author's rule | Outcome |
+|---|---|---|
+| D-UX-1 | the export warning is identical among its representations within each language, with semantic equivalence between languages; existing localization; no change to export rules, limits or typed diagnostics | applied to «Review…» and the report; the sidecar language is left to the author as D-UX-1b (a product-language sidecar would change the sidecar contract) |
+| D-UX-4a–4e | correct only demonstrated transcription discrepancies in RX-A1, RX-A2, AX-D6 and KD-1 and their cross-references; stop any correction that needs an interpretive choice | 4a, 4c, 4d, 4e and the corpus name of 4b corrected; the AD-5 attribution of 4b left to the author |
+| D-UX-5 | documentary precision of `cedg-reference-store/v1` §7.2 naming both integration points; no behavior change; `DEBT-INTEROP-CLASSIC-API-SAME-XML` stays open | applied (§7.2, §13 row, header) |
+| minor | duplication of the export warning, UX test oracles, validator comment, profile note, A-4 wording | applied |
+
+`selfApproved=false`. This entry approves no candidate, amendment text or publication.

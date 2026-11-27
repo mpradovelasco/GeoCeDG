@@ -3,9 +3,9 @@
 | Campo | Valor |
 |---|---|
 | Operación | «GeoCeDG — PRE-G9B / GeoCeDG 1.2.3 — Encargo A», línea `PRE-G9B-MAINT-INTEROP-UX-R1` (§6, §12, §13 A-1), autorizada por el autor el 2026-11-27 |
-| Estado | `PRE-G9B-MAINT-INTEROP-UX-R1 — IMPLEMENTED — VERIFIED CANDIDATE — PENDING AUTHOR SMOKE`. `selfApproved=false`. No aprueba ningún incremento, enmienda ni puerta |
+| Estado | `PRE-G9B-MAINT-INTEROP-UX-R1 — CORRECTED — VERIFIED CANDIDATE — PENDING AUTHOR SMOKE` (resolución focal, §12; candidato `ec0b9c4a`). Antes: `IMPLEMENTED — VERIFIED CANDIDATE` sobre `6fc56d05`. `selfApproved=false`. No aprueba ningún incremento, enmienda ni puerta |
 | Rama | `closeout/pre-g9b-maint-interop-ux-r1`, worktree `GeoCeDG-wt-maint-interop-ux-r1` |
-| Registro de decisiones | [`pre_g9b_maint_interop_author_decisions.md`](pre_g9b_maint_interop_author_decisions.md), entrada AD-7 (nueva) |
+| Registro de decisiones | [`pre_g9b_maint_interop_author_decisions.md`](pre_g9b_maint_interop_author_decisions.md), entradas AD-7 y AD-8 (nuevas) |
 | Guía de smoke focal | [`pre_g9b_maint_interop_ux_r1_author_smoke_guide.md`](pre_g9b_maint_interop_ux_r1_author_smoke_guide.md) |
 | Clase de verificación | `INTEGRATED_PHASE`, fijada al empezar la línea: `STATIC` + `PHASE` `PRE-G9B-MAINT-A-DXF0`, `PRE-G9B-MAINT-A-DXF0-RC`, `PRE-G9B-MAINT-A-DXF0-EXP` y `PRE-G9B-MAINT-A-DXF1` + `INTEGRATION` (`CORE + FOCUSED`; motivos en §8). `FINAL = NOT AUTHORIZED`, no ejecutado |
 | `GUIDE_IMPACT` | `UPDATED`: `docs/user/geocedg_user_guide_en.md`, `docs/user/geocedg_user_guide_es.md` (fila **Archivo** de 3.2, «Inspection»/«Inspección» de 11.12, límites conocidos) |
@@ -250,14 +250,123 @@ tras el smoke focal del autor, para agruparlas con lo que el smoke encuentre:
 | D-UX-5 | corregir la frase A-4 de `cedg-reference-store/v1` §7.2 (y su fila de cabecera) así: «… the drops are made from `AppD` (upstream Desktop file, minimal GeoCeDG additions): `AppD.clearConstruction` drops them when it clears the document, that is for New, for `openURL` (`GuiManagerD.openURL` calls `app.clearConstruction()` before asking for the address) and for `AppD.reset()` of a document without a file, and `AppD.runApiDocumentReplacement` drops them after an API document replacement (`GgbAPID.setXML`).» Comprobado en `GuiManagerD.java:1839-1840` y `AppD.java:574-578` | `6fc56d05` lleva la primera redacción, verificada con el candidato; aplicada en `2b423b7f`, un descendiente con un cambio bajo `geocedg/specs/` deja de ser documental para `documentary-descendant.ps1` (`REQUIRES_DECISION`), así que se retiró y se aplicará con la revisión del candidato tras el smoke |
 | m5 | anotar en `notes` del perfil que el efecto `read-only` de `import.dxf-reference-manager` describe abrir la ventana, que aloja operaciones que sí modifican (renombrar, quitar, convertir…) | evitar que `read-only` se lea como propiedad de toda la ventana |
 
+## 12. Resolución focal de la puerta A (2026-11-27)
+
+Instrucción del autor «Resolución focal de la puerta A — INTEROP-UX-R1 y DXF-BATCH-N0/S0»
+(§3, §4, §12, §14 y §15), registrada en la entrada AD-8 del registro de decisiones. Los
+apartados 1 a 11 anteriores son historia del candidato `6fc56d05` y no se reescriben; donde
+dicen «pendiente», este apartado los sustituye.
+
+### 12.1 Identidades
+
+| Identidad | Commit | Árbol |
+|---|---|---|
+| Candidato anterior (historia, sus recibos no se atribuyen al nuevo) | `6fc56d059681f7be5794230fc7756c3e079c4e40` | `b5bd537af8139ee0a564ac4103e428d970d09539` |
+| Cabeza documental previa | `0df278b9c82467a082aee78e3f8a96f0cf8983cf` | `3ec560644dc3046d64462e1400a82d8e5e51cb60` |
+| Conjunto de cambios de la resolución | `ef22025a3e6fe7fd4b0acedeb7661341c00c9e5c` | `d5396dad974826c4244f38b51beecddf022bb679` |
+| **Nuevo candidato congelado y verificado** (inventario) | `ec0b9c4aa61a2ca1b0b9a77f974fa9927b3cae31` | `3ba8efb752f0c633711aa9baeee3f5b68553dd45` |
+
+### 12.2 Diff clasificado `6fc56d05` → `ec0b9c4a`
+
+| Capa | Archivos | Contenido |
+|---|---|---|
+| Producto | `GeoCeDGDxfExportController.java` (+5/−1); `apps/geocedg/application-profile.yml` (nota de la acción) | m1: el mensaje inglés de la envolvente delega en `DxfReferenceAutoCadEnvelope.message`; m5: la nota del perfil precisa que `read-only` describe abrir la ventana |
+| Pruebas | `PreG9BMaintInteropUxR1ManagerAccessTest`, `PreG9BMaintInteropUxR1ExportLocalizationTest` | m3 y D-UX-1 (§12.4) |
+| Herramienta de verificación | `tools/agent/workspace-profile-validation.ps1` (solo el comentario), `tools/agent/tests/workspace-profile-validation.Tests.ps1` (seis casos nuevos) | D-UX-3 |
+| Especificaciones | `dxf-reference-export.md`, `dxf-spline-approximation.md`, `reference-store.md` | D-UX-1, D-UX-4a–4e, D-UX-5 |
+| Registros | `pre_g9b_maint_interop_author_decisions.md` (AD-7 con D-UX-2); informe y guía focal (descendientes documentales de `6fc56d05`) | D-UX-2 |
+| Inventario y pines | `verification-junit-inventory.json`, `verification-registry.json` (pines `junit_inventory` y `static_contracts`), `verification-static-contracts.json` | productores oficiales |
+
+### 12.3 Cierre de las decisiones D-UX
+
+| Decisión | Resultado | Detalle |
+|---|---|---|
+| D-UX-2 | **resuelta** | AD-7 registra literalmente la confirmación del autor (worktree `GeoCeDG-wt-maint-interop-closeout-r1`) y las tres líneas `AUTHOR_SMOKE = PASS — AUTHOR REPORTED`, con la procedencia reconstruida por el coordinador: reflog (`4d5d1cef` 09:59:14–10:29:51, `5a14f806e` desde 10:29:51), última compilación 12:30:07 con `repository.commit=5a14f806e…`, `CLEAN`, `GIT_HEAD` (SHA-256 del archivo de procedencia `7d561a4b…`), equivalencia técnica `4d5d1cef` ≡ `5a14f806e` (solo cambia el informe R1) y la limitación (no consta qué compilación usó cada smoke). No se infiere un SHA del nombre del worktree; no se pregunta de nuevo al autor |
+| D-UX-3 | **resuelta**, modificación autorizada de infraestructura de verificación | Se conserva la entrada del catálogo cerrado; el comentario cita la autoridad real (acción: Encargo A §6.1; cambio del catálogo: D-UX-3). La comprobación de identidad exacta (id, símbolo, madurez `stable`, efecto `read-only`, sin bandera) ya estaba; no cambia ninguna regla general. Seis casos negativos nuevos en la prueba focal (49/49). Revisión independiente del diff: sin defecto; observa que `Run-ProfileCase` no comprueba el mensaje de rechazo (laguna de prueba común a todos sus casos, §12.6) |
+| D-UX-1 | **resuelta para «Review…» y el informe; el sidecar queda como decisión D-UX-1b** | Texto canónico inglés (§12.4 punto 4) y su equivalente canónico español en la especificación; «Review…» y el informe muestran el mismo texto dentro de cada idioma (prueba en EN y ES); códigos, condiciones y valores sin traducir; diagnósticos tipados, reglas y límites sin cambio, coherente con RX-A1/RX-A2. Caracterización del sidecar: el campo `autocad_envelope.warning` es una cadena libre (el esquema no cambiaría), pero el escritor (`DxfReferenceManifestSection`, `DxfFidelityManifestWriter.prepare`) no recibe idioma y el sidecar es un registro determinista (`dxf-curve-fidelity-and-approximation.md` §8) emparejado por hash con el DXF: hacerlo depender del idioma de la interfaz cambia su contrato. Se detiene ese subpunto: **D-UX-1b**, opciones (a) el sidecar conserva el texto canónico inglés (lo actual, ya escrito en la precisión) o (b) sigue el idioma del producto, con enmienda del contrato del sidecar |
+| D-UX-4a | **corregida** (transcripción) | §12.4 punto 2: «up to `2e-5`» → «up to `9.999e-5` … in discovery and `1.99e-5` in validation»; margen C2 «500» → «100 (C2; 500 over the largest failing value of the validation)». Texto vigente: líneas 568–571; decisión: registro RX-A2 §4 (línea 157); contradicción: el mayor fallo observado de C2 es `9.999e-5` (margen 100), no `1.99e-5`; cambio mínimo; ningún umbral cambia (`1.0E-2` y `1.0E-8` intactos); sin garantía nueva |
+| D-UX-4b | **corregida en parte; resto elevado** | Corregido: el 2/50 se atribuye al corpus de medición de falsos positivos del registro RX-A2 (AR-2), no al «conformance corpus». Elevado al autor: que las frases de los 228/31 casos figuren bajo «Precision AR-1/AR-2, author decision AD-5» y que AD-5 diga no editar contratos mientras la cabecera y el ADR 0045 lo citan como autoridad exige elegir la atribución (RX-A2 frente a AD-5): no es transcripción pura |
+| D-UX-4c | **corregida** (referencia cruzada) | §12.1 y §14 remiten al párrafo RX-A1 de §14 para AutoCAD fuera de la envolvente. Decisión D-EXP-1: «La condición de parada del §14 deberá precisarse en consecuencia»; el párrafo RX-A1 ya lo dice; la remisión no amplía ni reduce ninguna condición |
+| D-UX-4d | **corregida** (referencia cruzada) | `dxf-spline-approximation.md` §13.1 («Both stay inside the GeoCeDG family code …, except the one call of amendment KD-1 below») y la fila de la tabla de §18 nombran la única llamada upstream de KD-1; AD-6 autorizó enmendar §13.1, §18 y AX-D13; fila de cabecera KD-1 completada; sin cambio de código ni de garantías |
+| D-UX-4e | **corregida** (transcripción) | Cabecera AX-D6: el párrafo que fijaba la etiqueta no se cambió, se añadió otro; ese párrafo queda marcado «Historical R4 text, superseded by the amendment AX-D6 paragraph below»; valores de AD-3 sin cambio |
+| D-UX-5 | **resuelta** | `reference-store.md` §7.2: `MyXMLioJre` lee, conserva y reescribe los bytes; descartes en `AppD.clearConstruction` (usado por New, por `GuiManagerD.openURL` y por `AppD.reset()` sin archivo) y en `AppD.runApiDocumentReplacement` tras `GgbAPID.setXML`; fila `AppD` de §13 y cabecera A-4 completadas. Sin cambio de comportamiento; `DEBT-INTEROP-CLASSIC-API-SAME-XML` sigue abierta |
+| m1, m3, m5 | **corregidas** | m1: duplicación eliminada (inglés = fuente compartida; condición de coordenada probada). m3: oráculo «nada cambia» con identificador único del documento, archivo actual, selección y modo; un clic en **Aproximar…** desde la ventana de la acción nueva; ventana en español con referencias. m5: nota del perfil. El comentario del `.ps1` va con D-UX-3 |
+
+### 12.4 Pruebas añadidas o reforzadas
+
+| Clase | Pruebas | Cambio |
+|---|---|---|
+| `PreG9BMaintInteropUxR1ManagerAccessTest` (RC) | 6 | oráculo ampliado; documento abierto desde archivo con selección; **Aproximar…**; ventana española con tres referencias |
+| `PreG9BMaintInteropUxR1ExportLocalizationTest` (EXP) | 3 → 4 | caso de coordenada `1.0E71`; prueba nueva de identidad del aviso entre «Review…» y el informe en EN y ES, e igualdad inglesa con el texto del sidecar |
+| `workspace-profile-validation.Tests.ps1` | 43 → 49 casos | acción ausente, renombrada, otro símbolo, bandera, `experimental`, efecto no `read-only` |
+
+### 12.5 Inventario
+
+Productores oficiales sobre `ef22025a` (evidencia en `artifacts/agent/ux-r1-inventory-ef22025a/`):
+`discovery.shared` 7 353 sin cambio (`e5ee64b7…`); `discovery.desktop` 2 727 → 2 728
+(`595b071a…`); `pre-g9b-maint-a-dxf0-rc.desktop` ejecutada, 241 sin cambio (`c972e258…`);
+`pre-g9b-maint-a-dxf0-exp.desktop` ejecutada, 177 → 178 (`c4479937…`). `ef22025a` añadido como
+identidad de entrada de la selección EXP. Pines: `junit_inventory` `8d71f16a…` →
+`288ca4f0271c01a4ba83b72e1bf8860bd6b3b9ff4216635187d8e5dbacf4f1a7`; contrato estático del
+validador `9c5a841f…` → `e6c57fa49b77549e79212b223a3f9f7833c608b64879899bbf9dcf4f59ea03e6`;
+`static_contracts` `8790dfdc…` → `0435a1e768f76e45e1a62b48ac55f684d8b8e78f2ba153df15e86e984d1b5b9b`.
+
+### 12.6 Verificaciones del nuevo candidato
+
+Clase: `INTEGRATED_PHASE` para el producto y las pruebas (sin cambio respecto del candidato
+anterior) más `OPERATIONAL_VERIFICATION_INFRASTRUCTURE` para el cambio autorizado de
+`tools/agent` (`verification-levels.md` §12.8: evidencia operacional focal; `FINAL` solo si
+cambiara infraestructura global de verificación, que no es el caso). Evidencia focal: la prueba
+de la herramienta y el perfil `INFRA_UNIT`.
+
+Sobre `ec0b9c4a`, worktree limpio, `git diff --check 9547ed7979bb HEAD` sin salida. Comando
+`pwsh -NoProfile -File tools\agent\verify.ps1 <perfil> -LogDirectory artifacts\agent\<registro>`.
+Todos los recibos tienen `candidate_commit` `ec0b9c4a…` y `candidate_tree` `3ba8efb7…`, y su
+`result_hash` recalculado coincide:
+
+| Perfil | Ejecución | Salida | Veredicto | Pruebas (0 fallos) | Registro |
+|---|---|---|---|---|---|
+| `STATIC` | `verification-0890b5f0b7e447a58702954780397f48` | 0 | `ACCEPTED` / `COMPLETE` (3/3) | — | `ux-r1-static-ec0b9c4a` |
+| `PHASE PRE-G9B-MAINT-A-DXF0` | `verification-911782c8420e4088946937bb487b5940` | 0 | `ACCEPTED` / `COMPLETE` (6/6) | shared 90; Desktop 313 | `ux-r1-phase-a-dxf0-ec0b9c4a` |
+| `PHASE PRE-G9B-MAINT-A-DXF0-RC` | `verification-64238c4b9dff4108aff34715b8ed3262` | 0 | `ACCEPTED` / `COMPLETE` (6/6) | shared 45; Desktop 241 | `ux-r1-phase-rc-ec0b9c4a` |
+| `PHASE PRE-G9B-MAINT-A-DXF0-EXP` | `verification-e21c057094154a7d97d86f717e87de0f` | 0 | `ACCEPTED` / `COMPLETE` (6/6) | shared 166; Desktop 178 | `ux-r1-phase-exp-ec0b9c4a` |
+| `PHASE PRE-G9B-MAINT-A-DXF1` | `verification-99e5cb94720f4d5fb3a514de33997055` | 0 | `ACCEPTED` / `COMPLETE` (6/6) | shared 106; Desktop 79 | `ux-r1-phase-dxf1-ec0b9c4a` |
+| `INTEGRATION` | `verification-9316fc8b96dc42bba9f3a8970147e9bf` | 0 | `ACCEPTED` / `COMPLETE` (18/18) | `core.shared` 453; `core.desktop` 126 | `ux-r1-integration-ec0b9c4a` |
+| `INFRA_UNIT` | `verification-f1528a0053e4472fae3fe2ae738bfee7` | 3 | `REJECTED_VERIFICATION_CORE` / `COMPLETE` (21/22) | — | `ux-r1-infra-unit-ec0b9c4a` |
+
+`INFRA_UNIT`: la única hoja violada es `infra.static-semantic` («TEST FAILURE: hash differs
+geocedg/resources/assets-manifest.yml»). **Preexistente**: el mismo conjunto de pruebas
+(`tools/agent/tests/verification-static-semantic.Tests.ps1`) falla igual sobre un `git archive` de
+la base `0df278b9` en el scratchpad (salida 1, mismo mensaje), y ya figura en R1 §13. Como esa
+prueba se detiene en el primer fallo, se recalcularon todas las entradas de los contratos
+estáticos con `Get-VerificationCanonicalTextSha256`: 19 coinciden y solo difiere
+`assets-manifest.yml`, ajeno a este cambio (incluida la entrada nueva del validador). Con
+PowerShell 7.6.10 las suites de registro e informe ya no fallan. Prueba focal de la herramienta,
+`pwsh -NoProfile -File tools\agent\tests\workspace-profile-validation.Tests.ps1` en el candidato:
+salida 0, «G9U1 profile validation: 49/49 PASS» (desarrollo y revisión independiente).
+
+Diagnósticos de `STATIC` e `INTEGRATION`: solo los permanentes (`diagnostic.governance` FINDING,
+`diagnostic.historical-consistency` UNAVAILABLE). `FINAL` no se ejecutó. Los recibos de
+`6fc56d05` (§8) siguen siendo evidencia de `6fc56d05`, no del nuevo candidato.
+
+### 12.7 Decisiones que quedan para el autor
+
+| Id | Pregunta |
+|---|---|
+| D-UX-1b | ¿El aviso del sidecar sigue en el texto canónico inglés (contrato actual) o debe seguir el idioma del producto (enmienda del contrato del sidecar)? |
+| D-UX-4b (resto) | Atribución de las frases de los 228/31 casos y del texto AR-1/AR-2: ¿registro RX-A2, decisión AD-5, o ambos con nota en AD-5? |
+| D-UX-3 (laguna) | Opcional: que `Run-ProfileCase` compruebe también el mensaje de rechazo (afecta a todos sus casos; no autorizado ahora) |
+| Cierre | Smoke focal del autor sobre `ec0b9c4a` y decisión de cierre y publicación sobre SHA y árbol exactos |
+
 ## Estado de salida
 
 ```text
-PRE-G9B-MAINT-INTEROP-UX-R1 — IMPLEMENTED — VERIFIED CANDIDATE — PENDING AUTHOR SMOKE
-CANDIDATE = 6fc56d059681f7be5794230fc7756c3e079c4e40 (tree b5bd537af8139ee0a564ac4103e428d970d09539)
+PRE-G9B-MAINT-INTEROP-UX-R1 — CORRECTED — VERIFIED CANDIDATE — PENDING AUTHOR SMOKE
+CANDIDATE = ec0b9c4aa61a2ca1b0b9a77f974fa9927b3cae31 (tree 3ba8efb752f0c633711aa9baeee3f5b68553dd45)
+PREVIOUS CANDIDATE (history) = 6fc56d059681f7be5794230fc7756c3e079c4e40
 AUTHOR_SMOKE (focal) = NOT RUN
 AUTHOR_DECISION (closeout) = NOT RECORDED
-OPEN AUTHOR DECISIONS = D-UX-1, D-UX-2, D-UX-3, D-UX-4a..e (D-UX-5 deferred, §11)
+OPEN AUTHOR DECISIONS = D-UX-1b, D-UX-4b (attribution), optional D-UX-3 test message check
 ```
 
 No se ha hecho push, merge, etiqueta, release, empaquetado ni `FINAL`. El cierre y la

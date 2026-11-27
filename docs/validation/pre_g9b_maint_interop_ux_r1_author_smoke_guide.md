@@ -10,7 +10,7 @@
 ## 1. Construir y abrir el candidato
 
 Desde el worktree `C:\DesarrolloyDatos\Areas\ProyectosNoFinanciados\CeDG\GeoCeDG-wt-maint-interop-ux-r1`
-con la rama `closeout/pre-g9b-maint-interop-ux-r1`; el candidato técnico es `6fc56d059681f7be5794230fc7756c3e079c4e40` (árbol `b5bd537af8139ee0a564ac4103e428d970d09539`) y la cabeza de la rama es su descendiente documental (solo este informe y esta guía), con el mismo producto:
+con la rama `closeout/pre-g9b-maint-interop-ux-r1`; el candidato técnico es `ec0b9c4aa61a2ca1b0b9a77f974fa9927b3cae31` (árbol `3ba8efb752f0c633711aa9baeee3f5b68553dd45`, resolución focal; el anterior `6fc56d05` queda como historia) y la cabeza de la rama es su descendiente documental (solo el informe, el registro de decisiones y esta guía), con el mismo producto:
 
 ```powershell
 git -C C:\DesarrolloyDatos\Areas\ProyectosNoFinanciados\CeDG\GeoCeDG-wt-maint-interop-ux-r1 status --short
@@ -34,7 +34,7 @@ Set-Location C:\DesarrolloyDatos\Areas\ProyectosNoFinanciados\CeDG\GeoCeDG-wt-ma
 | 5 | Desde esa ventana: **Detalles…**, **Mostrar/Ocultar**, **Renombrar…**, **Exportación DXF…**, **Quitar** (con confirmación), **Convertir en B-spline** (cúbica), **Aproximar…** (cuarto de circunferencia) | Cada operación se comporta como en los smokes de RC y DXF1; solo las operaciones que cambian algo marcan el documento como modificado, y solo convertir y aproximar crean un paso de **Deshacer** |
 | 6 | Abrir y cerrar la ventana varias veces sin tocar nada | Ni la construcción, ni **Deshacer**/**Rehacer**, ni el estado guardado cambian |
 | 7 | Con referencias, **Archivo → Exportar geometría 2D como DXF…** en español; marque la casilla de referencias y pulse **Revisar…**; importe antes `fuera-envolvente.dxf` | La casilla dice «Incluir las referencias DXF importadas», la línea «Se incluirán … · … ya están representadas por construcciones y no se duplican», el botón «Revisar…»; la ventana «Revisar las referencias DXF importadas» tiene columnas Nombre, Naturaleza, Estado, Incluir, Notas, la nota «Fuera de la envolvente ensayada con AutoCAD 2026» y el aviso en español tras `AUTOCAD_ENVELOPE_EXCEEDED (WEIGHT_BELOW_ENVELOPE …)`. El resto del diálogo DXF sigue en inglés (limitación conocida de la guía) |
-| 8 | Exporte; abra el sidecar `.manifest.json` | El aviso del sidecar está en inglés con el texto de §12.4 de `cedg-reference-export/v1`, igual que antes. Que la ventana **Revisar…** y el informe lo muestren en español es la decisión abierta D-UX-1 del informe: anote lo que observe sin darlo por aceptado |
+| 8 | Con la interfaz en español, exporte con `fuera-envolvente.dxf` incluida: compare el aviso de la ventana **Revisar…**, el del informe de la exportación (diálogo de preflight y mensaje final) y el campo `autocad_envelope.warning` del sidecar `.manifest.json` | **Revisar…** y el informe muestran el mismo texto español, con `AUTOCAD_ENVELOPE_EXCEEDED` y las condiciones sin traducir; el sidecar lleva el texto canónico inglés de §12.4, igual que antes. Si debe seguir el idioma del producto es la decisión abierta D-UX-1b: anote lo que observe sin darlo por aceptado |
 | 9 | Repita 1, 2 y 7 con la interfaz en inglés (acción **Idioma del producto…**) | «Manage DXF References…», «No DXF reference in this document.», «Include imported DXF references», «Review…», «Review imported DXF references», como antes del cambio |
 
 ## 3. Qué no debe ocurrir
