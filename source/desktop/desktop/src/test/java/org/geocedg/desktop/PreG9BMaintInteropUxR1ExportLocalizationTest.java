@@ -67,6 +67,12 @@ class PreG9BMaintInteropUxR1ExportLocalizationTest {
 			+ "10\n0\n20\n0\n30\n0\n10\n1\n20\n1\n30\n0\n10\n2\n20\n0\n30\n0\n"
 			+ "10\n3\n20\n1\n30\n0\n10\n5.0E-9\n20\n0\n30\n0\n";
 
+	/** Degree-1 polynomial spline with the coordinate 1.0E71, above the envelope. */
+	private static final String HUGE_COORDINATE = "0\nSPLINE\n5\n2E\n100\nAcDbEntity\n8\n"
+			+ "PLANO\n100\nAcDbSpline\n70\n8\n71\n1\n72\n4\n73\n2\n74\n0\n40\n0\n40\n0\n40\n1\n"
+			+ "40\n1\n10\n1.0E71\n20\n0\n30\n0\n10\n1\n20\n1\n30\n0\n";
+	private static final String PREFLIGHT_TITLE = "GeoCeDG DXF preflight";
+
 	private static <T extends Component> T find(Object root, Class<T> type, String name) {
 		if (!(root instanceof Component)) {
 			return null;
@@ -138,11 +144,24 @@ class PreG9BMaintInteropUxR1ExportLocalizationTest {
 		// the English warning is the one of the shared envelope (section 12.4 item 4), which
 		// the sidecar keeps; Spanish is a rendering of the same warning and risks
 		for (String entity : new String[] {PreG9BMaintADxf0ExpDesktopFixtures
-				.QUARTER_TINY_WEIGHTS, RELATIVE_RISK}) {
+				.QUARTER_TINY_WEIGHTS, RELATIVE_RISK, HUGE_COORDINATE}) {
 			List<DxfReferenceAutoCadEnvelope.Violation> violations = violations(entity);
 			assertFalse(violations.isEmpty());
 			assertEquals(DxfReferenceAutoCadEnvelope.message(violations),
 					GeoCeDGDxfExportController.envelopeMessage(violations, "en"));
+			// the English profile texts are the canonical pair of the shared source
+			StringBuilder canonical = new StringBuilder(GeoCeDGProfile.getText(
+					"DxfReferenceExport.Envelope.Warning", "en"));
+			for (DxfReferenceAutoCadEnvelope.Violation violation : violations) {
+				DxfReferenceAutoCadEnvelope.Condition condition = violation.getCondition();
+				if (condition == DxfReferenceAutoCadEnvelope.Condition
+						.CLOSURE_GAP_BELOW_ENVELOPE || condition
+						== DxfReferenceAutoCadEnvelope.Condition.RELATIVE_SPAN_BELOW_ENVELOPE) {
+					canonical.append(' ').append(GeoCeDGProfile.getText(
+							"DxfReferenceExport.Envelope.Risk." + condition.name(), "en"));
+				}
+			}
+			assertEquals(DxfReferenceAutoCadEnvelope.message(violations), canonical.toString());
 			String spanish = GeoCeDGDxfExportController.envelopeText(violations, "es");
 			String english = GeoCeDGDxfExportController.envelopeText(violations);
 			assertEquals(english.substring(0, english.indexOf("): ") + 3),
@@ -158,6 +177,11 @@ class PreG9BMaintInteropUxR1ExportLocalizationTest {
 		assertTrue(relative.contains("Cierre inferido: AutoCAD puede tratar esta spline "
 				+ "abierta como cerrada."), relative);
 		assertTrue(relative.contains("Desviación geométrica:"), relative);
+		String coordinate = GeoCeDGDxfExportController.envelopeText(
+				violations(HUGE_COORDINATE), "es");
+		assertTrue(coordinate.contains("COORDINATE_ABOVE_ENVELOPE CONTROL_POINT_X[0] = 1.0E71"),
+				coordinate);
+		assertFalse(coordinate.contains("Cierre inferido"), "no relative risk: " + coordinate);
 		// every reference-export text has a Spanish edition of its own
 		JSONObject texts = GeoCeDGProfile.getCatalog().getJSONObject("localized_text");
 		int count = 0;
@@ -244,6 +268,64 @@ class PreG9BMaintInteropUxR1ExportLocalizationTest {
 			app.setLanguage(Locale.ENGLISH);
 		}
 		assertEquals(List.of("Revisar las referencias DXF importadas"), seen);
+	}
+
+	/**
+	 * D-UX-1: within each product language the warning shown by Review… is the one of the
+	 * report; in English it is also the text the sidecar writes.
+	 */
+	@Test
+	void theWarningIsIdenticalInReviewAndInTheReportWithinEachLanguage() {
+		for (String language : new String[] {"en", "es"}) {
+			AppGeoCeDG app = G9U1TestApp.create();
+			DxfStoredReference stored = DxfStoredReference.admitted(id(1), record(
+					PreG9BMaintADxf0ExpDesktopFixtures.QUARTER_TINY_WEIGHTS, "t.dxf"));
+			Store store = new Store().set(stored);
+			GeoCeDGDxfExportController controller = new GeoCeDGDxfExportController(app,
+					new GeometryExportService(), null, null, store);
+			List<String> review = new ArrayList<>();
+			List<String> report = new ArrayList<>();
+			try (MockedStatic<JOptionPane> dialogs = mockStatic(JOptionPane.class)) {
+				app.setLanguage(new Locale(language));
+				dialogs.when(() -> JOptionPane.showConfirmDialog(any(), any(), anyString(),
+						anyInt(), anyInt())).thenAnswer(invocation -> {
+							if (EXTENDED_TITLE.equals(title(invocation))) {
+								find(message(invocation), JCheckBox.class,
+										GeoCeDGDxfExportController.INCLUDE_REFERENCES_NAME)
+										.setSelected(true);
+								find(message(invocation), JButton.class,
+										GeoCeDGDxfExportController.REVIEW_REFERENCES_NAME)
+										.doClick();
+								return JOptionPane.OK_OPTION;
+							}
+							Object[] content = (Object[]) message(invocation);
+							if (PREFLIGHT_TITLE.equals(title(invocation))) {
+								report.add(find(content[1], JTextComponent.class, null)
+										.getText());
+								return JOptionPane.CANCEL_OPTION;
+							}
+							review.add(find(content[1], JTextComponent.class, null).getText());
+							return JOptionPane.OK_OPTION;
+						});
+				controller.showExportDialog();
+			} finally {
+				app.setLanguage(Locale.ENGLISH);
+			}
+			assertEquals(1, review.size(), language);
+			assertEquals(1, report.size(), language + ": the preflight report was shown");
+			List<DxfReferenceAutoCadEnvelope.Violation> violations =
+					DxfReferenceAutoCadEnvelope.check(stored.reference().data());
+			String warning = GeoCeDGDxfExportController.envelopeText(violations, language);
+			assertEquals(GeoCeDGDxfReferenceText.displayName(stored) + ": " + warning,
+					review.get(0), language);
+			assertTrue(report.get(0).contains("\n    " + warning), language + ": " + report);
+			if ("en".equals(language)) {
+				assertTrue(warning.endsWith("): " + DxfReferenceAutoCadEnvelope.message(
+						violations)), "the English text is the sidecar's");
+			} else {
+				assertFalse(warning.contains(DxfReferenceAutoCadEnvelope.WARNING), warning);
+			}
+		}
 	}
 
 	@Test

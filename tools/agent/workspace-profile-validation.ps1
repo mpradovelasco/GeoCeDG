@@ -109,8 +109,9 @@ function Assert-GeoCeDGLiveWorkspaceProfile {
     # PRE-G9B-MAINT-A-DXF0, authorized by the author on 2026-11-24: one read-only File
     # action importing DXF SPLINE references into the document session (R-a).
     $maintADxf0ActionIds = @("import.dxf-reference")
-    # PRE-G9B-MAINT-INTEROP-UX-R1, authorized by the author on 2026-11-27 (Encargo A section
-    # 6.1): one read-only File > Insert action opening the existing reference manager.
+    # PRE-G9B-MAINT-INTEROP-UX-R1: action authorized by the author (encargo A §6.1); catalog
+    # change authorized by the author as D-UX-3 (resolución focal, 2026-11-27). One read-only
+    # File > Insert action opening the existing reference manager.
     $interopUxR1ActionIds = @("import.dxf-reference-manager")
     $approvedIds = @($candidate.actions.id + $postG9U1A7ActionIds + $preG9BR4ActionIds +
         $preG9BR6PlusA1ActionIds + $preG9BR6PlusBActionIds + $preG9BR6PlusD1ActionIds +
