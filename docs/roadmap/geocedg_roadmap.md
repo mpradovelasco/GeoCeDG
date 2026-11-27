@@ -4862,3 +4862,43 @@ Referencias:
 [registro de aprobación](../validation/pre_g9b_maint_a_n2_author_approval_record.md),
 [registros de adopción](../validation/pre_g9b_maint_a_n2_adoption_records.md) y
 [registro de cierre](../validation/pre_g9b_maint_a_n2_closeout_record.md).
+
+## 2026-11-27 — Puerta A del programa GeoCeDG 1.2.3: planificación candidata
+
+Registro aditivo por instrucción autoral de 2026-11-27 («GeoCeDG — PRE-G9B / GeoCeDG 1.2.3.
+Encargo A: planificación integral, cierre INTEROP-UX-R1 y diseño de DXF-BATCH»). No altera
+fechas, aprobaciones ni resultados anteriores.
+
+- **Autorización.** El autor autoriza la puerta A del programa de preparación de GeoCeDG 1.2.3
+  y de continuación hasta G9B, con tres líneas coordinadas: `ROADMAP-1.2.3` (planificación),
+  `PRE-G9B-MAINT-INTEROP-UX-R1` (corrección de accesibilidad del gestor de referencias DXF,
+  localización y ajustes documentales) y `PRE-G9B-MAINT-A-DXF-BATCH-N0`/`-S0` (diseño
+  normativo y caracterización transaccional). No autoriza implementar DXF-BATCH antes de
+  aprobar su contrato, `FINAL`, push, promoción a `main`, paquetes, cambio de versión ni
+  publicación de releases. Quedan fuera de alcance A-DXF1b, A3, NURBS nativa, DT-1, DT-2, la
+  reparación general de Classic API, la optimización global de teselación, G9B, G9C, G9U2,
+  `geocedg_book` y el empaquetado comercial.
+- **Smokes de INTEROP.** RC, EXP y DXF1: `AUTHOR_SMOKE = PASS — AUTHOR REPORTED` (autor,
+  2026-11-27). Observaciones: el gestor de referencias DXF funciona pero carece de acceso
+  independiente y visible; la ruta 9 de la guía Classic exige `.ggb`, aunque el guardado como
+  `.cedg` conserva correctamente las referencias; se desea una importación DXF automática por
+  lotes. El cierre y la publicación de INTEROP (candidato
+  `4d5d1cefbcfa3265cc261437d293adbc0410466d`, árbol
+  `214e273f77f38a68e8f9d09c2d502690280e0e5b`, con su descendiente documental
+  `5a14f806e29244fe68611d87353620731dac27b3`) siguen pendientes de una autorización autoral
+  sobre SHA y árbol exactos. `main` sigue en `9547ed7979bb91f1b4eb66a5b7122b5fb59aa35f`.
+- **Decisiones para la importación por lotes:** creación atómica de cada construcción;
+  continuación ante un fallo individual recuperable; un único paso Undo para toda la
+  importación; Redo coherente de todo el lote; rollback completo ante cancelación.
+- **Estados esperados al terminar la puerta A:** `PRE-G9B-MAINT-INTEROP-UX-R1`
+  `IMPLEMENTED — VERIFIED CANDIDATE — PENDING AUTHOR SMOKE`; `PRE-G9B-MAINT-A-DXF-BATCH-N0/S0`
+  `NORMATIVE DESIGN AND CHARACTERIZATION CANDIDATE — PENDING AUTHOR REVIEW`; `ROADMAP-1.2.3`
+  `PLANNING CANDIDATE — PENDING AUTHOR APPROVAL`. Las tres líneas parten de `5a14f806e`.
+- **Planificación candidata:** [plan integral de GeoCeDG 1.2.3](../architecture/geocedg_1_2_3_program_plan_candidate.md),
+  con la secuencia A–E, el backlog previo a G9B reconciliado, el plan de versión, los perfiles
+  y la limpieza de worktrees. Los bloques B, C, D y E quedan planificados y no autorizados.
+- **Versión y perfiles.** Objetivo: GeoCeDG 1.2.3; el producto sigue declarando 1.2.2.
+  `INTERNAL` disponible y no redistribuible; `NC` sujeto a su propia puerta de release;
+  `COMMERCIAL` bloqueado, solo con preparación documental y técnica.
+- G9B sigue `DESIGNED — NOT AUTHORIZED`. Ninguna otra fase, incremento o puerta queda
+  autorizada.
