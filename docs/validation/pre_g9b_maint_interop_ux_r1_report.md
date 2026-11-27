@@ -337,32 +337,65 @@ Todos los recibos tienen `candidate_commit` `ec0b9c4a…` y `candidate_tree` `3b
 `INFRA_UNIT`: la única hoja violada es `infra.static-semantic` («TEST FAILURE: hash differs
 geocedg/resources/assets-manifest.yml»). **Preexistente**: el mismo conjunto de pruebas
 (`tools/agent/tests/verification-static-semantic.Tests.ps1`) falla igual sobre un `git archive` de
-la base `0df278b9` en el scratchpad (salida 1, mismo mensaje), y ya figura en R1 §13. Como esa
-prueba se detiene en el primer fallo, se recalcularon todas las entradas de los contratos
-estáticos con `Get-VerificationCanonicalTextSha256`: 19 coinciden y solo difiere
-`assets-manifest.yml`, ajeno a este cambio (incluida la entrada nueva del validador). Con
-PowerShell 7.6.10 las suites de registro e informe ya no fallan. Prueba focal de la herramienta,
-`pwsh -NoProfile -File tools\agent\tests\workspace-profile-validation.Tests.ps1` en el candidato:
-salida 0, «G9U1 profile validation: 49/49 PASS» (desarrollo y revisión independiente).
+la base `0df278b9` (salida 1, mismo mensaje); evidencia conservada en
+`artifacts/agent/ux-r1-infra-static-semantic-base-0df278b9/` (`SHA256SUMS.txt` SHA-256
+`d8bea36fe2674f8784aefdf3b85f72bf1235e142829d18ced82257ac5aece79c`). El pin se fijó en
+`5cb2e6b3` (2026-09-09); `assets-manifest.yml` cambió por última vez en `f99a9978` (2026-11-24),
+ya en `main`, y esta rama no lo toca; ya figura en R1 §13. Como esa prueba se detiene en el
+primer fallo, se recalcularon todas las entradas de los contratos estáticos con
+`Get-VerificationCanonicalTextSha256`: 19 coinciden y solo difiere `assets-manifest.yml`
+(incluida la entrada nueva del validador). Con PowerShell 7.6.10 las suites de registro e informe
+ya no fallan.
+
+**`INFRA_UNIT` no contiene la prueba focal de la herramienta**
+(`workspace-profile-validation.Tests.ps1`; solo la invoca el verificador histórico de G9U1). Su
+evidencia ligada al candidato se conserva aparte, en
+`artifacts/agent/ux-r1-workspace-tool-ec0b9c4a/` (`SHA256SUMS.txt` SHA-256
+`6f4e3865df9fdad1cdbb3892054ba90edce1f94d8997fb7f3c1d6c6cad2dfe32`): ejecución sobre la cabeza
+documental `5466ef41` con `git diff ec0b9c4a HEAD -- tools geocedg/specs/operations apps` vacío
+(registrado en `run-record.json`, con commit y árbol de la cabeza y del candidato, comando,
+versión de PowerShell y de Pester; la prueba usa sus propias aserciones, no Pester), salida 0,
+«G9U1 profile validation: 49/49 PASS», stdout, stderr y el registro de la prueba. Una sonda de
+scratchpad (copiada en la misma carpeta, `negative-cases-probe-script.ps1`, salida en
+`negative-cases-probe.json`) ejecuta los seis casos nuevos y registra el mensaje de cada rechazo:
+el perfil vivo se acepta; «otro símbolo», «bandera», «no estable» y «no `read-only`» los rechaza la
+comprobación de identidad de la acción (validador, líneas 170-176: «The DXF reference manager
+access must stay a read-only stable action without a feature flag.»); «ausente» y «renombrada»
+los rechaza antes la lista cerrada de identificadores («Live action IDs differ from the G9U1
+catalog plus its approved amendments and the authorized Desktop actions.»), que es el mecanismo
+propio de esos dos casos. Ninguno se rechaza por una causa ajena.
 
 Diagnósticos de `STATIC` e `INTEGRATION`: solo los permanentes (`diagnostic.governance` FINDING,
 `diagnostic.historical-consistency` UNAVAILABLE). `FINAL` no se ejecutó. Los recibos de
 `6fc56d05` (§8) siguen siendo evidencia de `6fc56d05`, no del nuevo candidato.
 
-### 12.8 Descendientes documentales del nuevo candidato
-
-| Commit | Árbol | Contenido | Comprobación |
-|---|---|---|---|
-| `0fa7e0bd2ea41cc7ab866a20a72885b8dcad4137` | `1588235ad5f0c7f1549cbea4dcc1e6df91c64e58` | este §12, AD-8 y la guía focal | `documentary-descendant.ps1 -TechnicalCommit ec0b9c4a… -DocumentCommit 0fa7e0bd…` → `DOCUMENTARY_ONLY`, salida 0 (tres rutas `DOCUMENTARY`); `STATIC` `verification-fe78cabfa978432ea117d01ad6e01973`, `ACCEPTED` / `COMPLETE` (3/3), registro `artifacts/agent/ux-r1-static-0fa7e0bd` |
-| descendiente siguiente | — | solo esta tabla | `STATIC` sobre él, comunicado al coordinador |
 ### 12.7 Decisiones que quedan para el autor
 
 | Id | Pregunta |
 |---|---|
-| D-UX-1b | ¿El aviso del sidecar sigue en el texto canónico inglés (contrato actual) o debe seguir el idioma del producto (enmienda del contrato del sidecar)? |
+| D-UX-1b | ¿El aviso del sidecar sigue el idioma del producto? La letra de la resolución §4.2 («las tres representaciones de cada idioma») apunta a la opción **(b)**: el sidecar sigue el idioma, lo que exige enmendar su contrato (hoy un registro determinista, `dxf-curve-fidelity-and-approximation.md` §8, sin el idioma de la interfaz entre sus entradas). La opción **(a)** conserva ese contrato: el sidecar lleva siempre el texto canónico inglés (lo actual). La detención se debió a que (b) altera el contrato del sidecar, y §4.2 no autoriza esa enmienda |
 | D-UX-4b (resto) | Atribución de las frases de los 228/31 casos y del texto AR-1/AR-2: ¿registro RX-A2, decisión AD-5, o ambos con nota en AD-5? |
 | D-UX-3 (laguna) | Opcional: que `Run-ProfileCase` compruebe también el mensaje de rechazo (afecta a todos sus casos; no autorizado ahora) |
 | Cierre | Smoke focal del autor sobre `ec0b9c4a` y decisión de cierre y publicación sobre SHA y árbol exactos |
+
+### 12.8 Observaciones menores para la revisión tras el smoke focal
+
+Sin cambio ahora (el candidato está congelado):
+
+- D-UX-4c: las remisiones de `dxf-reference-export.md` §12.1 (línea 471) y §14 (línea 650)
+  omiten la acotación del párrafo RX-A1 («on an adversarial fixture outside the envelope … recorded
+  with its fixtures, versions, limits and results»); deberían citarla o ser remisiones puras.
+- D-UX-4b: la línea 580 dice «50 admissible references»; el registro RX-A2 dice «admissible-like».
+- D-UX-3: los seis casos negativos deberían comprobar el mensaje esperado (cambio de la prueba de
+  la herramienta, no autorizado ahora).
+
+### 12.9 Descendientes documentales del nuevo candidato
+
+| Commit | Árbol | Contenido | Comprobación |
+|---|---|---|---|
+| `0fa7e0bd2ea41cc7ab866a20a72885b8dcad4137` | `1588235ad5f0c7f1549cbea4dcc1e6df91c64e58` | este §12, AD-8 y la guía focal | `documentary-descendant.ps1 -TechnicalCommit ec0b9c4a… -DocumentCommit 0fa7e0bd…` → `DOCUMENTARY_ONLY`, salida 0 (tres rutas `DOCUMENTARY`); `STATIC` `verification-fe78cabfa978432ea117d01ad6e01973`, `ACCEPTED` / `COMPLETE` (3/3), registro `artifacts/agent/ux-r1-static-0fa7e0bd` |
+| `5466ef41823d3f2518374bafaa22a76883082bdf` | `7a814e1ad9e1a1f20492d74f9c38125047e765a7` | registro de la fila anterior | `DOCUMENTARY_ONLY`, salida 0; `STATIC` `verification-22ef9c00f04a4718a93e29fc01c985ce`, `ACCEPTED` / `COMPLETE` (3/3), registro `artifacts/agent/ux-r1-static-5466ef41` |
+| descendiente siguiente | — | evidencia U1 de la herramienta, preguntas y observaciones de §12.6–§12.8, orden de secciones | se registra en el descendiente posterior |
 
 ## Estado de salida
 
