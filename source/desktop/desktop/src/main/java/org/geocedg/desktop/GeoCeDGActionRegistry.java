@@ -80,7 +80,7 @@ public final class GeoCeDGActionRegistry {
 			"geocedg.presentation.control-layout",
 			"geocedg.document.insert-file", "geocedg.document.apply-styles",
 			"geocedg.document.insert-expert", "geocedg.document.insert-clipboard-image",
-			"geocedg.import.dxf-reference");
+			"geocedg.import.dxf-reference", "geocedg.import.dxf-reference-manager");
 
 	private final AppD app;
 	private final Map<String, Action> actions = new LinkedHashMap<>();
@@ -409,6 +409,10 @@ public final class GeoCeDGActionRegistry {
 		case "geocedg.import.dxf-reference":
 			// PRE-G9B-MAINT-A-DXF0: read-only session references, never construction objects
 			((AppGeoCeDG) app).importDxfReferenceAction();
+			break;
+		case "geocedg.import.dxf-reference-manager":
+			// PRE-G9B-MAINT-INTEROP-UX-R1: the existing manager, with no import and no mutation
+			((AppGeoCeDG) app).manageDxfReferencesAction();
 			break;
 		case "host.export.picture":
 			gui.showGraphicExport();

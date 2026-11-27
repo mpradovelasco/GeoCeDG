@@ -276,3 +276,48 @@ approved are not authorized by this decision.
 | Finding | `setXML(getXML())` replaces the document with an identical one and Classic keeps the opaque store bytes, whereas §7.2 says they are dropped; the effect is that references are kept, never lost |
 | Proposed fix | a positive «replacement happened» signal instead of the XML comparison, with a Classic test of the API route |
 | Status | **not implemented**; requires its own future author authorization |
+
+## AD-7 — author smokes of `RC`, `EXP` and `DXF1` on the INTEROP-CLOSEOUT-R1 candidate
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-27 |
+| Decided by | the author, in the instruction «GeoCeDG — PRE-G9B / GeoCeDG 1.2.3 — Encargo A» (introduction, §3 and §6.3); relayed verbatim by the coordinating session of gate A and recorded by `PRE-G9B-MAINT-INTEROP-UX-R1` |
+| Candidate | `4d5d1cefbcfa3265cc261437d293adbc0410466d` (tree `214e273f77f38a68e8f9d09c2d502690280e0e5b`), the technical candidate of INTEROP-CLOSEOUT-R1 ([closeout R1 report](pre_g9b_maint_interop_closeout_r1_report.md) §11) |
+| Guides | [RC](pre_g9b_maint_a_dxf0_rc_author_smoke_guide.md), [EXP](pre_g9b_maint_a_dxf0_exp_author_smoke_guide.md), [DXF1](pre_g9b_maint_a_dxf1_author_smoke_guide.md) |
+
+### Result recorded
+
+```text
+PRE-G9B-MAINT-A-DXF0-RC   AUTHOR_SMOKE = PASS — AUTHOR REPORTED
+PRE-G9B-MAINT-A-DXF0-EXP  AUTHOR_SMOKE = PASS — AUTHOR REPORTED
+PRE-G9B-MAINT-A-DXF1      AUTHOR_SMOKE = PASS — AUTHOR REPORTED
+```
+
+The author ran the smokes and reported their result; no agent ran or verified them.
+
+### Author's words (verbatim)
+
+> **Decisión autoral nueva:** los tres smokes de RC, EXP y DXF1 han resultado satisfactorios (`PASS — AUTHOR REPORTED`). Las observaciones están recogidas en el presente encargo.
+
+> **Smokes de RC, EXP y DXF1: PASS — AUTHOR REPORTED.**
+>
+> Observaciones:
+> - El gestor de referencias DXF existe y funciona, pero carece de acceso independiente y visible en la aplicación.
+> - La ruta 9 del smoke de Classic exige seleccionar `.ggb`, mientras que el comportamiento observado permite guardar como `.cedg`; la preservación de referencias es correcta.
+> - Se desea un procedimiento automático de importación DXF que convierta todas las entidades compatibles y aproxime opcionalmente las no convertibles, manteniendo como referencias las que no puedan aproximarse.
+
+### Where each observation is handled
+
+| Observation | Handling |
+|---|---|
+| Manager without independent, visible access | `PRE-G9B-MAINT-INTEROP-UX-R1` (Encargo A §6.1), File → Insert → Manage DXF References… |
+| Route 9 of the RC smoke asked for `.ggb` | route 9 of the RC guide corrected by `PRE-G9B-MAINT-INTEROP-UX-R1` (Encargo A §6.3); the opaque preservation it checks is unchanged |
+| Automatic DXF import procedure | a separate line of gate A (`PRE-G9B-MAINT-A-DXF-BATCH-N0/S0`), whose author decisions are recorded there, not in this entry |
+
+### Limits
+
+This entry records smoke results only. It does not mark `RC`, `EXP`, `DXF1`, any amendment
+text or the INTEROP candidate as author approved, and it authorizes no closeout, publication on
+`main`, tag, release or `FINAL`; those need an express author decision on an exact SHA and tree.
+`selfApproved=false`.

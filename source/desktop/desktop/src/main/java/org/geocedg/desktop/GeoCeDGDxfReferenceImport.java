@@ -90,6 +90,15 @@ final class GeoCeDGDxfReferenceImport {
 	}
 
 	/**
+	 * PRE-G9B-MAINT-INTEROP-UX-R1 action "Manage DXF references...": opens the same reference
+	 * manager for the current document, with or without references and without importing a
+	 * file. Opening only reads the store and the construction.
+	 */
+	void manage() {
+		manager.open(app);
+	}
+
+	/**
 	 * Imports one file into the document store.
 	 *
 	 * @param file DXF file, only read

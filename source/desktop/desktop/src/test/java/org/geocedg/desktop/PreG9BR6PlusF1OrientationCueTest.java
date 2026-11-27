@@ -657,7 +657,7 @@ class PreG9BR6PlusF1OrientationCueTest {
 
 	@Test
 	void theCatalogHoldsOneDeclarativePreferenceActionInTheViewMenu() throws Exception {
-		assertEquals(138, GeoCeDGProfile.getActions().size());
+		assertEquals(139, GeoCeDGProfile.getActions().size());
 		GeoCeDGProfile.ActionDefinition definition = GeoCeDGProfile.getActions().stream()
 				.filter(a -> "presentation.orientation-cue".equals(a.id())).findFirst()
 				.orElseThrow();
