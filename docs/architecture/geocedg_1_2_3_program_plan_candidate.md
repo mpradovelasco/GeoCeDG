@@ -174,7 +174,8 @@ inicio de G9B. Este plan no marca ningún incremento como aprobado ni `PASS`.
 A  cierre y planificación
    INTEROP-CLOSEOUT (cierre + publicación, pendiente)   INTEROP-UX-R1   DXF-BATCH-N0 ∥ DXF-BATCH-S0   ROADMAP-1.2.3
 B  implementación DXF-BATCH
-   DXF-BATCH-N0-CLOSEOUT (adopción) + INTEROP-CLOSEOUT (o dispensa autoral)
+   [DXF-BATCH-S0-R3 (solo si el autor elige D-c en DB-25)]
+   DXF-BATCH-N0-CLOSEOUT (adopción, tras DB-25) + INTEROP-CLOSEOUT (o dispensa autoral)
    → DXF-BATCH (implementación, verificación, smoke)
 C  consolidación de producto
    GEOCEDG-1.2.3-C1 (integración, defectos bloqueantes, regresión, baseline 1.2.3)
@@ -204,7 +205,7 @@ Estados de salida de la resolución focal (§14), vigentes:
 | Línea | Estado de salida |
 |---|---|
 | `PRE-G9B-MAINT-INTEROP-UX-R1` | si las verificaciones resultan aceptadas, `CORRECTED — VERIFIED CANDIDATE — PENDING AUTHOR SMOKE` |
-| `PRE-G9B-MAINT-A-DXF-BATCH-N0/S0` | `NORMATIVE CANDIDATE — PENDING AUTHOR ADOPTION` si el contrato cumple las cinco decisiones autorales y la evidencia respalda sus garantías; si DB-10, B1 u otra obligación fundamental sigue sin solución demostrada, `NORMATIVE CANDIDATE — BLOCKED ON EXPLICIT ARCHITECTURAL DECISION` |
+| `PRE-G9B-MAINT-A-DXF-BATCH-N0/S0` | `NORMATIVE CANDIDATE — PENDING AUTHOR ADOPTION` si el contrato cumple las cinco decisiones autorales y la evidencia respalda sus garantías; si DB-10, B1 u otra obligación fundamental sigue sin solución demostrada, `NORMATIVE CANDIDATE — BLOCKED ON EXPLICIT ARCHITECTURAL DECISION`. **Estado registrado por la línea en su revisión 3** (`7bbc86615505b88dbda581cba7a136cb36f9e12d`, árbol `e56476fefeaae13da52a895c7037654621c04e26`, `STATIC` `verification-241946f8dbd24066b6def362083a7051`): **`NORMATIVE CANDIDATE — BLOCKED ON EXPLICIT ARCHITECTURAL DECISION`**, con la decisión mínima DB-25; el candidato vigente es el de la rama `phase/pre-g9b-maint-a-dxf-batch-n0-s0`, donde sigue una revisión 4 de correcciones |
 | `ROADMAP-1.2.3` | `PLANNING SEQUENCE — AUTHOR APPROVED` (incrementos productivos posteriores siguen sin autorización) |
 | G9B | `DESIGNED — NOT AUTHORIZED` |
 
@@ -255,7 +256,7 @@ Identificador de la operación de cierre autoral; es distinto de la operación t
 | Objetivo y capa | Contrato candidato versionado del procedimiento (modelo de lote, entradas, opciones, identidades, clasificación por capacidad de conversión, garantías de conversión exacta, aproximación opcional con `q = 3`, tolerancia AX-D6 y `N_A ≤ 128`, resultado por entidad, informe agregado, límites, interfaz, pruebas y smokes), ADR si la decisión lo requiere, matriz de validación y prompt candidato de implementación. Alcance inicial: entidades `SPLINE` 2D admitidas por la infraestructura vigente. Capa: orquestación fuera del kernel que reutiliza importador, almacén R-c, clasificación, servicio A-DXF1, biblioteca B-spline y persistencia existentes |
 | Dependencias estrictas | Contratos aprobados R-c, exportación y A-DXF1; resultados de S0 para la decisión transaccional |
 | Dependencias convenientes | Ninguna con UX-R1 |
-| Estado actual | El candidato DXF-BATCH-N0/S0 de la rama `phase/pre-g9b-maint-a-dxf-batch-n0-s0` (worktree `GeoCeDG-wt-maint-dxf-batch-n0-s0`), en revisión bajo la resolución focal (§5–§8: DB-10, riesgo B1 de Undo asíncrono tardío, contradicciones M1–M5, disposiciones de control, presupuesto por lote). Documentos: contrato `cedg-dxf-batch-import/v1` (`CANDIDATE`), ADR 0046 (`PROPOSED`), informe S0, matriz de validación, hoja de decisiones vigente y prompt candidato (`implementationAuthorized=false`) |
+| Estado actual | `NORMATIVE CANDIDATE — BLOCKED ON EXPLICIT ARCHITECTURAL DECISION` desde la revisión 3 (`7bbc8661`); el candidato vigente es el de la rama `phase/pre-g9b-maint-a-dxf-batch-n0-s0` (worktree `GeoCeDG-wt-maint-dxf-batch-n0-s0`), donde sigue una revisión 4 con correcciones de la revisión independiente. Desbloqueo: decisión mínima DB-25 (arquitectura de la confirmación frente al tamaño del lote: D-a, presupuesto de confirmación `T_COMMIT_MAX` y techo de memoria con límite de objetos medido en la configuración del producto y rechazo de lotes mayores antes de mutar; D-b, confirmación incremental con registro completo de rollback, en tensión con «No publicar construcciones o referencias parciales durante la preparación»; D-c, caracterización focal S0-R3 de la ruta exacta de confirmación a escala). Abiertas además: DB-26 (acuñación de identidades y ruta de confirmación, integrada en DB-25/D-c), DB-6 (rechazo de Redo por presupuesto, excepción a la decisión 4) y DB-27 (mecanismo B1, en adopción). Documentos: contrato `cedg-dxf-batch-import/v1` (`CANDIDATE`), ADR 0046 (`PROPOSED`), informe S0, matriz de validación, hoja de decisiones vigente y prompt candidato (`implementationAuthorized=false`) |
 | Autorización | **Autorizado** como diseño y caracterización (encargo §1, §7, §9; resolución focal §1, §5–§8). **No se autoriza implementar DXF-BATCH antes de aprobar su contrato**, ni alterar R-c o Undo hasta su adopción |
 | Criterios de entrada | Lectura de los contratos vigentes; enmiendas necesarias escritas como texto propuesto dentro de sus propios documentos (no edita especificaciones existentes) |
 | Verificación | `STATIC` |
@@ -271,7 +272,7 @@ Identificador de la operación de cierre autoral; es distinto de la operación t
 | Objetivo y capa | Caracterizar construcción y confirmación de objetos, transacciones, Undo/Redo, instantáneas, identidades, estado modificado, persistencia, cancelación, restauración ante fallos y concurrencia frente a los invariantes del encargo §8.1, con los casos discriminantes de §8.2. Capa: pruebas y documentación. Es la tarea técnicamente más importante de la puerta A: el contrato R-c mantiene hoy las referencias fuera del Undo ordinario de `Construction` y el autor exige un único Undo/Redo del lote |
 | Dependencias estrictas | Base `5a14f806e` |
 | Dependencias convenientes | Ninguna |
-| Estado actual | Informe de caracterización S0 en la misma rama que A.2, en revisión bajo la resolución focal (§6: evidencia discriminante del riesgo B1; §7.1–§7.3: restauración del estado documental completo, recursos y rendimiento). Evidencia preservada en `artifacts/agent/dxf-batch-s0-evidence/` (anexo A) |
+| Estado actual | Informe de caracterización S0 en la misma rama que A.2, en revisión bajo la resolución focal (§6: evidencia discriminante del riesgo B1; §7.1–§7.3: restauración del estado documental completo, recursos y rendimiento). Evidencia preservada en `artifacts/agent/dxf-batch-s0-evidence/` y, de la caracterización S0-R2 de la revisión 3, en `artifacts/agent/dxf-batch-s0-r2-evidence/` (anexo A.4) |
 | Autorización | **Autorizado** como caracterización (encargo §8); no autoriza cambios en los administradores Undo |
 | Criterios de entrada | No asumir que una sola llamada a `storeUndoInfo()` resuelve el problema (§8) |
 | Verificación | `STATIC` + `PHASE` de caracterización si incorpora pruebas ejecutables (encargo §12) |
@@ -298,6 +299,22 @@ Identificador de la operación de cierre autoral; es distinto de la operación t
 
 ### 3.B Bloque B — implementación DXF-BATCH
 
+#### B.0 `PRE-G9B-MAINT-A-DXF-BATCH-S0-R3` — caracterización focal de la ruta de confirmación a escala (condicional)
+
+| Campo | Valor |
+|---|---|
+| Objetivo y capa | Solo si el autor elige D-c en DB-25: caracterizar la ruta exacta de confirmación del lote a escala (`E_commit` completo), la acuñación de etiquetas e identidades y la seguridad de hilos de la preparación, con mediciones en la configuración del producto. Capa: pruebas y documentación, sin código productivo |
+| Dependencias estrictas | Decisión autoral DB-25 con la opción D-c; candidato DXF-BATCH-N0/S0 vigente |
+| Dependencias convenientes | Revisión 4 de DXF-BATCH-N0/S0 confirmada en la rama de la línea |
+| Estado actual | Planificado y condicional; no existe si el autor no elige D-c |
+| Autorización | **No autorizado.** Incremento nuevo de caracterización que necesita autorización propia |
+| Criterios de entrada | Encargo autoral expreso con base exacta y clase de verificación congelada |
+| Verificación | `STATIC` + `PHASE` de caracterización registrada, si incorpora pruebas ejecutables |
+| Smoke | No aplica |
+| Condiciones de parada | Necesidad de código productivo, de cambios del kernel o del Undo general, o de decidir entre alternativas arquitectónicas no elegidas por el autor |
+| Entregable | Informe S0-R3 con evidencia preservada y hashes |
+| Fuera de alcance | Implementación de DXF-BATCH, adopción del contrato |
+
 #### B.1 `PRE-G9B-MAINT-A-DXF-BATCH-N0-CLOSEOUT` — cierre normativo (adopción autoral)
 
 Identificador de la operación de adopción; es distinto del diseño `PRE-G9B-MAINT-A-DXF-BATCH-N0`
@@ -307,11 +324,11 @@ Identificador de la operación de adopción; es distinto del diseño `PRE-G9B-MA
 | Campo | Valor |
 |---|---|
 | Objetivo y capa | Adopción autoral expresa del conjunto normativo de DXF-BATCH y aplicación de sus enmiendas a las especificaciones afectadas como enmiendas fechadas, con el precedente del cierre normativo de A-N2. Capa normativa |
-| Dependencias estrictas | Entregables A.2 y A.3 en su versión corregida; revisión del agente revisor independiente (encargo §4). En la medida en que la adopción enmiende o se apoye en textos de `dxf-spline-approximation/v1` que siguen `PENDING AUTHOR REVIEW` (enmiendas AX-D6, D-INT-1 y KD-1, cabecera de la especificación), la revisión autoral de esos textos, normalmente en A.0, o una dispensa autoral expresa |
+| Dependencias estrictas | Entregables A.2 y A.3 en su versión corregida; revisión del agente revisor independiente (encargo §4). En la medida en que la adopción enmiende o se apoye en textos de `dxf-spline-approximation/v1` que siguen `PENDING AUTHOR REVIEW` (enmiendas AX-D6, D-INT-1 y KD-1, cabecera de la especificación), la revisión autoral de esos textos, normalmente en A.0, o una dispensa autoral expresa. **Decisión autoral DB-25** y, si el autor elige D-c, la evidencia de B.0 (`PRE-G9B-MAINT-A-DXF-BATCH-S0-R3`) |
 | Dependencias convenientes | A.0 publicado, para que el cierre normativo parta de un `main` que ya contenga R-c, EXP y A-DXF1 |
-| Estado actual | Planificado |
+| Estado actual | Planificado; bloqueado mientras el candidato siga `BLOCKED ON EXPLICIT ARCHITECTURAL DECISION` |
 | Autorización | **No autorizado.** El autor aprobará expresamente la normativa antes del código (§13 A-2) |
-| Criterios de entrada | Decisión autoral sobre el conjunto completo de adopción: (1) contrato `cedg-dxf-batch-import/v1` (DB-1); (2) todas las enmiendas del anexo A vigente del contrato (en la revisión inicial: B-RC-1, nuevo §7.3 de `cedg-reference-store/v1` con el paso Undo del lote, y B-RC-2 a B-RC-6, B-ADR44-1, B-IMP-1, B-IMP-2, B-AX-1 y B-EXP-1); la enmienda R-c, delimitada como parte de una transacción documental compuesta (resolución focal §7), es **prerrequisito estricto** de la implementación (B.2), porque R-c §7 mantiene hoy las referencias fuera de Undo/Redo; (3) ADR 0046; (4) las decisiones de la hoja de decisiones vigente, en particular la política provisional de recursos por lote sustentada por mediciones (DB-12, sin convertir umbrales sugeridos en límite de producto, resolución focal §7.2), la cancelación conforme a la decisión autoral DB-10 de la resolución focal (cancelable mientras la importación se presente en curso, con rollback completo) y la clase de verificación congelada (DB-18); (5) la resolución demostrada del riesgo B1 de Undo asíncrono tardío (resolución focal §6) o, si no se demuestra, la decisión arquitectónica explícita que pida el candidato bloqueado. Si S0 hubiera demostrado la necesidad de ampliar la semántica compartida del kernel o del Undo, decisión autoral específica sobre esa ampliación |
+| Criterios de entrada | Decisión autoral sobre el conjunto completo de adopción: (1) contrato `cedg-dxf-batch-import/v1` (DB-1); (2) todas las enmiendas del anexo A vigente del contrato (en la revisión inicial: B-RC-1, nuevo §7.3 de `cedg-reference-store/v1` con el paso Undo del lote, y B-RC-2 a B-RC-6, B-ADR44-1, B-IMP-1, B-IMP-2, B-AX-1 y B-EXP-1); la enmienda R-c, delimitada como parte de una transacción documental compuesta (resolución focal §7), es **prerrequisito estricto** de la implementación (B.2), porque R-c §7 mantiene hoy las referencias fuera de Undo/Redo; (3) ADR 0046; (4) las decisiones de la hoja de decisiones vigente, en particular la política provisional de recursos por lote sustentada por mediciones (DB-12, sin convertir umbrales sugeridos en límite de producto, resolución focal §7.2), la cancelación conforme a la decisión autoral DB-10 de la resolución focal (cancelable mientras la importación se presente en curso, con rollback completo) y la clase de verificación congelada (DB-18); (5) la resolución demostrada del riesgo B1 de Undo asíncrono tardío (resolución focal §6; mecanismo DB-27) o, si no se demuestra, la decisión arquitectónica explícita que pida el candidato bloqueado; (6) **criterio estricto: la decisión autoral DB-25** sobre la arquitectura de la confirmación frente al tamaño del lote y, si el autor elige D-c, la evidencia S0-R3 de B.0; (7) las decisiones abiertas DB-26 (acuñación de identidades y ruta de confirmación, integrada en DB-25/D-c) y DB-6 (rechazo de Redo por presupuesto, excepción a la decisión autoral 4). Si S0 hubiera demostrado la necesidad de ampliar la semántica compartida del kernel o del Undo, decisión autoral específica sobre esa ampliación |
 | Verificación | `STATIC` (clase `DOCUMENTATION_STATUS_ONLY`) |
 | Smoke | No aplica |
 | Condiciones de parada | Cambio normativo no cubierto por la decisión autoral; conflicto con R-c §7 o con el Undo ordinario sin decisión; adopción que dependa de textos AX-D6, D-INT-1 o KD-1 no revisados ni dispensados |
@@ -535,8 +552,9 @@ Identificador de la operación de adopción; es distinto del diseño `PRE-G9B-MA
 ## 4. Publicación de INTEROP y de UX-R1
 
 **D-123-0 resuelta como preferencia (resolución focal §9):** publicación conjunta de INTEROP
-y UX-R1, una vez aprobados ambos (opción P-2 de la tabla, o P-3 si el autor añade la
-planificación). **La publicación no está autorizada todavía.** La rama integrada debe
+y UX-R1, una vez aprobados ambos. Interpretación del coordinador, no texto del autor: esa
+preferencia corresponde a la opción P-2 de la tabla, o a P-3 si el autor añade la
+planificación. **La publicación no está autorizada todavía.** La rama integrada debe
 conservar la trazabilidad de los candidatos individuales: los commits de cada candidato
 (INTEROP `4d5d1cef` y su descendiente `5a14f806e`; el candidato técnico de UX-R1 vigente y
 sus descendientes documentales) se incorporan sin reescribir ni rebasar, por avance rápido
@@ -771,8 +789,9 @@ Lectura del inventario (anexo A) frente a las condiciones, hoy:
   (`publication-audit.json`, SHA-256 `31a61fd7…`), aún sin registro versionado; el mismo
   worktree de cierre R1 contiene además, en salidas de build ignoradas y regenerables, el
   fichero de procedencia de la última construcción (`geocedg-build-provenance.properties`,
-  SHA-256 `7d561a4b…`) que sustenta D-UX-2: debe copiarse con su hash antes de cualquier
-  limpieza o construcción que lo sobrescriba;
+  SHA-256 `7d561a4b…`) que sustenta D-UX-2; el coordinador ya lo ha preservado con el
+  reflog y el origen en `artifacts/agent/interop-smoke-build-provenance/` del mismo
+  worktree (anexo A.4), y esa copia debe conservarse;
 - los cuatro worktrees de la puerta A (incluida la integración local de prueba) no entran
   en la limpieza 1 mientras sus líneas estén abiertas; sus conjuntos de evidencia del anexo
   A.4 se conservan.
@@ -810,7 +829,8 @@ procedencia.
 | `cbb602249913338c9579cbb5a8ec7fa833e95666` (árbol `2c06a37f255ad407194fa285f25dc8680682502c`), revisión 2 | correcciones de la revisión independiente: los once campos en todos los incrementos, dependencias de B.1 y B.2, clase de verificación de B.2, identificadores sin ambigüedad, OpenGeoProver, DB-10, DB-12 y DB-18 | `STATIC` | `verification-7d34f5a1f68841fdaf6828ccbe8455cd`, `ACCEPTED / COMPLETE` (3/3), código 0, `result_hash` `8ff12db65caf10efc21f99c2573166da15b66445e54feeb739abf4211214d031` (recalculado y coincidente); solo los dos diagnósticos permanentes; registro `artifacts/agent/roadmap-1-2-3-static-cbb60224` |
 | `916e555fd70d8b276c4b4662c64e746b65da5a9f` (árbol `ddb3f794029d560e922dd763723b8d3efae96d24`) | descendiente documental de `cbb60224`: resultado anterior en §10 | `STATIC` | `verification-260e6e0e7607416db71de4385a2aa40f`, `ACCEPTED / COMPLETE`, código 0, `result_hash` `2c3127e20258b3fb8516bbe3d345fa09d79670f63d87c11a8139820412568343` (recalculado y coincidente); solo los dos diagnósticos permanentes |
 | `b9c227369c82d831caac17476dc971e652fa812d` (árbol `b47fd7b2b404ffd3a9eaaf123d35720dadaaf5e1`), revisión 3 | registro de la resolución focal del autor (§2.3), estados de salida, D-123-0 y DB-10 resueltas, B.1 conciliada con la hoja de decisiones vigente, inventario actualizado (anexo A), entrada aditiva del roadmap | `STATIC` | `verification-9f6826e27ee74b8297264fd4bca817db`, `ACCEPTED / COMPLETE` (3/3), código 0, `result_hash` `c0db588ea3e710943fee4eab53ed0ed614de0d53f0d8e5d3463c25e2d476bc7b` (recalculado y coincidente); solo los dos diagnósticos permanentes; registro `artifacts/agent/roadmap-1-2-3-static-b9c22736` |
-| descendiente documental de `b9c22736` | esta fila | `STATIC` | lo informa el coordinador; no se atribuye el resultado de `b9c22736` |
+| `2681fee65210fb5b763ed5b0462d8351705addb9` (árbol `7ae5180db19c72c890c149526addaa6d5a813f08`) | descendiente documental de `b9c22736`: resultado anterior en §10 | `STATIC` | `verification-7c725dbc27d74d42b6cbdf24af9ef2eb`, `ACCEPTED / COMPLETE`, código 0, `result_hash` `492ff39cc53f436c426ff44367ca28ff478d2e1209a22e52ee39b122e76d2d00` (recalculado y coincidente); solo los dos diagnósticos permanentes |
+| revisión 4 (este commit) | conciliación con DXF-BATCH revisión 3 (estado bloqueado, DB-25 estricta en B.1, B.0 S0-R3 condicional, DB-6, DB-26, DB-27), interpretación de §4 marcada como del coordinador, inventario a las 21:47 y evidencias nuevas en A.4 | `STATIC` | se registra en un descendiente documental; no se atribuye el resultado de commits anteriores |
 
 Comando: `tools/agent/verify.ps1 -Profile STATIC -LogDirectory artifacts\agent\<carpeta>`,
 ejecutado con PowerShell desde la raíz del worktree limpio. `FINAL`, `PHASE` e
@@ -838,6 +858,10 @@ la secuencia; su registro y su detalle viven en esa hoja, no aquí:
 |---|---|---|
 | DB-10 | Cancelación una vez empezada la creación de construcciones | **decisión autoral** (resolución focal §5): no se acepta una fase de creación prolongada no cancelable; la cancelación durante el procesamiento restaura íntegramente el estado documental anterior, mientras la operación se presente como importación en curso. La recomendación anterior de la hoja (bloque de confirmación único no cancelable) no se acepta como cumplimiento. Condiciona B.1 (criterio de entrada) y el smoke de B.2 |
 | DB-12 | Política de recursos por lote | pendiente; recuento `N_objetos = Σ_i (c_i + 4)` conservado si S0 lo demuestra; el autor no convierte el umbral sugerido en límite de producto (§7.2); política provisional sustentada por mediciones y rechazo antes de mutar el documento. Este plan no cita ningún valor |
+| DB-25 | Arquitectura de la confirmación frente al tamaño del lote (decisión mínima que desbloquea el contrato): D-a, D-b o D-c | pendiente; **criterio estricto de entrada de B.1**; si el autor elige D-c, abre B.0 (`PRE-G9B-MAINT-A-DXF-BATCH-S0-R3`), que necesita autorización propia |
+| DB-26 | Acuñación de identidades y ruta de confirmación | pendiente; integrada en DB-25/D-c |
+| DB-6 | Rechazo de Redo por presupuesto | pendiente; excepción a la decisión autoral 4 (Redo restaura todo el lote) que el autor debe decidir expresamente |
+| DB-27 | Mecanismo del riesgo B1 de Undo asíncrono tardío | pendiente, en adopción; parte del criterio (5) de B.1 |
 | DB-18 | Clase de verificación, fase y smokes | pendiente; la recomendación registrada en la hoja es `INTEGRATED_PHASE`; clase congelada por declaración autoral antes de B.2 (`verification-levels.md` §12.8) |
 
 ## Anexo A. Inventario de solo lectura de worktrees y ramas de INTEROP y de la puerta A (2026-11-27)
@@ -860,14 +884,14 @@ ninguna otra rama del conjunto inventariado.
 | `GeoCeDG-wt-maint-interop-integration` | `integration/pre-g9b-maint-interop` | `17179069b70e` | `8e409da23420` | 0 / 0 | 22 | 16 781 443 / 1 022 |
 | `GeoCeDG-wt-maint-interop-closeout-r1` | `closeout/pre-g9b-maint-interop-r1` | `5a14f806e292` | `8b8c5a21201b` | 0 / 0 | 22 | 6 889 713 / 337 |
 | `GeoCeDG-wt-maint-a-n2` | `phase/pre-g9b-maint-a-n2-closeout` | `9547ed7979bb` | `0244b10ed2d6` | 0 / 0 | 1 | 58 708 362 / 8 548 |
-| `GeoCeDG-wt-maint-interop-ux-r1` (puerta A, actualizado 20:52) | `closeout/pre-g9b-maint-interop-ux-r1` | `0df278b9c824` | `3ec560644dc3` | 0 / 0 | 21 | 13 219 165 / 1 757 |
-| `GeoCeDG-wt-maint-dxf-batch-n0-s0` (puerta A, actualizado 20:52) | `phase/pre-g9b-maint-a-dxf-batch-n0-s0` | `2743d404013b` | `9759e1169566` | 0 / 0 | 21 | 245 920 / 78 |
-| `GeoCeDG-wt-maint-gate-a-integration` (puerta A, nuevo, 20:52) | `integration/pre-g9b-maint-gate-a` | `a1d7d1fc41db` | `0a0bb6795382` | 0 / 0 | 1 | 52 713 / 55 |
-| `GeoCeDG-wt-maint-roadmap-1-2-3` (puerta A, 20:52, antes de la revisión 3) | `phase/pre-g9b-maint-roadmap-1-2-3` | `916e555fd70d` | `ddb3f794029d` | 0 / 0 | 1 | registros `STATIC` de esta línea |
+| `GeoCeDG-wt-maint-interop-ux-r1` (puerta A, actualizado 21:47) | `closeout/pre-g9b-maint-interop-ux-r1` | `ec0b9c4aa61a` | `3ba8efb752f0` | 0 / 0 | 21 | 21 867 871 / 3 195 |
+| `GeoCeDG-wt-maint-dxf-batch-n0-s0` (puerta A, actualizado 21:47) | `phase/pre-g9b-maint-a-dxf-batch-n0-s0` | `7bbc86615505` | `e56476fefeaa` | 2 cambios locales en curso del agente de la línea (revisión 4; no inspeccionados) / 0 | 21 | 589 837 / 137 |
+| `GeoCeDG-wt-maint-gate-a-integration` (puerta A, 21:47, sin cambios desde 20:52) | `integration/pre-g9b-maint-gate-a` | `a1d7d1fc41db` | `0a0bb6795382` | 0 / 0 | 1 | 52 713 / 55 |
+| `GeoCeDG-wt-maint-roadmap-1-2-3` (puerta A, 21:47, antes de la revisión 4) | `phase/pre-g9b-maint-roadmap-1-2-3` | `2681fee65210` | `7ae5180db19c` | 0 / 0 | 1 | registros `STATIC` de esta línea |
 
 Las filas de INTEROP reflejan el primer inventario (antes de los commits de esta línea);
 a las 20:52 del 2026-11-27 sus ramas seguían en las mismas cabezas y sus worktrees seguían
-limpios. Las filas de la puerta A se actualizaron a las 20:52: las líneas UX-R1 y
+limpios. Las filas de la puerta A se actualizaron a las 21:47 (antes, a las 20:52): las líneas UX-R1 y
 DXF-BATCH se están revisando a la vez por otros agentes bajo la resolución focal, por lo
 que sus cabezas pueden haber avanzado después; sus worktrees no se han tocado. Las entradas
 ignoradas son `artifacts/agent/` y salidas regenerables de Gradle (`.gradle/`, `build/`);
@@ -903,10 +927,10 @@ la evidencia está en `artifacts/agent/`:
 | `phase/pre-g9b-maint-a-n2-r4` | `cadad2b5630e` | `47edc050828b` | 0 / 3 | sí | 0 |
 | `phase/pre-g9b-maint-a-n2-adoption` | `ea38a168472b` | `3b5f2f9952f7` | 0 / 11 | sí | 0 |
 | `phase/pre-g9b-maint-p0-planning` | `e79ace7d1473` | `9c43dfa5548a` | 0 / 69 | sí | 0 |
-| `closeout/pre-g9b-maint-interop-ux-r1` (20:52) | `0df278b9c824` | `3ec560644dc3` | 59 / 0 | no | 0 |
-| `phase/pre-g9b-maint-a-dxf-batch-n0-s0` (20:52) | `2743d404013b` | `9759e1169566` | 55 / 0 | no | 0 |
-| `phase/pre-g9b-maint-roadmap-1-2-3` (20:52, antes de la revisión 3) | `916e555fd70d` | `ddb3f794029d` | 57 / 0 | no | 0 |
-| `integration/pre-g9b-maint-gate-a` (20:52) | `a1d7d1fc41db` | `0a0bb6795382` | 68 / 0 | no | 3 (`cf47b839`, `fbf96d14`, `a1d7d1fc`: fusiones `--no-ff` de DXF-BATCH y de esta planificación sobre la cabeza UX `0df278b9`, e informe coordinado) |
+| `closeout/pre-g9b-maint-interop-ux-r1` (21:47) | `ec0b9c4aa61a` | `3ba8efb752f0` | 61 / 0 | no | 2 (`ef22025a`, `ec0b9c4a`: resolución focal, aún no fusionados en la integración local) |
+| `phase/pre-g9b-maint-a-dxf-batch-n0-s0` (21:47) | `7bbc86615505` | `e56476fefeaa` | 56 / 0 | no | 1 (`7bbc8661`, revisión 3, aún no fusionada en la integración local) |
+| `phase/pre-g9b-maint-roadmap-1-2-3` (21:47, antes de la revisión 4) | `2681fee65210` | `7ae5180db19c` | 59 / 0 | no | 2 (`b9c22736`, `2681fee6`, aún no fusionados en la integración local) |
+| `integration/pre-g9b-maint-gate-a` (21:47) | `a1d7d1fc41db` | `0a0bb6795382` | 68 / 0 | no | 3 (`cf47b839`, `fbf96d14`, `a1d7d1fc`: fusiones `--no-ff` de DXF-BATCH y de esta planificación sobre la cabeza UX `0df278b9`, e informe coordinado) |
 
 Las cadenas son lineales: cada rama de INTEROP está contenida en la siguiente
 (RC-S0 y DXF1-S0 → RC → EXP → DXF1 → integración → cierre R1 → ramas de la puerta A).
@@ -930,8 +954,9 @@ respecto de las ramas de incremento (`03a2cc84`, `002bf888`, `8f8f4de0`, `171790
 
 | Conjunto | Ubicación | Identidad |
 |---|---|---|
-| Evidencia S0 de DXF-BATCH | `GeoCeDG-wt-maint-dxf-batch-n0-s0/artifacts/agent/dxf-batch-s0-evidence/` | 21 ficheros listados en `SHA256SUMS.txt` (SHA-256 del manifiesto `a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764`); 23 ficheros en la carpeta, manifiesto incluido; 193 585 bytes |
-| Recibos de UX-R1 | `GeoCeDG-wt-maint-interop-ux-r1/artifacts/agent/ux-r1-*` | `STATIC` sobre `6fc56d05`, `32c3e44c`, `2b423b7f`, `0a748fb1` y `0df278b9`; `PHASE` A-DXF0, RC, EXP y DXF1 e `INTEGRATION` sobre `6fc56d05`; evidencia de inventario de `4d4418f4` (11 carpetas, 1 756 ficheros a las 20:52); los recibos de candidatos posteriores se añaden al conjunto |
-| Procedencia de construcción del cierre R1 (D-UX-2) | `GeoCeDG-wt-maint-interop-closeout-r1/source/desktop/desktop/build/{generated/resources/geocedgProvenance,resources/main}/org/geocedg/desktop/export/geocedg-build-provenance.properties` | SHA-256 `7d561a4b1bc90edd954c7cb1cd5bbd984b0794bd1c4bd07ded0289af9d3e6b5b` (comprobado en la copia de `resources/main`); salida de build ignorada y regenerable: copiar con su hash antes de limpiar o reconstruir |
+| Evidencia S0 de DXF-BATCH | `GeoCeDG-wt-maint-dxf-batch-n0-s0/artifacts/agent/dxf-batch-s0-evidence/` | 21 ficheros listados en `SHA256SUMS.txt` (SHA-256 del manifiesto `a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764`); 23 ficheros en la carpeta a las 20:52, manifiesto incluido; 193 585 bytes. Añadido posterior `SHA256SUMS-addendum.txt` (SHA-256 `57f6290930470b3c1338cd0b9f4e0fee4597df8828cec67c3bb986114ce91df3`); `SHA256SUMS.txt` sin cambio |
+| Evidencia S0-R2 de DXF-BATCH (revisión 3) | `GeoCeDG-wt-maint-dxf-batch-n0-s0/artifacts/agent/dxf-batch-s0-r2-evidence/` | 30 ficheros listados en `SHA256SUMS.txt` (SHA-256 del manifiesto `58b005612d8f9239307cde666894c28f77abda38d1776d51f727792d9cc1b550`) |
+| Recibos de UX-R1 | `GeoCeDG-wt-maint-interop-ux-r1/artifacts/agent/ux-r1-*` | `STATIC` sobre `6fc56d05`, `32c3e44c`, `2b423b7f`, `0a748fb1`, `0df278b9` y `ec0b9c4a`; `PHASE` A-DXF0, RC, EXP y DXF1 e `INTEGRATION` sobre `6fc56d05`; `PHASE` A-DXF0, RC, EXP y DXF1 sobre `ec0b9c4a` (verificación del candidato de la resolución focal en curso a las 21:47); evidencia de inventario de `4d4418f4` y `ef22025a` (17 carpetas a las 21:47); los recibos de candidatos posteriores se añaden al conjunto |
+| Procedencia de construcción de los smokes INTEROP (D-UX-2) | preservada por el coordinador en `GeoCeDG-wt-maint-interop-closeout-r1/artifacts/agent/interop-smoke-build-provenance/`: `geocedg-build-provenance.properties` (SHA-256 `7d561a4b1bc90edd954c7cb1cd5bbd984b0794bd1c4bd07ded0289af9d3e6b5b`), `closeout-r1-head-reflog.txt`, `origin.txt` | `SHA256SUMS.txt` con SHA-256 `faa005a3c28dbf46f3a60f0ed372b59fc7a79c9e222cc40743f897f6182c37e1`; las copias originales siguen en las salidas de build ignoradas del worktree |
 | Registros de la integración local de prueba | `GeoCeDG-wt-maint-gate-a-integration/artifacts/agent/gate-a-integration-static-*` | `STATIC` sobre `fbf96d14` y `a1d7d1fc` |
 | Recibos del cierre R1, conjuntos C-4 y auditoría de publicación de A-N2 | §9.1, condición 7 | sin cambio |
