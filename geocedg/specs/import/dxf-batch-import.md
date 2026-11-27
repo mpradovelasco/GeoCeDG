@@ -2,14 +2,16 @@
 
 | Field | Value |
 |---|---|
-| Status | **CANDIDATE — PENDING AUTHOR REVIEW.** `selfApproved=false`. Written by `PRE-G9B-MAINT-A-DXF-BATCH-N0` (normative design only). Nothing here is adopted, approved or authorized. The transaction (§12) is finalized on the evidence of the characterization `PRE-G9B-MAINT-A-DXF-BATCH-S0` ([report](../../../docs/validation/pre_g9b_maint_a_dxf_batch_s0_characterization_report.md) §11), which answers the twelve points of §17 (evidence preserved in `artifacts/agent/dxf-batch-s0-evidence/`, §17.1), and revised after the independent review of the committed candidate `3529ce965` (late confirmation store, companion form, control-layout limit, narrowing of decision 5). The points S0 did not probe stay as required tests and residual risks (§17.2). The contract contradicts the approved `cedg-reference-store/v1` (§0, §7, §13, §16) on purpose, to meet author decision 3: it cannot be implemented before the author decides the amendments of Annex A. The implementing increment `PRE-G9B-MAINT-A-DXF-BATCH` is not authorized |
+| Status | **NORMATIVE CANDIDATE — BLOCKED ON EXPLICIT ARCHITECTURAL DECISION** (revision 4, 2026-11-27, on the S0-R2 evidence). `selfApproved=false`. Nothing here is adopted, approved or authorized. Reason for the blocked state (§12.9): S0-R2 demonstrates a brief atomic commit (about 0.9 s) only up to about 2 000 created objects on the test JVM; the exact commit route (reload of the prepared auxiliary construction) is demonstrated only for one reference; above that size no measured route offers both cancellation until the end and no prolonged non-cancellable phase. The contract therefore does **not** claim compliance with author decision 5 for arbitrary batch sizes. The minimal decision is DB-25 (alternatives D-a, D-b, D-c with measured costs, §12.9). The contract also contradicts the approved `cedg-reference-store/v1` (§0, §7, §13, §16) on purpose, to meet author decision 3; it cannot be implemented before the author adopts it with the amendments of Annex A. The implementing increment `PRE-G9B-MAINT-A-DXF-BATCH` is not authorized |
 | Contract identifier | `cedg-dxf-batch-import/v1` |
 | Base | `5a14f806e29244fe68611d87353620731dac27b3` (tree `8b8c5a21201b1436883ce32c8b1a019c2e396b33`), documentary descendant of the INTEROP-CLOSEOUT-R1 candidate `4d5d1cef`; neither is approved or published |
-| Architectural layer | Orchestration outside the geometric kernel (AGENTS §4: «orchestration, batch analysis, validation, or reporting»; «an import/export adapter»): a pure batch model in the importer packages, a Desktop controller, and one GeoCeDG-owned Undo companion (§12) |
+| Architectural layer | Orchestration outside the geometric kernel (AGENTS §4: «orchestration, batch analysis, validation, or reporting»; «an import/export adapter»): a pure batch model in the importer packages, a Desktop controller, and one GeoCeDG-owned Undo companion (§12.6) |
 | Decision | [ADR 0046](../../../docs/adr/0046-single-undo-step-for-dxf-batch-import.md) (proposed) |
 | Companion documents | [S0 characterization report](../../../docs/validation/pre_g9b_maint_a_dxf_batch_s0_characterization_report.md); [validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md); [author decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md); [candidate implementation prompt](../../../.github/prompts/tasks/pre-g9b-maint-a-dxf-batch-implementation.prompt.md) |
 | Contracts it composes | [`dxf-spline-reference/v1`](dxf-spline-reference.md); [`cedg-reference-store/v1`](reference-store.md); [`dxf-spline-approximation/v1`](dxf-spline-approximation.md) with amendments AX-D6, D-INT-1, KD-1; [`bspline-2d/v1`](../curves/bspline-2d.md); interplay with [`cedg-reference-export/v1`](../export/dxf-reference-export.md) |
-| Proposed amendments | Annex A (text proposed here, reconciled with S0 report §8; no approved specification is edited by this increment) |
+| Proposed amendments | Annex A (text proposed here; no approved specification is edited by this increment) |
+| History | Revision 1 (N0 draft): chunked cancellable creation. Revision 2 (after S0 and the independent review of `3529ce965`): one non-cancellable creation block (former option A of DB-10). Revision 3: eight-step composite transaction after the author's focal resolution (§1.3); superseded note in §5.2. Revision 4: S0-R2 evidence integrated (§12, §15, §17); state set to blocked |
+| Evidence | S0: `artifacts/agent/dxf-batch-s0-evidence/` (21 files, `SHA256SUMS.txt` SHA-256 `a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764`); S0-R2: `artifacts/agent/dxf-batch-s0-r2-evidence/` (30 files, `SHA256SUMS.txt` SHA-256 `58b005612d8f9239307cde666894c28f77abda38d1776d51f727792d9cc1b550`); both ignored by Git in the worktree `GeoCeDG-wt-maint-dxf-batch-n0-s0`. All figures are from one workstation and a Desktop test JVM with a 512 MiB maximum heap; «demonstrated» means «observed in the cited probe, on a probe model, at the cited size», never a product guarantee |
 
 ## 0. Status and boundary
 
@@ -23,16 +25,17 @@ It **composes** existing approved behavior and adds no geometric semantics. The 
 admission predicates, the reference record, the store, the conversion criterion, the fitting
 method, its constants, its measures, the provenance block and the family are those of the
 contracts above, referenced by section and never restated. The batch adds only: the batch
-model, its options, its per-entity outcomes and report, its transaction (atomicity per
-construction, one Undo step for the whole batch, cancellation and rollback), and its resource
-limits.
+model, its options, its per-entity outcomes and report, its composite document transaction
+(atomicity per construction, one Undo step for the whole batch, cancellation with complete
+rollback), and its resource policy.
 
 Three entities stay distinct (D-A-N2-1, `dxf-spline-approximation/v1` §0): the reference
 (external datum, no CeDG authority), the construction (an ordinary CeDG object with its own
 definition, identity and dependencies) and any render or export. The batch never turns a
-reference into a `GeoElement`, a DAG node or a dependency of a construction, and never
-associates a reference with a construction except by the `referenceId` written in the
-construction's provenance block when the batch creates it.
+reference into a `GeoElement`, a DAG node or a dependency of a construction, never turns the
+reference store into `Construction` objects, and never associates a reference with a
+construction except by the `referenceId` written in the construction's provenance block when
+the batch creates it.
 
 The manual procedure (import, then «Convert to B-spline» or «Approximate…» per reference in the
 reference manager) stays available and unchanged.
@@ -42,7 +45,7 @@ reference manager) stays available and unchanged.
 ### 1.1 Decisions of 2026-11-27 (verbatim)
 
 Author instruction «GeoCeDG — PRE-G9B / GeoCeDG 1.2.3 — Encargo A», 2026-11-27, §3. The full
-instruction is held by the coordinating session; the excerpts below are verbatim.
+instructions are held by the coordinating session; the excerpts below are verbatim.
 
 > Se desea un procedimiento automático de importación DXF que convierta todas las entidades compatibles y aproxime opcionalmente las no convertibles, manteniendo como referencias las que no puedan aproximarse.
 >
@@ -64,12 +67,29 @@ instruction is held by the coordinating session; the excerpts below are verbatim
 > **Estado guardado:** una importación cancelada o revertida no debe alterar indebidamente el estado previo de documento modificado.
 > **Separación semántica:** el Undo conjunto no convierte referencias en `GeoElement` ni en entradas del DAG.
 
-The same instruction (§7, §7.1, §7.2, §8.3) fixes the two modes, the processing steps, the
-initial scope (2D `SPLINE` admitted by the current infrastructure), the parameters (§6 here),
-the placement outside the kernel with reuse of the existing components, and the preference
-for a composite document operation without general changes to the Undo managers. This
-contract implements those directions; where it needs a choice the instruction does not fix,
-the choice is an open decision of the [author decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md) (ids `DB-n`).
+### 1.3 Focal resolution of 2026-11-27 (verbatim excerpts, §5, §6, §7)
+
+> No se acepta una interpretación que haga que el lote deje de ser cancelable durante una fase prolongada de creación de construcciones.
+> La regla aprobada permanece: Si el usuario cancela durante el procesamiento de la importación, se restaurará íntegramente el estado documental anterior a esa importación.
+> La operación deberá seguir permitiendo cancelación mientras se presente al usuario como importación en curso, sin simular finalización ni desactivar prematuramente la cancelación.
+>
+> 1. Lectura, admisión y clasificación. 2. Preparación de referencias. 3. Cálculo de conversiones y aproximaciones. 4. Preparación de construcciones, identidades y procedencias. 5. Validación global. 6. Confirmación atómica. 7. Un único registro Undo. 8. Publicación del resultado y finalización de la interfaz.
+>
+> La confirmación deberá tener un punto de linealización explícito y un protocolo definido frente a cancelación concurrente. Una cancelación aceptada antes de la confirmación obliga a rollback completo. Una vez finalizada y confirmada la operación, Undo será el mecanismo para revertir el lote. No introducir una fase no cancelable prolongada bajo el estado «Procesando».
+>
+> La propuesta normativa deberá establecer el mecanismo por el que una tarea tardía queda impedida de publicar un resultado correspondiente a una transacción cancelada.
+>
+> La extensión de Undo de R-c debe quedar expresamente delimitada como parte de una transacción documental compuesta. No convertir el almacén de referencias en un conjunto de objetos de `Construction`.
+>
+> La restauración deberá preservar el estado completo previo, no únicamente XML geométrico y referencias.
+
+The resolution also fixes: prepare outside the active document and publish nothing partial
+during preparation (§5.1); no prolonged event-thread block and no success declared before the
+document state is stable (§5.3); if a brief commit is not demonstrable, characterize
+alternatives, including incremental confirmation with a complete rollback log, and state the
+blocker (§5.2); the resource count `N = Σ_i (c_i + 4)` with 40 000 not to be turned into a limit
+(§7.2); no global linear complexity claim (§7.3). Where this contract needs a choice those texts
+do not fix, it is an open decision of the [author decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md) (`DB-n`).
 
 ## 2. Authority
 
@@ -86,17 +106,22 @@ mechanism; they are not a second copy of the code.
 
 | # | Fact | Consequence |
 |---|---|---|
-| B1 | `DxfSplineReader.read` returns one `DxfImportReport` (file cause, admitted records in file order, rejected entities with causes); it is pure | phase 1 reuses it unchanged |
-| B2 | `GeoCeDGDxfReferenceSession.addAll` checks strings and budget of the whole import, mints ids against the **live** ids only, and publishes at once (document modified, no Undo); `install` is a non-throwing swap that does not mark the document modified; the live store is one immutable snapshot [S1, M2, I1] | the batch does not call `addAll` before confirmation; it uses a candidate snapshot and additive swaps; minting must also exclude ids retained for Redo (§7) |
+| B1 | `DxfSplineReader.read` returns one `DxfImportReport` (file cause, admitted records in file order, rejected entities with causes); it is pure | step 1 reuses it unchanged |
+| B2 | `GeoCeDGDxfReferenceSession.addAll` checks strings and budget of the whole import, mints ids against the **live** ids only, and publishes at once (document modified, no Undo); `install` is a non-throwing swap that does not mark the document modified; the live store is one immutable snapshot [S1, M2, I1] | the batch never calls `addAll`; it prepares a candidate snapshot and publishes it by a swap at the commit; minting also excludes ids retained for Redo (§7) |
 | B3 | `DxfConversionOffer.of` classifies `CONVERT`, `APPROXIMATE` or `NONE`; the service also requires `RuntimeFeatureService.mayCreateLocusV2` [K6] | the batch classification and access rule are these, unchanged |
-| B4 | `DxfReferenceConversionService` reads the reference **by id through the `DxfReferenceStoreSnapshotProvider` given to its constructor** at every step; `compute` is pure and cancellable before each evaluation; `create` builds route R2, attaches the block, self-checks, calls `kernel.storeUndoInfo()` once per creation; its rollback removes objects in reverse and, if XML differs, reprocesses the captured XML — a failure of that restoration is only logged [K4, K7, T1, C1] | the batch passes a provider over its candidate snapshot; it needs an additive batch mode without `storeUndoInfo` and in which a failed XML restoration is a global failure |
-| B5 | Desktop Undo stores are asynchronous: each store runs on a thread, prunes the Redo states, calls `notifyUnsaved()` and swallows its exceptions; `GeoCeDGUndoManager` counts pending stores and marks `degraded` on an exception (`isQuiescent()`); `FileAppState.equalsTo` is always false; `MAX_CAPACITY = 100` [U2, U3, U4, U9] | the confirmation must start from quiescence, store once, wait, and verify exactly one new command; one Undo step per entity is impossible beyond 99 entities |
-| B6 | `GeoCeDGUndoManager` already attaches an immutable companion to its own Undo states (`NativeFileAppState`), overrides `undo()`/`redo()`, and offers `detach()`/`attach()` of the original command objects and cursor; its `runOwnedHistoryOperation` restores cursor and history on failure **only when the history contains a native Locus V2 state** (`GeoCeDGUndoManager.java:470-473`) [U7, U8] | hook point of the batch companion; the batch's own Undo/Redo handling restores the cursor itself |
-| B6b | With control layouts, the inherited `UndoManagerD.createUndoState` returns its **private** `ControlLayoutFileState` (`UndoManagerD.java:112-122`), which GeoCeDG cannot subclass or extend | the companion is **not** an `AppState` subclass: it is a side table keyed by the `UndoCommand`, disposed by diffing the history in the GeoCeDG overrides (§12.4) |
-| B6c | The inherited Undo history generation advances only in `commitUndoBaseline`; a store scheduled for an older generation discards itself (`UndoManagerD.java:70-93`, `208-215`); Insert File neutralizes pending stores by detaching the history, committing a temporary baseline and re-attaching the original commands (S0 T3) | the batch neutralizes a pending confirmation store the same way (§12.5) |
-| B7 | `processXMLString` resets the document UUID and **rejects any XML carrying a control layout** (`MyXMLio.java:218-219`, `436-440`; attribute written by `Construction.java:1595`); reprocessing recreates object instances [T2, I3, S0 P04b] | a rollback by XML must restore the UUID and the session state (selection, mode), as Insert File does (`GeoCeDGDocumentInsertion.restoreSession`); in documents with control layouts the XML route is unavailable (§12.5) |
-| B8 | Every `setLabel` notifies the Construction Protocol view, which recomputes the height of **all** rows: creating N constructions costs O(N²) (137 s for 100 references); the existing switch `setNotifyConstructionProtocolViewAboutAddRemoveActive(false)` (used by `Construction.setStep`) makes it linear: 400 references in 4.7 s of creation plus 1.4 s of view refresh (the faster 3.3 s figure is the views-detached mode, not chosen) [K2, K3, C4; P09, P10, P12] | the commit block suppresses that notification with the existing API and refreshes the view once |
-| B9 | `isSaved()` is the saved flag **or** the absence of save-relevant content; inherited Undo/Redo never restore «saved» [M1, M3, P08] | the batch captures and restores the flag itself, not `isSaved()` |
+| B4 | `DxfReferenceConversionService` reads the reference by id through the `DxfReferenceStoreSnapshotProvider` given to its constructor; `compute` is pure and cancellable before each evaluation; `create` builds route R2 **in the live construction**, attaches the block, self-checks in an isolated `MacroKernel`, calls `kernel.storeUndoInfo()` once per creation; its rollback removes objects in reverse and, if XML differs, reprocesses the captured XML — a failure of that restoration is only logged; its final `catch (RuntimeException)` maps any unexpected exception to `CONSTRUCTION_REJECTED` [K4, K5, K7, T1, C1] | the batch needs an additive mode that prepares the constructions **outside the active document** (§12.3) and never relies on the per-entity live rollback |
+| B5 | Desktop Undo stores are asynchronous: `UndoManagerD.storeUndoInfo` starts a thread whose body writes the state, adds the command, prunes Redo, calls `notifyUnsaved()` and swallows its exceptions; `GeoCeDGUndoManager` counts pending stores (`isQuiescent()`, `degraded`); `MAX_CAPACITY = 100` [U2, U4, U9] | an asynchronous store started by the batch could land after a rollback (finding B1); one Undo step per entity is impossible beyond 99 entities |
+| B5b | The inherited manager also stores **synchronously** where it chooses to: `commitUndoBaseline` (`synchronized`), and the protected members `createUndoState`, `captureUndoXML`, `maybeStoreUndoCommand`, `pruneStateList`, `notifyUnsaved`, `storeAndNotifyUnsaved`; the asynchronous store body and the baseline are both `synchronized` on the manager | synchronous batch store and serialization of the commit against stale stores (§12.7, B13) |
+| B6 | `GeoCeDGUndoManager` overrides `undo()`/`redo()` and offers `detach()`/`attach()` of the original command objects and cursor; its `runOwnedHistoryOperation` restores cursor and history on failure **only when the history contains a native Locus V2 state** (`GeoCeDGUndoManager.java:470-473`) [U7, U8] | the batch's own Undo/Redo handling restores the cursor itself |
+| B6b | With control layouts, the inherited `UndoManagerD.createUndoState` returns its **private** `ControlLayoutFileState` (`UndoManagerD.java:112-122`) | the companion is a side table keyed by `UndoCommand`, not an `AppState` subclass (§12.6) |
+| B6c | The inherited history generation advances only in `commitUndoBaseline`; a store scheduled for an older generation deletes its state and returns **before any effect** (no add, prune, `notifyUnsaved` or `onStoreUndo`) (`UndoManagerD.java:70-93`, `208-215`); Insert File neutralizes pending stores by `detach()`, a temporary baseline and `attach()` (S0 T3); `attach()` alone does **not** advance the generation [S0-R2 R2.2 S2d] | generation barrier and closing baseline of the B1 protocol (§12.7) |
+| B7 | `processXMLString` resets the document UUID even when appending, and rejects any XML carrying a control layout (`MyXMLio.java:218-229`, `436-440`; attribute written by `Construction.java:1595`); reprocessing recreates object instances [T2, I3, S0 P04b] | XML replay is not a rollback route for documents with control layouts and never restores the complete document state by itself (§12.8) |
+| B8 | Every `setLabel` notifies the Construction Protocol view, which recomputes the height of **all** rows (about 92 % of the late-decile samples); the existing switch `setNotifyConstructionProtocolViewAboutAddRemoveActive(false)` removes that term (factor ≈ 65 at 100 references), but the per-entity cost still grows with the document (indexed-label generation, the service's whole-construction XML capture per entity, spatial-identity publication, ordered insertion of drawables): the revision-1 «linear» claim is withdrawn [K2, K3, C4; P09, P10, P12; S0-R2 R2.7] | creation cost grows super-linearly; it is done outside the active document (§12.3) |
+| B11 | Importing prepared **element fragments** into the live document (strict or non-strict clipboard route, appending `processXMLString`, full reload of the live XML with the fragment added) leaves every `BSpline` curve **undefined** (`NOT_APPLICABLE_UNDEFINED`): the family's `GeoLocusV2` output needs its `geocedgSpatial` identity records, which a fragment does not carry. Reloading the **whole construction of the auxiliary document** (with its `geocedgSpatial` section) gives defined, `APPLICABLE` curves — observed for **one** reference [S0-R2 R2.5, R2-6b, R2-6c] | the only exact commit route known is the whole-construction reload; fragment import is excluded |
+| B12 | A strict fragment import **silently redefined** a user object created meanwhile with a label the fragment used [S0-R2 R2.5 h2] | the commit must verify that the live document is unchanged since preparation (§12.5) |
+| B13 | A synchronous store of one Undo command is possible in a GeoCeDG method using only inherited `protected` members (`createUndoState`, `maybeStoreUndoCommand`, `pruneStateList`, `notifyUnsaved`): 1 ms, no thread, one command, accounting intact [S0-R2 R2.2 h3, probe prototype installed by reflection] | linearization point (§12.5, §12.7) |
+| B14 | Restoring the construction from an Undo baseline through the **native Undo reader** restores the complete document state, control layout and native Locus V2 inputs included; generic `processXMLString` refuses control-layout documents before mutation [S0-R2 R2.4 L1, L2, L3] | complete-state rollback route (§12.8) |
+| B9 | `isSaved()` is the saved flag **or** the absence of save-relevant content; inherited Undo/Redo never restore «saved» [M1, M3, P08] | the batch captures and restores the flag itself |
 | B10 | `DxfConversionSessionReport` keeps the last 100 entries in memory | a batch needs its own report (§14) |
 
 ## 4. Scope
@@ -107,43 +132,84 @@ mechanism; they are not a second copy of the code.
 | mode «references only» and mode «references and constructions» (§6) | a dynamic link between reference and construction; refitting on change; `R-d` |
 | exact conversion where `DxfConversionOffer` says `CONVERT` | approximating a convertible reference (AX-D8) |
 | optional approximation with the approved method and constants | another method, a certified bound (`MAINT-A-DXF1b`), weights in the result (`MAINT-A-R`), automatic degree change |
-| one Undo step for the whole batch; cancellation and rollback | a change to the upstream Undo managers, `Construction`, `MyXMLHandler`, the kernel or the store schema |
+| one Undo step for the whole batch; cancellation with complete rollback | a change to inherited or shared Undo classes, `Construction`, `MyXMLio`, `MyXMLHandler`, the kernel or the store schema |
 | per-entity outcome, aggregate report, progress, cancel | a persisted batch record or history (D-R1-5) |
 | Desktop GeoCeDG product | GeoCeDG Classic, Web, API entry points |
 
-## 5. Batch model
+## 5. Batch model — the composite document transaction
 
-A batch is one execution of the procedure on one DXF file for the open document. Its phases:
+### 5.1 The eight steps
 
-| Phase | Thread | Effect on the document | Cancellation |
+A batch is one execution of the procedure on one DXF file for the open document, as **one
+composite document transaction** in the eight steps of the author's resolution:
+
+| Step | Where | Effect on the active document | Cancel |
 |---|---|---|---|
-| 1. Read | worker (pure) | none | yes: discard |
-| 2. Configure | event thread (dialog) | none | dialog Cancel |
-| 3. Prepare | worker (pure): admit into a candidate list, classify, compute exact data and fits | none | yes: discard (no rollback needed) |
-| 4. Commit block | event thread, **one** uninterrupted block under the modal progress dialog | capture, create every construction, check, store one Undo point, swap the store | option A (recommended, DB-10): **no**, only global failures, followed by the rollback of §12.5; option B: yes between entities, followed by the same rollback |
-| 5. Report | event thread | none | — |
+| 1. Read, admit, classify | worker (pure) | none | yes → discard |
+| 2. Prepare references | worker (pure): candidate store snapshot with new ids (§7) | none: the live store is untouched | yes → discard |
+| 3. Compute conversions and approximations | worker (pure library) | none | yes → discard (a fit stops within one evaluation, S0 P04c) |
+| 4. Prepare constructions, identities and provenance | in an **auxiliary document**, a copy of the live one, on a worker (§12.3) | none (S0-R2: `liveUntouched=[]` at every size) | yes → discard (S0-R2: 7 ms at 800 references) |
+| 5. Global validation | auxiliary document: exact object count and resource policy, budget, blocks, self-checks, whole-document preflight of the prepared result (§12.4) | none | yes → discard |
+| 6. Atomic commit | event thread, one event (§12.5); brief only within the commit budget (§12.9) | the prepared construction and the candidate store become the document state | cut-off at its start (§5.3) |
+| 7. One Undo record | inside step 6, before its linearization point (§12.5, §12.7) | one Undo command with the batch companion | part of 6 |
+| 8. Publish result, finish the interface | event thread, after the state is stable | report shown | — |
 
-**Narrowing of author decision 5 (to be accepted or rejected by the author, DB-10).** Decision
-5 asks for a full rollback whenever the user cancels «durante el procesamiento». Under the
-recommended option A the user can cancel only phases 1 to 3; the commit block (phase 4),
-which creates the constructions, is treated as the «confirmation of the import» of invariant
-1.2 «Cancelación» and cannot be cancelled: once it starts it ends `COMMITTED` or
-`ROLLED_BACK`. This narrows decision 5 to the phases that compute; its cost is a
-non-cancellable block of up to tens of seconds (bounded by `BATCH_OBJECTS_MAX`, §15; about
-1.5 to 2 minutes for 10 000 small references by unmeasured extrapolation). Option B keeps
-decision 5 literal: the block yields the event thread between entities and Cancel triggers the
-full rollback of §12.5 after any number of creations; its risk is that S0 did not prove that
-no other code mutates or serializes the document while the event thread is free (S0-P7), so B
-requires that proof (BT-32) before code. The rest of this contract holds under both options;
-§12.7 states the difference.
+Steps 1 to 5 publish **nothing**: no reference enters the live store and no object enters the
+live construction. Cancelling during them is a discard and the document is, by construction,
+in its complete prior state (rollback trivially complete). Only step 6 mutates the document,
+and a failure inside it is a global failure with complete rollback (§12.8). After step 8, Undo
+is the way to revert the batch (§12.6).
 
-Terminal states: `COMMITTED`; `CANCELLED` (by the user in phases 1 to 3); `REFUSED` (global
-refusal before phase 4, §11.2); `ROLLED_BACK` (global failure in phase 4, §11.3). Only
-`COMMITTED` changes the document.
+Terminal states: `COMPLETED`; `CANCELLED`; `REFUSED` (global refusal before step 6, §11.2);
+`ROLLED_BACK` (global failure in step 6, §11.3). Only `COMPLETED` changes the document. Entity
+order is file order (the `ordinal` of `dxf-spline-reference/v1` §9), a processing order, never
+an identity. In mode `REFERENCES_ONLY` the batch is the existing import (§6.1).
 
-In mode `REFERENCES_ONLY` phases 3 and 4 are the existing import (§6.1). Entity order is file
-order (the `ordinal` of `dxf-spline-reference/v1` §9); it is a processing order, never an
-identity.
+### 5.2 Superseded note (history of DB-10)
+
+Revision 2 of this contract (option A of the former DB-10) treated the whole creation of the
+constructions in the live document as a non-cancellable «confirmation» block of up to minutes.
+The author rejected it on 2026-11-27 (§1.3). Its design (create in the live document on the
+event thread, cancellation only before the block) is withdrawn; its evidence (S0 P02–P12) stays
+valid as characterization of the primitives. The 40 000-object figure suggested then was an
+unvalidated linear extrapolation from 4 000 measured objects, never a limit (§15).
+
+### 5.3 User-interface state machine and cancellation protocol
+
+| UI state | Shown to the user | Cancel | Transition |
+|---|---|---|---|
+| `PROCESSING` (steps 1–5) | «Importing… step k of 5, n / N entities», counts so far | **enabled** | worker done → `READY_TO_COMMIT` (posted to the event thread); Cancel → `CANCELLING` |
+| `CANCELLING` | «Cancelling…» | disabled (already requested) | worker observed the request and exited, nothing was published → `CANCELLED` |
+| `READY_TO_COMMIT` | unchanged («Importing…») | enabled | the commit event `E_commit` runs (below) |
+| `COMMITTING` (step 6–7, inside `E_commit`) | not observable: it starts and ends inside one event-thread event | — | success → `COMPLETED`; failure → `ROLLED_BACK` |
+| `COMPLETED` (step 8) | «Import completed» + report; Undo available | removed | — |
+| `CANCELLED` | «Import cancelled; the document is unchanged» | removed | — |
+| `ROLLED_BACK` / `REFUSED` | cause, «the document is unchanged» | removed | — |
+
+**Cancellation protocol.** Cancel sets an atomic request flag and is handled on the event
+thread. The **cancel cut-off** is the first action of `E_commit`, an event-thread event that,
+in one step, reads the flag and either (a) the flag is set → discards the prepared work →
+`CANCELLED`, or (b) sets the state `COMMITTING`, disables Cancel and runs the commit to its end.
+Because event-thread events are serialized, every Cancel click is processed either before
+`E_commit` (it wins: case a) or after it. A click dispatched after `E_commit` finds the state
+`COMPLETED` or `ROLLED_BACK` and is answered «The import has already finished; use Undo to
+revert it». This answer is admissible **only** because no repaint happens inside `E_commit`, so
+the user never saw a cancellable «Importing…» state that was in fact committing, and only if
+`E_commit` stays within the commit budget `T_COMMIT_MAX` (§12.9, DB-25). The worker itself never
+mutates the document and never posts `E_commit` after it observed a cancellation.
+
+**Freshness.** `E_commit` aborts before any mutation when the live document, its store or its
+Undo history changed since the auxiliary copy was taken (S0-R2 h2: an unchecked commit silently
+redefined a user object); the batch is then `REFUSED` with `BATCH_DOCUMENT_CHANGED` and the
+user may run it again (re-preparation). This follows from the invariant «Fallo global»
+(integrity) and needs no author decision.
+
+**Success** is declared (`COMPLETED`, step 8) only after the linearization point (§12.5) and
+after the store swap, the verification of the Undo command, the resumption of every
+suspension and the end of the view refresh: the document state is then stable. No
+intermediate success is shown. The view refresh after the linearization point is interface
+publication, not transaction; Cancel no longer applies to it (Undo does), and it counts in the
+commit budget (§12.9).
 
 ## 6. Options
 
@@ -152,7 +218,7 @@ identity.
 | Mode | Behavior |
 |---|---|
 | `REFERENCES_ONLY` | exactly the existing import of `cedg-reference-store/v1` §7 (row «Import»): admitted records added as a whole, document modified, **no Undo step** (DB-4) |
-| `REFERENCES_AND_CONSTRUCTIONS` | phases 3 and 4: every admitted record becomes a reference of the batch, and a construction is created for each reference whose offer and options allow it (§9). The batch is one Undo step even if it creates no construction (DB-5; an Undo point is stored regardless of content, B5) |
+| `REFERENCES_AND_CONSTRUCTIONS` | the composite transaction of §5; one Undo step even if no construction is created (DB-5; an Undo point is stored regardless of content, U3) |
 
 `REFERENCES_AND_CONSTRUCTIONS` is offered only where the manual operation is offered: the
 document has a store and `RuntimeFeatureService.mayCreateLocusV2` holds (B3; S0-P12).
@@ -165,7 +231,7 @@ document has a store and `RuntimeFeatureService.mayCreateLocusV2` holds (B3; S0-
 | degree `q` | 3 | `1..7` (`dxf-spline-approximation/v1` §5.3, §8); the same `q` for every reference; never changed automatically (DB-9) |
 | point limit `N_A` | 128 | `q + 1 .. 128` (§8 of that contract) |
 | tolerance mode | `RELATIVE` | `RELATIVE` or `ABSOLUTE` (DB-8) |
-| relative factor `f` | `10^-5` | finite, `> 0`; with `f = 10^-5` the tolerance of each reference is exactly the AX-D6 proposal |
+| relative factor `f` | `10^-5` | finite, `> 0` |
 | absolute tolerance `ε_abs` | none (must be typed) | finite, `> 0`, model units of the document |
 | hide converted references | off (DB-14) | presentation only: a reference of the batch that receives a construction is admitted with `visible="false"` |
 
@@ -181,297 +247,325 @@ changes neither the constant set nor its label.
 For each reference `r` the batch derives, from its own transformed data and in model units:
 
 - `RELATIVE`: `ε_r = max(f · D_r, 2 · ε_floor,r)`, with `D_r` and `ε_floor,r` exactly as
-  `dxf-spline-approximation/v1` §8 defines them (AX-D6), computed by the existing library
-  helpers `BSplineParamLsq.controlPolygonDiagonal` and `BSplineParamLsq.numericalFloor`; with
+  `dxf-spline-approximation/v1` §8 defines them (AX-D6), computed by the existing helpers
+  `BSplineParamLsq.controlPolygonDiagonal` and `BSplineParamLsq.numericalFloor`; with
   `f = 10^-5` the value is that of `BSplineParamLsq.proposedTolerance` and the floor notice that
-  of `floorDecidesProposal` (no second formula). The floor deciding is recorded per reference
-  (`floorDecides`).
+  of `floorDecidesProposal` (no second formula). The floor deciding is recorded per reference.
 - `ABSOLUTE`: `ε_r = ε_abs`; if `ε_abs < ε_floor,r` the reference fails with
   `TOLERANCE_BELOW_NUMERICAL_FLOOR` and stays a reference.
 - If `D_r` gives no finite positive proposal (`RELATIVE`), the reference fails with
   `TOLERANCE_INVALID` and stays a reference.
 
-`ε_r` is written in the construction's provenance block (`tolerance`, §10.1 of that contract);
-the batch never applies a tolerance the user did not choose by mode and value, and the report
-never presents `ε_r` as a certified bound.
+`ε_r` is written in the construction's provenance block (`tolerance`); the batch never applies a
+tolerance the user did not choose, and never presents `ε_r` as a certified bound.
 
 ## 7. Identities
 
 1. **References** keep the identities of `cedg-reference-store/v1` §6: a new random `id`
-   minted at admission against every id of the live store, of the batch, and of the records
-   retained for Redo by a batch companion of the current history (S0 P07: without the last set a
-   minted id can collide with a retained one and make that Redo impossible). Never derived from
+   minted in step 2 against every id of the live store, of the batch, and of the records
+   retained for Redo by a batch companion of the current history (S0 P07). Never derived from
    coordinates, digests, handles, layers, labels or order; two batches of the same file give
    different ids.
-2. **Constructions** are ordinary CeDG objects created by the existing route R2
-   (`dxf-spline-approximation/v1` §12.2): labels assigned by the construction at creation,
-   durable identities minted by the kernel as for any creation, the provenance block naming
-   the reference by `referenceId` only.
+2. **Constructions** are ordinary CeDG objects defined by the existing route R2
+   (`dxf-spline-approximation/v1` §12.2). With the only exact commit route known (B11), their
+   labels and spatial identities are minted **in the auxiliary document**, by the kernel as for
+   any creation, against a copy of the live document taken in step 4; they are valid in the live
+   document only because the commit verifies that it did not change since (freshness, §5.3,
+   §12.5), and they enter it unchanged by the reload. No label or identity is minted at commit.
+   A fragment route with identity closure that keeps labels does not exist today (S0-R2 R2.5);
+   inventing one is outside this contract. The provenance block names the reference by
+   `referenceId` only.
 3. **Redo** restores the confirmed state with the same reference ids and the same construction
    XML (labels, durable identities, blocks); it never mints new ones (S0 P02).
 4. **No identity is inferred from data or coordinates**: equal data digests produce only the
-   informative notice `SAME_DATA_AS_REFERENCE`; a construction relates to a reference only
-   through the block written at its creation.
-5. Entity provenance (handle, layer, ordinal) appears in the report as provenance, never as
-   identity.
+   notice `SAME_DATA_AS_REFERENCE`; a construction relates to a reference only through the
+   block written at its preparation.
+5. Entity provenance (handle, layer, ordinal) is reported as provenance, never as identity.
 
 ## 8. Input data
 
 One DXF file read by the existing reader with the existing limits (`dxf-spline-reference/v1`
-§4.1: `FILE_BYTES_MAX`, `SPLINE_ENTITIES_MAX`), the explicit transformation chosen in the
-existing dialog (§6 of that contract; identity by default, no implicit scaling), the document
-construction unit, the live store, and the options of §6.
+§4.1), the explicit transformation chosen in the existing dialog (§6 of that contract; identity
+by default, no implicit scaling), the document construction unit, the live store, and the
+options of §6.
 
 ## 9. Entity classification and outcomes
 
-Each entity of the file receives exactly one outcome:
-
-| Outcome | Condition | Document effect when `COMMITTED` |
+| Outcome | Condition | Document effect when `COMPLETED` |
 |---|---|---|
 | `NOT_IMPORTED` | rejected by the reader (`dxf-spline-reference/v1` §4.2 to §4.4), with its cause | none |
-| `CONVERTED` | offer `CONVERT`, creation succeeded | reference + construction, `operation="EXACT_CONVERSION"` |
-| `APPROXIMATED` | offer `APPROXIMATE`, approximation on, fit and creation succeeded | reference + construction, `operation="APPROXIMATION"` |
+| `CONVERTED` | offer `CONVERT`, preparation succeeded | reference + construction, `operation="EXACT_CONVERSION"` |
+| `APPROXIMATED` | offer `APPROXIMATE`, approximation on, fit and preparation succeeded | reference + construction, `operation="APPROXIMATION"` |
 | `KEPT_NOT_CONVERTIBLE` | offer `NONE` | reference only |
 | `KEPT_APPROXIMATION_DISABLED` | offer `APPROXIMATE`, approximation off | reference only |
 | `KEPT_AFTER_FAILURE` | a per-entity recoverable failure (§11.1), with its typed cause | reference only |
 
-Other entity types are counted by type as in the import report (§15 of the import contract).
-In mode `REFERENCES_ONLY` the admitted entities have the outcome `IMPORTED`. In mode
-`REFERENCES_AND_CONSTRUCTIONS`, a file that yields **no admitted record** is refused before any
-mutation (`REFUSED`, cause `NO_ADMITTED_REFERENCES`, S0 report §5), with the import report; no
-Undo step is stored.
+Other entity types are counted by type as in the import report. In mode `REFERENCES_ONLY` the
+admitted entities have the outcome `IMPORTED`. In mode `REFERENCES_AND_CONSTRUCTIONS` a file
+with **no admitted record** is refused in step 1 (`REFUSED`, `NO_ADMITTED_REFERENCES`, S0 §5).
 
 ## 10. Conversion and approximation guarantees
 
-- `CONVERTED` carries exactly the guarantee of `dxf-spline-approximation/v1` §4.3 and §4.4
-  (equality of binary64 data under `==`, sign of zero replaced and reported); it is offered
-  only where `DxfConversionOffer` says `CONVERT`, and is never reported as a fit.
+- `CONVERTED` carries exactly the guarantee of `dxf-spline-approximation/v1` §4.3 and §4.4;
+  it is offered only where `DxfConversionOffer` says `CONVERT` and is never reported as a fit.
 - `APPROXIMATED` carries the method and success rule of §5 and §5.8 of that contract (both
-  `residualMax ≤ ε_r` and the held-out `errorEstimate ≤ ε_r`), with the grades
-  `SAMPLE_RESIDUAL` and `ESTIMATED` kept distinct (§6 of that contract) and
-  `boundStatus="NOT_COMPUTED"` (§7.2). **No certified guarantee is attributed to an
-  `ESTIMATED` result**, in the report, the inspector or the block.
-- No measure is attributed to a reference; nothing computed on a construction is attributed
-  to its reference (`dxf-spline-reference/v1` §14.1).
-- Each construction passes the persistence self-check of §12.3 of that contract during the
-  commit block, before the next entity.
+  `residualMax ≤ ε_r` and the held-out `errorEstimate ≤ ε_r`), with `SAMPLE_RESIDUAL` and
+  `ESTIMATED` kept distinct and `boundStatus="NOT_COMPUTED"`. **No certified guarantee is
+  attributed to an `ESTIMATED` result.**
+- No measure is attributed to a reference (`dxf-spline-reference/v1` §14.1).
+- Each prepared construction passes the persistence self-check of §12.3 of that contract in
+  step 4, and the committed data are verified bit for bit in step 6 (§12.5).
 
 ## 11. Failure policy
 
 ### 11.1 Per-entity recoverable (the entity stays a reference; the batch continues)
 
-Offer `NONE`; every typed cause of `dxf-spline-approximation/v1` §9 except `CANCELLED`: the
-precondition causes, the numerical causes, the stop causes (`WORK_LIMIT_EXHAUSTED` included,
-per entity), and `CONSTRUCTION_REJECTED` and `PERSISTENCE_NOT_EXACT` **provided** the
-per-entity rollback leaves the construction XML identical to its state before that entity
-(S0 report §5; P03 measured it on every attempt). The failed creation leaves no object, no
-Undo point and no trace in the batch's Undo step.
+Offer `NONE`; every typed cause of `dxf-spline-approximation/v1` §9 except `CANCELLED`
+(precondition, numerical and stop causes, `WORK_LIMIT_EXHAUSTED` per entity), and the typed
+creation and persistence causes `CONSTRUCTION_REJECTED` and `PERSISTENCE_NOT_EXACT` **raised
+during the preparation of that entity outside the active document** (step 4). Because
+preparation happens outside the active document, a failed entity leaves nothing in it by
+construction (decision 1); its prepared objects are discarded.
 
 ### 11.2 Global refusal before any mutation (`REFUSED`)
 
-File causes of the reader (`BINARY_DXF_UNSUPPORTED`, `MALFORMED_DXF`, `FILE_LIMIT_EXCEEDED`);
-`STRING_TOO_LONG` and `STORE_BUDGET_EXCEEDED` for the whole set of admitted records
-(`cedg-reference-store/v1` §5.3: rejected as a whole, no prefix; S0 P05b, P05c);
-`BATCH_OBJECT_LIMIT_EXCEEDED` (§15); `NO_ADMITTED_REFERENCES` in construction mode (§9);
-construction mode unavailable (§6.1), including a document where the exact rollback of §12.5
-is not established (control layouts or native Locus V2 states, DB-23). The document, store,
-Undo history and saved flag are untouched.
+Reader file causes; `STRING_TOO_LONG` and `STORE_BUDGET_EXCEEDED` for the whole set of admitted
+records (no prefix; S0 P05b, P05c); `NO_ADMITTED_REFERENCES`; `BATCH_OBJECT_LIMIT_EXCEEDED` and
+the other resource refusals of §15; construction mode unavailable (§6.1); a global validation
+failure of step 5 (`BATCH_PERSISTENCE_FAILED` of the prepared preflight, label conflict);
+`BATCH_DOCUMENT_CHANGED` detected at the cut-off. The document, store, Undo history and saved
+flag are untouched: nothing was published.
 
 ### 11.3 Cancellation and global failures
 
 | Cause | When | Effect |
 |---|---|---|
-| `CANCELLED` | the user cancels in phases 1 to 3 (inside a fit the method stops within one evaluation, S0 P04c); under option B of DB-10 also in phase 4 between entities | phases 1 to 3: prepared results discarded, nothing to restore; phase 4 (option B only): §12.5. The batch Cancel is always global; v1 has no «skip this entity» (DB-21) |
-| `BATCH_INTEGRITY_FAILED` | a per-entity rollback leaves the XML different from its pre-entity state, or its XML restoration fails (B4: logged only in the manual operation, global here); or a check of §12.3 step 5 fails | §12.5 |
-| `BATCH_PERSISTENCE_FAILED` | the whole-document preflight of §12.3 step 6 fails (DB-11) | §12.5 |
-| `BATCH_CONFIRMATION_FAILED` | the Undo store of §12.3 step 7 does not complete within the bounded wait, leaves the manager `degraded`, or does not add exactly one command with the expected XML | neutralization of the pending store (§12.5 step 0), then §12.5 |
-| `BATCH_DOCUMENT_CHANGED` | the document, its store or its Undo history differ at the start of phase 4 from what phase 3 assumed, or the manager is not quiescent within the bounded wait | §11.2-like refusal if detected before step 2 of §12.2; otherwise §12.5 |
-| `BATCH_INTERNAL_ERROR` | any unexpected `RuntimeException` or `Error` in phase 4, **including one raised inside a per-entity creation** | §12.5. In batch mode the service does not map an unexpected exception to the per-entity `CONSTRUCTION_REJECTED` as its manual catch-all does (`DxfReferenceConversionService.create`, final `catch`); only the typed causes of §11.1 and injected test causes are per-entity (DB-24) |
+| `CANCELLED` | Cancel before the cut-off (§5.3) | discard; complete prior state by construction; never a rollback of published work. The batch Cancel is always global; v1 has no «skip this entity» (DB-21) |
+| `BATCH_INTEGRITY_FAILED` | a check of the commit (§12.5) fails before the linearization point | §12.8 |
+| `BATCH_CONFIRMATION_FAILED` | the Undo record of step 7 cannot be created and verified before the linearization point | §12.7, §12.8 |
+| `BATCH_INTERNAL_ERROR` | any unexpected `RuntimeException` or `Error` in step 6, or in step 4 (there it is global, not per-entity `CONSTRUCTION_REJECTED`, DB-24) | step 4: `REFUSED`-like discard; step 6: §12.8 |
 
 A `VirtualMachineError` is not a control path (`cedg-reference-store/v1` §5.3 kind 5): the
-limits of §15 exist to prevent it; if one occurs the orchestration attempts the rollback and
-reports, and no guarantee is claimed.
+resource policy of §15 exists to prevent it; if one occurs the orchestration attempts the
+rollback and reports, and no guarantee is claimed.
 
-## 12. Transaction (finalized on S0 evidence)
+## 12. Transaction
 
 ### 12.1 Principle
 
-The batch is a **composite document operation** (S0 report §6.A and §7, option A). Everything
-that can fail or last without the document is done first, off the event thread, without
-mutation (phases 1 and 3), so cancellation is a discard. The document is then changed in one
-uninterrupted block on the event thread (phase 4), which creates every construction through
-the existing per-entity route without storing Undo points, stores **one** verified Undo point
-carrying an immutable companion that lists the references the batch admitted, and finally
-installs the store by a non-throwing swap. Any global failure inside the block restores the
-state captured at its start.
+The batch is a **composite document transaction**: steps 1 to 5 build, outside the active
+document, everything the commit needs — the candidate store snapshot, an auxiliary document
+holding the live construction plus every prepared construction with its labels, spatial
+identities and provenance block, the planned Undo companion and the validation results — and
+step 6 applies it in one event-thread event that ends at an explicit linearization point. The R-c Undo extension (§12.6, Annex A B-RC-1) exists **only** as
+part of this transaction: it is created by step 7 and never by any other store operation.
 
-Composing today's primitives is rejected by the evidence (S0 P01, P04b', P09): N Undo steps,
-history pruned beyond 100 states, references outside Undo, and a cancellation with pending
-asynchronous stores that later resurrect cancelled constructions as orphans. Per-entity
-commits wrapped in snapshots (S0 §6.B) are rejected: one Undo step only below 100 entities and
-only with shared Undo-manager changes. The Insert File machinery (S0 §6.C) is kept only as
-last-resort recovery.
+Rejected by the evidence or by the author: composing N manual operations (N Undo steps, history
+pruned at 100, references outside Undo, orphan resurrection after cancellation: S0 P01, P04b',
+P09); per-entity commits stitched in the history (S0 §6.B); creating the constructions in the
+live document as a non-cancellable block (former option A of DB-10, rejected by the author).
+The Insert File machinery (S0 §6.C) is a candidate for the last-resort restoration only (§12.8).
 
-The upstream Undo managers and the kernel are not changed (encargo §8.3). The companion lives
-in the GeoCeDG-owned `GeoCeDGUndoManager` (B6). This contradicts the approved wording of
-`cedg-reference-store/v1` (§0, §7, §13, §16) and ADR 0044 (decisions 1 and 7); the amendments
-are proposed in Annex A and decided by ADR 0046.
+### 12.2 Steps 1 to 3
 
-### 12.2 Start of the commit block (event thread, modal dialog)
+Read and classify with the existing reader and offer (B1, B3); build the candidate store
+snapshot (live records + the batch's records with new ids, appended in file order, visibility
+of §6.2) and check it against the station budget and string limits; compute exact data and fits
+with the pure library through `DxfReferenceConversionService.compute` and its monitor. All on a
+worker, cancellable, publishing nothing.
 
-1. **Quiescence barrier.** Wait, bounded, until `GeoCeDGUndoManager.isQuiescent()` (no pending
-   asynchronous store, not `degraded`); otherwise refuse with `BATCH_DOCUMENT_CHANGED` before
-   any change (precedent: Insert File).
-2. **Capture:** construction Undo XML; document UUID; the saved **flag** (not `isSaved()`, B9);
-   the session state restored by Insert File (`GeoCeDGDocumentInsertion.restoreSession`:
-   current file, working and hidden layers, active view, mode, selection, step, script
-   blocking); the live store snapshot (reference); the Undo command list and cursor.
-3. **Candidate snapshot:** live store + the batch's references (ids minted per §7.1), in file
-   order, appended, with the visibility of §6.2; checked once more against the station budget.
-   It is **not** published: the conversion service reads it through a
-   `DxfReferenceStoreSnapshotProvider` over the candidate (B4).
-4. **Suspensions:** the batch creation mode of the service (no `storeUndoInfo`); the
-   Construction Protocol add/remove notification (`setNotifyConstructionProtocolViewAboutAddRemoveActive(false)`,
-   B8); update scripts and event listeners as the Undo load does (`EventDispatcher.disableListeners`,
-   S0 C4, risk R7). Every suspension is resumed in a `finally` path.
+### 12.3 Step 4 — constructions prepared in an auxiliary document
 
-### 12.3 Create, check and confirm
+The host is an **auxiliary document**: a disposable GeoCeDG application without frame, loaded
+with a copy of the live document taken at the start of step 4, views detached and Undo
+suspended. Each entity with a prepared result is created in it **atomically** by route R2 through
+`DxfReferenceConversionService` fed by the candidate store (B4), with its provenance block and
+the persistence self-check of `dxf-spline-approximation/v1` §12.3; a failure of one entity
+removes only that entity's objects from the auxiliary document (§11.1). Labels and spatial
+identities are minted there (§7). The output is the auxiliary document's **whole construction**,
+the only exact commit form known (B11).
 
-5. For each entity with a prepared result, in file order: create through the service in batch
-   mode — route R2, block, self-check, per-entity rollback on failure. A recoverable failure
-   gives `KEPT_AFTER_FAILURE` and the batch continues (§11.1); a residual trace or a failed XML
-   restoration is `BATCH_INTEGRITY_FAILED`. Then the batch checks: the Undo history is unchanged
-   (no store happened); the construction holds the captured objects plus exactly the created
-   ones; no construction names an id outside the store candidate; zero orphans.
-6. **Persistence check** (DB-11): the whole document with the candidate store is written in
-   memory and validated by the existing archive preflight without tessellation; a failure is
-   `BATCH_PERSISTENCE_FAILED`. Measured cost 1.2–4.2 s for up to 10 000 small references and
-   400 constructions (S0 P11); not measured at the full budget.
-7. **Confirmation point.** Resume the Construction Protocol notification and refresh the view
-   once; store **one** Undo point; wait, bounded, for quiescence; verify that the command list
-   gained exactly one command whose public XML is the one captured for it and that the manager
-   is not `degraded` (precedent `GeoCeDGDocumentInsertion`, own store check); then register the
-   companion `BatchStoreDelta` for **that `UndoCommand`** (§12.4). Any other outcome is
-   `BATCH_CONFIRMATION_FAILED`; because this store is asynchronous, a store that has not landed
-   by the end of the wait is **still pending** and is neutralized before the rollback (§12.5
-   step 0).
-8. **Store swap.** Install the candidate snapshot by a non-throwing reference swap and mark the
-   document modified; listeners are notified safely (B2, S0 P10). From here the batch is
-   `COMMITTED`; no step after 7 can fail. Resume listeners and scripts; report (§14).
+| Fact | Status |
+|---|---|
+| auxiliary preparation leaves the live document untouched | demonstrated at 50, 200, 800 and 2 000 references (S0-R2 R2.3, `liveUntouched=[]`) |
+| preparation on a separate thread | observed once without failure (S0-R2 h1, 60 curves); **not** a thread-safety proof: required test BT-48 |
+| cancellation latency during preparation | 7 ms at 800 references; at most one entity (≤ 287 ms measured at 2 000) or one fit evaluation |
+| cost of preparation | 0.56 s / 1.7 s / 20.4 s / 108.8 s at 50 / 200 / 800 / 2 000 references (6-point splines); grows super-linearly (B8); out of memory at 4 000 references in a 512 MiB JVM |
+| exactness of the whole-construction reload in the live document | demonstrated for **one** reference only (S0-R2 R2-6c); at scale **pending** (DB-25 D-c) |
 
-### 12.4 Undo and Redo
+### 12.4 Step 5 — global validation outside the active document
 
-The companion `BatchStoreDelta` is immutable at confirmation: a batch token (in memory, never
+Before the cut-off, in the auxiliary document: the exact object count `N` of §15 against the
+resource policy (known only now for approximations); the candidate store against the budget;
+every prepared block and self-check; every prepared curve defined and `APPLICABLE`; and a
+whole-document preflight of the auxiliary document with the candidate store through the existing
+archive preflight without tessellation (DB-11, deduced; 1.2–4.2 s for 10 000 small references
+and 400 constructions in S0 P11; not measured at the full budget). A failure is a refusal:
+nothing was published. The freshness reference of the live document (Undo history activity
+counter, construction XML digest, store identity) is recorded when the auxiliary copy is taken.
+
+### 12.5 Step 6 — atomic commit, cut-off and linearization point
+
+`E_commit` is one event-thread event (§5.3):
+
+1. **Cut-off.** Read the cancel flag; if set → `CANCELLED` (discard). Otherwise set `COMMITTING`,
+   disable Cancel.
+2. **Freshness.** The live document, its store and its Undo history are those recorded when the
+   auxiliary copy was taken; otherwise `REFUSED` `BATCH_DOCUMENT_CHANGED` before any mutation
+   (§5.3; S0-R2 h2).
+3. **Generation barrier** (B1 protocol, §12.7 step 1), under the Undo manager's monitor: bounded
+   quiescence wait, `detach()` of the history, temporary baseline (history generation +1). The
+   temporary baseline is the **rollback log**: it holds the complete prior state (§12.8). If
+   quiescence is not reached, refuse before any mutation.
+4. **Apply**: reload the auxiliary document's whole construction into the live document (the
+   only exact route known, B11), with the Construction Protocol notification suppressed (B8),
+   listeners and update scripts suspended (S0 C4), and the UUID, current file and session state
+   kept; verify that every prepared curve is defined and `APPLICABLE` and that its data equal the
+   prepared data bit for bit. Exactness at scale is **pending** (§12.3).
+5. **Undo record and linearization point (LP)** (§12.7 step 2), under the monitor: `attach()` of
+   the original history, then the **synchronous** store of the batch state as one command (B13);
+   the LP is the insertion of that command into the history; the companion of §12.6 is
+   registered for it; the temporary baseline is discarded. Before LP any failure goes to §12.8;
+   after LP nothing fallible remains.
+6. **Publish** the candidate store by a non-throwing reference swap (B2), mark the document
+   modified, notify listeners safely, resume every suspension, refresh the views.
+
+Then step 8: report and `COMPLETED` (§5.3). Undo is the way to revert the batch.
+
+**Measured cost of `E_commit`** (S0-R2 R2.3, R2.6; 6-point splines, views attached; the exact
+reload is measured through the Redo of the batch step, which is the same reload): 0.23 s at 50
+references (525 objects), 0.89 s at 200 (2 100), 5.5 s at 800 (8 400), 20.5 s at 2 000 (21 000);
+synchronous Undo record about 1 ms (probe); store swap about 0 ms.
+
+### 12.6 The Undo companion and the crossing rule
+
+The companion `BatchStoreDelta` is immutable at step 6: a batch token (in memory, never
 persisted) and, for each reference the batch added, its id, its record and its index in the
-candidate snapshot. It is **not** an `AppState` subclass: with control layouts the inherited
-manager creates its private `ControlLayoutFileState` (B6b), which GeoCeDG cannot extend. It is
-held in a side table of `GeoCeDGUndoManager` keyed by the identity of the verified
-`UndoCommand` of step 7, independent of the state class (plain, native Locus V2 or control
-layout). Entries are disposed by diffing the side table against the live command list in the
-GeoCeDG overrides that already observe every history change (`pruneStateList`,
-`commitUndoBaseline`, `attach`, `undo`, `redo`, store notification): an entry whose command is
-no longer in the history (Redo pruned, capacity, baseline, document transition) is dropped
-with its retained records (S0 P02 showed a leak if it outlives its state). No inherited Undo
-class is changed; if the implementation finds that one must be, it stops (§19).
+candidate snapshot. It is held in a side table of `GeoCeDGUndoManager` keyed by the identity of
+the batch's `UndoCommand` (not an `AppState` subclass: B6b), independent of the state class
+(plain, native Locus V2 or control layout). Entries are disposed by diffing the table against
+the live command list in the GeoCeDG overrides that already observe every history change
+(`pruneStateList`, `commitUndoBaseline`, `attach`, `undo`, `redo`, store notification), so an
+entry never outlives its command (S0 P02 showed a leak otherwise).
 
 | Transition | Rule |
 |---|---|
-| Undo across the batch state | the construction XML of the previous state is loaded by the existing path; **after** it succeeds, the companion's references still in the live store are retained with their current record (renames, visibility and export preference included) and index, and removed by one non-throwing swap. A reference the user removed meanwhile (outside Undo) is not retained. If the XML load fails, the store is not touched (S0 P02, P06) |
-| Redo across the batch state | **before** loading: refuse, with a message and nothing changed (cursor included), when a retained id is in the live store (`BATCH_REDO_ID_CONFLICT`) or when the store with the retained records reinserted would exceed the budget (`STORE_BUDGET_EXCEEDED`) (DB-6; S0 P05d, P07). Otherwise load the XML by the existing path and, after it succeeds, reinsert the retained records at their indices, clamped, in ascending order (DB-7), by one non-throwing swap. Same ids, never re-minted |
+| Undo across the batch command | the construction state of the previous command is loaded by the existing path; **after** it succeeds, the companion's references still in the live store are retained with their current record and index and removed by one non-throwing swap; a reference removed meanwhile by the user is not retained; if the load fails, the store is untouched (S0 P02, P06) |
+| Redo across it | **before** loading: refuse, nothing changed (cursor included), when a retained id is in the live store (`BATCH_REDO_ID_CONFLICT`) or the reinsertion would exceed the budget (`STORE_BUDGET_EXCEEDED`) (DB-6; S0 P05d, P07); otherwise load the state and, after it succeeds, reinsert the retained records at their indices, clamped, ascending (DB-7), by one swap; same ids |
 | Any other Undo/Redo transition | never touches the store (`cedg-reference-store/v1` §7, unchanged) |
-| Undo/Redo across several states | each crossed batch state applies its own rule, in order |
-| Failure of the crossing | the GeoCeDG override itself restores cursor and history on a failed load (the existing restoration of `runOwnedHistoryOperation` covers only histories with a native Locus V2 state, B6) and leaves the store untouched |
-| Pruning, capacity, baseline, document transition | companions are disposed with their states and their retained ids stop being reserved (§7.1); the store is unaffected (§7.1 of the store contract governs transitions) |
+| Failure of a crossing | the GeoCeDG override restores cursor and history itself (B6) and leaves the store untouched |
+| Command leaves the history | the companion and its retained ids are dropped |
 
-Undo and Redo mark the document modified as any Undo does and never restore «saved» (B9,
-inherited). Measured on the prototype: Undo 14–30 ms and Redo 0.6–1.9 s for 400 references
-(4 000 objects) (S0 P12). Records retained for Redo keep their tessellation alive while the
-state exists (`DEBT-INTEROP-TESS-MEM` relation, risk R5).
+Undo and Redo mark the document modified as any Undo does and never restore «saved» (B9).
+Measured on the S0 prototypes: Undo 10–63 ms and Redo 0.23–20.5 s from 50 to 2 000 references
+(S0-R2 R2.6); Undo and Redo of a committed batch exact in a document with a control layout and
+native Locus V2 state (S0-R2 L3). Retained
+records keep their tessellation alive while their command exists (`DEBT-INTEROP-TESS-MEM`).
+The extension creates no `GeoElement`, no DAG entry and no `Construction` object for any
+reference.
 
-### 12.5 Global rollback
+### 12.7 Undo record and late asynchronous tasks (finding B1) — proposed normative protocol
 
-Target: the state captured in §12.2. The live store was never changed before step 8, so:
+**Requirement.** No asynchronous task may publish, after a cancellation or a rollback has been
+declared, any result that belongs to the cancelled or rolled-back transaction: no Undo command,
+no `notifyUnsaved()`, no store change, no object. Rollback is declared complete only after
+every pending task has finished or is unambiguously invalidated (§12.8).
 
-0. **Neutralize a pending confirmation store** (only after step 7 started). Under the
-   manager's lock, as Insert File does (B6c, S0 T3): `detach()` the history, prepare and
-   commit a temporary baseline (this advances the inherited history generation, so the pending
-   store body discards its state when it runs, `UndoManagerD.java:90-93`, and resets the GeoCeDG
-   pending accounting), then `attach()` exactly the **captured** command objects and cursor and
-   delete the temporary baseline and any extra command that had landed. Only public or
-   GeoCeDG-owned methods are used; no inherited class changes. Without this step the late
-   store would add a command with the batch XML and call `notifyUnsaved()` after the rollback
-   (`UndoManagerD.java:96-102`), the resurrection pattern of S0 P04b';
-1. remove the batch's created objects in reverse order (exact and instance-preserving, S0 P03);
-2. compare the construction Undo XML with the captured one; if it differs, reprocess the
-   captured XML (exact in XML and labels; recreates instances, S0 P04b, P05a). **Limit:**
-   `processXMLString` rejects XML carrying a control layout (B7), and S0's fixtures had neither
-   control layouts nor native Locus V2 Undo states; in such documents this step is unavailable
-   or unproven, the same holds for the XML restoration of the per-entity rollback, and the
-   batch relies on step 1 alone (a residual difference then goes to the last resort below).
-   Whether construction mode is offered there is DB-23;
-3. restore the UUID, the session state of §12.2 step 2 (`restoreSession` pattern) and the saved
-   flag; reinstall the captured store snapshot by a non-throwing swap (a no-op when, as
-   designed, it never changed);
-4. verify the Undo command list (the captured objects) and cursor equal the captured ones, and
-   that the manager is quiescent;
-5. resume every suspension.
+**Protocol (proposed; demonstrated on a probe model in S0-R2 R2.2; product-level tests BT-39 to
+BT-47 required before any guarantee):**
 
-If steps 0 to 4 fail, recover from a native snapshot through the native transaction, or enter
-the Insert File isolation (S0 §6.C, T3/T4), and report a serious error; never leave a silently
-partial document (§19). A native snapshot cannot be taken after the fact (the pre-batch state
-is gone): either it is captured at §12.2 step 2 on every batch (cost 1.2–4.2 s and up to
-117 MiB of live heap in S0 P11, close to the narrow C-4 margin) or the last resort is the
-isolation alone (save a copy, reopen or close) (DB-22). This path was not probed (§17.2).
+1. **Generation barrier** at the start of the mutation (§12.5 step 3), under the monitor of
+   `GeoCeDGUndoManager`: bounded quiescence wait, `detach()` of the original history, temporary
+   baseline through `prepareUndoBaseline`/`commitUndoBaseline` (generation +1). Any store
+   scheduled earlier either already landed (in the detached history, kept as it is) or now finds
+   a stale generation and returns before any effect (B6c).
+2. **Synchronous batch store as the linearization point** (§12.5 step 5), under the monitor:
+   `attach()` of the original history and one synchronous store of the batch state through
+   inherited protected members (B13). The batch owns no asynchronous Undo task.
+3. **On any rollback before the LP**, under the monitor: restore the construction from the
+   temporary baseline through the native Undo reader (B14), then a **closing baseline**
+   (generation +1 again), then `attach()` of the original command objects and cursor.
+4. **Then** restore the store (never changed), UUID, current file, session state and the saved
+   **flag** — after the closing baseline, so that no stale `notifyUnsaved()` can follow.
+5. The rollback is declared complete only after steps 3 and 4.
 
-### 12.6 Saved state
+**Comparison of mechanisms on the code** (S0-R2 R2.2):
 
-`COMMITTED` marks the document modified (construction and store). `CANCELLED`, `REFUSED` and
-`ROLLED_BACK` leave the saved flag exactly as captured: a saved document stays saved, a
-modified one stays modified (S0 P04a, P08). The only Undo store of the batch is the
-confirmation store of step 7; no other store runs during the batch. If that store fails or
-times out, it may still be pending, so the rollback neutralizes it **before** restoring the
-flag (§12.5 step 0): it then discards itself and cannot add a command or call
-`notifyUnsaved()` later. BT-39 tests exactly this «late store after rollback» case.
-
-### 12.7 Events and concurrency
-
-Phases 1 and 3 are pure and run on a worker; their Cancel sets a flag polled before each
-evaluation. Under option A of DB-10, phase 4 runs on the event thread in one pass under the
-application-modal dialog, with the suspensions of §12.2 step 4; it does not yield. Under option
-B it yields after each entity and polls Cancel, keeping the suspensions active across yields,
-and a Cancel goes to §12.5 (BT-6b). S0 did not prove a safe yield
-between entities (S0-P7): Desktop has no autosave, but presentation timers, scripts and
-animation listeners could act on a free event thread. Consequence: the dialog cannot repaint
-during phase 4; it shows a «confirming…» text before the block starts. Linear extrapolation
-(not measured) gives about 1.5 to 2 minutes for 10 000 small references; `BATCH_OBJECTS_MAX`
-bounds this duration.
-
-### 12.8 Reconciliation with the S0 prototype
-
-| Point | S0 prototype | This contract | Reason |
+| Mechanism | Mapping | Evidence | Assessment |
 |---|---|---|---|
-| Store during creation | candidate installed before creating, captured snapshot reinstalled on rollback | candidate read through a provider, published only at step 8 | the service already reads through its provider (B4), so the live store never changes before confirmation and the rollback has no store step to fail; reinstalling the captured snapshot stays as a harmless check (§12.5 step 3) |
-| Rollback primitive | reprocess the captured XML | reverse removal first, XML reprocess only if a difference remains | both exact in XML (S0 P03, P04b); removal keeps pre-existing instances, reprocess recreates them |
-| Suspending Undo | `Kernel.setUndoActive(false)` or a batch mode | batch mode of the service, and the history checked unchanged at step 5 | S0 §7 item 2 prefers the batch mode; `setUndoActive` is a global flag |
-| Companion form | registered through `captureUndoXML`/`createUndoState` (S0 §9) or keyed by `UndoCommand` (probe) | side table keyed by the verified `UndoCommand`, disposed by history diff | the inherited `ControlLayoutFileState` is private and cannot carry a companion (B6b) |
-| Failed or late confirmation store | not probed | neutralized by detach + temporary baseline + re-attach before the rollback (§12.5 step 0) | the asynchronous store could otherwise land after the rollback (B5, B6c) |
+| finish barrier (wait for quiescence) | `isQuiescent()` | S2c: after an exhausted wait the store lands later and resurrects the batch (`orphans=4`) | insufficient alone |
+| transactional generation invalidation | `undoHistoryGeneration`, `commitUndoBaseline`; Insert File precedent | S2a, S2a', S2b, S3: state identical after the late thread finished; **S2d**: without the closing baseline (`attach()` only) the batch resurrects | demonstrated **with** the closing baseline |
+| commit serialization | store body and baseline `synchronized` on the manager | S2a: the rollback ran holding the monitor; the late task ran afterwards and saw the new generation | demonstrated as deterministic ordering, combined with the previous |
+| verified discard of stale operations | early return of the stale store body before any effect | S2a: history by identity, flag and accounting intact | demonstrated (effect of the generation) |
+| synchronous batch store | additive GeoCeDG method, inherited protected members | h3: 1 ms, no thread, one command | possible; removes the batch's own late task, not tasks of earlier actions: does not replace the barrier |
+
+Pending: the protocol on product code; concurrent stores of other actions during preparation;
+the behavior of the synchronous store with `NativeFileAppState` capture pairing.
+
+### 12.8 Complete rollback (failure inside `E_commit` before the LP)
+
+**Requirement (author §7.1).** Rollback restores the **complete** prior document state, not only
+the construction XML and the references: construction (objects, labels, durable identities,
+dependencies), control layouts and other document metadata, document UUID and current file,
+saved flag and save-relevant presentation, session state (layers, active view, mode, selection,
+step, script blocking), reference store, Undo history (command objects, cursor, Redo states),
+and the absence of pending tasks of the transaction (§12.7).
+
+**Route.** The temporary baseline of the generation barrier (§12.5 step 3) is the rollback log;
+restoration loads it through the **native Undo reader** (B14), followed by the closing baseline
+and the re-attachment of the original history (§12.7 steps 3–5), then the identity, file,
+session state and saved flag. Generic XML replay (`processXMLString`) is not used: it refuses
+control-layout documents before mutation (S0-R2 L1) and does not restore the complete state.
+
+| Fact | Status |
+|---|---|
+| complete-state restoration (whole document XML with control layout and title, selection, current file, UUID, saved flag, history by identity, native Locus V2 inputs, control-layout panel) through the temporary baseline, with the final store pending or landed | demonstrated on a probe model (S0-R2 L2, `declared diff=[]`, `settled diff=[]`) |
+| other metadata: document preferences outside `geogebra.xml`, persisted hidden layers, document units, 3D view, spreadsheet, global scripts, other `geocedg_*` entries | **not probed**: required tests BT-36, BT-46 |
+| rollback cost | that of reloading the **prior** document, independent of the batch size (S0-R2 R2.3) |
+
+If the native restoration fails, the batch enters the Insert File isolation (save a copy, reopen,
+close) and reports a serious error; never a silently partial document (DB-22, deduced).
+
+### 12.9 Brevity of the commit and the blocker
+
+The design complies with author decision 5 **only if** `E_commit` is brief at every admitted
+batch size: then the only non-cancellable phase is an instant that the interface never presents
+as «Importing…».
+
+**What S0-R2 shows.** With the exact route, `E_commit` costs about 0.9 s at 2 100 objects, 5.5 s
+at 8 400 and 20.5 s at 21 000 (§12.5); a commit of about one second is therefore demonstrated
+only up to about 2 000 objects (about 200 six-point references) on the test JVM, and the exact
+route itself only for one reference. Fragment import is cheaper (0.02–1.3 s plus 0.2–15.4 s of
+view reattachment for 50–2 000 references) but **not exact** (B11). Above about 2 000 objects no
+measured route offers both cancellation until the end and no prolonged non-cancellable phase.
+Hence the state **`NORMATIVE CANDIDATE — BLOCKED ON EXPLICIT ARCHITECTURAL DECISION`**.
+
+**Alternatives for the minimal decision DB-25** (measured costs and risks):
+
+| Alternative | What it does | Measured cost | Risks and conflicts |
+|---|---|---|---|
+| **D-a** commit budget and rejection before mutation | the author fixes `T_COMMIT_MAX` (for example 1 s on the reference workstation) and a memory ceiling; `BATCH_OBJECTS_MAX` is derived from them by measurement **in the product configuration**; a larger batch is refused before any mutation, with the offer «references only» or a split of the file by the user | `E_commit` ≤ about 0.9 s up to about 2 000 objects (test JVM); preparation 1.7 s at 200 references | decision 5 stays intact for **every admitted batch**; files above the limit cannot be converted in one batch; the limit must be re-measured in the product heap (one quarter of RAM, R-c F19); the exact route must still be shown at the admitted sizes (D-c) |
+| **D-b** incremental confirmation with a complete rollback log | constructions are created in the live document in chunks across event-thread events, Cancel enabled, rollback from the temporary baseline (§12.8; its cost depends on the prior document, not on the batch); the LP is the single Undo record after the last chunk | per entity 0.9–3 ms early, 33 ms at 800 and 117 ms at 1 600 references (views detached); view reattachment after LP 0.3–13.8 s (50–1 600) | detaching views **blanks** the canvas and views during processing; keeping them attached shows **partial constructions**, contrary to «no publicar construcciones parciales» (§1.3); yielding the event thread between chunks lets repaints, timers, scripts and listeners run (not probed); a non-cancellable view reattachment of seconds remains after the LP |
+| **D-c** focused characterization S0-R3 before adoption | measure the exact route (whole-construction reload of the auxiliary document) at 50 to 2 000 references and in the product configuration, the label and identity minting at scale, the freshness check, and the thread confinement of the auxiliary preparation | not yet measured | delays adoption; no product risk |
+
+**Recommendation (not adopted):** **D-a**, whose adoption is conditioned on the focused evidence
+of D-c for the exact route at the sizes D-a admits. D-b is not recommended: it conflicts with
+the author's rule «no publicar construcciones o referencias parciales durante la preparación»
+or blanks the canvas, and its event-thread isolation is not demonstrated. The decision is the
+author's.
 
 ## 13. Persistence and provenance
 
-- **No new persisted data.** Each construction carries the provenance block
-  `approximationProvenance version="1"` of `dxf-spline-approximation/v1` §10 unchanged (grammar,
-  attributes, `referenceId`, `tolerance = ε_r`, `constantsVersion`); each reference is an
-  ordinary record of `cedg-reference-store/v1` §5 unchanged. The native document format, the
-  store schema and the family grammar do not change.
-- **No batch history.** No batch id, batch report or failure is written to the document or
-  the store (D-R1-5); the companion lives only in the Undo history, which is not persisted.
-- **Save and reopen** (S0 P06). After a `COMMITTED` batch, Save writes the store and the
-  constructions; after Undo of the batch, Save writes neither; reopen rebuilds both without the
-  DXF file, with zero orphans and the same ids and blocks. A reopened document starts a new
-  Undo history, so it cannot undo the batch.
+- **No new persisted data.** Each construction carries the provenance block of
+  `dxf-spline-approximation/v1` §10 unchanged; each reference is an ordinary record of
+  `cedg-reference-store/v1` §5. The document format, store schema and family grammar do not change.
+- **No batch history.** No batch id, report or failure is written to the document or the store
+  (D-R1-5); the companion lives only in the Undo history, which is not persisted.
+- **Save and reopen** (S0 P06): after a `COMPLETED` batch, Save writes the store and the
+  constructions; after Undo of the batch, neither; reopen rebuilds both without the DXF file,
+  with zero orphans. A reopened document starts a new Undo history.
 - **Export.** `cedg-reference-export/v1` §6 resolves each reference from `Construction` and the
-  store as they are after the batch, its Undo or its Redo; the resolver is unchanged
-  (proposed precision B-EXP-1, Annex A).
+  store after the batch, its Undo or its Redo; the resolver is unchanged (B-EXP-1).
 
 ## 14. Per-entity result and aggregate report
 
@@ -481,151 +575,165 @@ and for an approximation `q`, `N_A`, `ε_r`, `floorDecides`, rounds, control poi
 `residualMax` (`SAMPLE_RESIDUAL`), `errorEstimate` (`ESTIMATED`), `boundStatus`; the number of
 `-0.0` replaced for a conversion.
 
-**Aggregate:** file provenance and the import report of `dxf-spline-reference/v1` §15; mode
-and parameters; counts by outcome and by cause; terminal state and its cause; elapsed time
-(informative).
+**Aggregate:** file provenance and the import report; mode and parameters; counts by outcome
+and cause; terminal state and cause; elapsed time per step (informative, §15.2).
 
-The report is deterministic for fixed input except ids, labels and time. It is kept **in memory
-only** for the last batch of the document (DB-15), shown compact with **Details…**, discarded
-with the document, never saved, exported or put in Undo; the session report of A-DXF1 receives
-one summary line per batch, not one per entity. Wording never says «certified» for an
-estimate: «approximated, error ≤ ε estimated on a held-out set».
+The report is deterministic for fixed input except ids, labels and time; kept **in memory only**
+for the last batch (DB-15), shown compact with **Details…**; one summary line goes to the
+A-DXF1 session report. Never «certified» for an estimate.
 
-## 15. Resource limits
+## 15. Resource policy
+
+### 15.1 Object count and limits
+
+`N = Σ_i (c_i + 4)`, where `i` ranges over the entities that produce a construction (outcome
+`CONVERTED` or `APPROXIMATED`; entities kept as references count 0); `c_i` is the number of
+control points of the curve created for `i` — for an exact conversion the number of transformed
+control points of the record (`n_i + 1 ≤ 128`), for an approximation the `m + 1 ≤ N_A` of the
+fit result (known only at the end of step 4; `N_A` is its upper bound in step 1); and the term
+`4` counts the other objects route R2 creates per construction: the knot list `K`, the promoted
+control-point list, the promoted degree number and the curve (`DxfReferenceConversionService`
+route R2; S0 §10, P09: 10 objects for `c = 6`; S0-R2 R2.6). `Σ(c_i + 2)` of an earlier draft is
+withdrawn.
 
 | Limit | Value | Source |
 |---|---|---|
 | file size, entity count | `FILE_BYTES_MAX` 64 MiB, `SPLINE_ENTITIES_MAX` 10 000 | `dxf-spline-reference/v1` §4.1 |
-| store | 10 000 references, 1 500 000 values, configurable; checked for the whole batch before admission | `cedg-reference-store/v1` §5.3 |
-| memory of the store cycle | C-4 accepted under reading (a), 50 % of 1 GiB for the measured corpora, not universal | AD-1, AD-5 |
-| tessellation memory | not bounded; unchanged | `DEBT-INTEROP-TESS-MEM` |
+| store | 10 000 references, 1 500 000 values, configurable | `cedg-reference-store/v1` §5.3 |
+| memory of the store cycle | C-4 under reading (a), 50 % of 1 GiB for the measured corpora, not universal | AD-1, AD-5 |
+| tessellation memory | not bounded | `DEBT-INTEROP-TESS-MEM` |
 | work per approximation | `W_EVAL_MAX = 10^7`, `R_MAX`, `STAG` | `dxf-spline-approximation/v1` §8 |
-| **objects created by one batch** | `BATCH_OBJECTS_MAX`, counted as Σ over planned constructions of `(c + 4)` objects (`c` control points, plus knot list, point list, degree and curve: S0 §10 first bullet and P09 `geosPerRef = 10` for `c = 6`); an approximation counts `N_A + 4` before its fit. The `Σ(c + 2)` of the N0 draft, echoed in S0 §10 («o similar»), undercounts by two per construction and is withdrawn: `c + 4` is the measured count. Value fixed by the author on measurement (DB-12) | new, this contract |
+| **objects per batch** | `BATCH_OBJECTS_MAX` on `N`, derived from two author-fixed limits, a **commit-time budget** `T_COMMIT_MAX` and a **memory ceiling**, by measurement in the product configuration (DB-25, DB-12); no value is fixed by this contract | this contract |
 
-The store budget is not a viable bound for constructions: at 1 500 000 values a batch of
-convertible references could create about 300 000 objects, with an Undo XML of the order of
-170 MB per state (S0 §10, extrapolated, not measured), beyond the narrow C-4 margin. S0
-measured up to 400 references / 4 000 objects (linear, 8–12 ms per 6-point reference with the
-suppression of B8). `BATCH_OBJECTS_MAX` is checked in phase 3 on the planned constructions; a
-batch above it is refused as a whole (`BATCH_OBJECT_LIMIT_EXCEEDED`, the message giving the
-counts and offering «references only»); never a prefix. The implementing increment measures
-time, heap and Undo-state size at 1 000 and 10 000 references and at the proposed limit before
-the author fixes the value. The batch has no total work limit of its own; phase 3 is
-sequential; parallel fitting is a later optimization that needs a benchmark (AGENTS §17).
+**Measurements available (S0-R2 R2.6; test JVM, 512 MiB, 6-point splines):**
+
+| Objects `N` | Preparation | `E_commit` (exact reload ≈ Redo) | Undo | Live heap after commit | Peak heap |
+|---|---|---|---|---|---|
+| 525 | 0.56 s | 0.23 s | 10 ms | 48 MiB | 85 MiB |
+| 2 100 | 1.7 s | 0.89 s | 13 ms | 80 MiB | 270 MiB |
+| 8 400 | 20.4 s | 5.5 s | 23 ms | 180 MiB | 471 MiB |
+| 21 000 | 108.8 s | 20.5 s | 63 ms | 416 MiB | 603 MiB |
+| 42 000 | out of memory during preparation | — | — | — | — |
+
+**Provisional policy (proposed, not a guarantee):** the batch is refused before any mutation when
+`N` exceeds the size at which the measured `E_commit` reaches `T_COMMIT_MAX` or the measured
+memory reaches the ceiling, whichever is smaller. The check runs twice, always **before any
+mutation**: in step 1 with the upper bound (approximations counted with `N_A`) to refuse early,
+and in step 5 with the exact count. A batch above the limit is refused as a whole
+(`BATCH_OBJECT_LIMIT_EXCEEDED`, with the counts and the offer «references only» or a split of the
+file); never a prefix. On the test JVM a one-second budget corresponds to about 2 000 objects;
+the 40 000-object figure of an earlier draft is **not** supported (42 000 failed) and is withdrawn.
+Both limits must be measured in the product configuration (default heap one quarter of RAM,
+R-c F19) before the author fixes them; the implementation re-measures them (BT-35).
+
+### 15.2 Performance
+
+No complexity claim is made; the revision-1 «linear» claim is withdrawn (S0-R2 R2.7).
+
+**Mechanism.** With all views notified, about 92 % of the late samples are in the Construction
+Protocol view, which recomputes the height of every row on each addition; its add/remove switch
+removes that term (factor ≈ 65 at 100 references). The per-entity cost still grows with the
+document: indexed-label generation, the service's whole-construction XML capture per entity,
+spatial-identity publication, ordered insertion of drawables and Algebra nodes. Repeated runs
+differ by 6–40 %; order of magnitude and shape reproduce.
+
+**Cost split** reported separately (S0-R2, 2 000 references, preparation plus fragment route as
+a lower bound): reading 0.17 s; preparation of constructions in the auxiliary document 108.6 s;
+creation of objects and DAG update in the live document 1.3 s (+5 ms `updateConstruction`);
+Undo record 0.25 s (asynchronous store; synchronous store about 1 ms in h3); store swap ≈ 0 ms;
+interface refresh 15.4 s. With the exact route, creation and DAG update in the live document are
+the whole reload (≈ Redo, 20.5 s with views attached). The implementation reports the same split
+(BT-35).
 
 ## 16. Interface
 
-- **Entry:** the existing «Import DXF reference…» flow gains, after the units and
-  transformation dialog, a mode choice with `REFERENCES_ONLY` preselected (DB-13). No new
-  geometric tool; the reference manager and the manual operations are unchanged.
+- **Entry:** the existing «Import DXF reference…» flow gains, after the units and transformation
+  dialog, a mode choice with `REFERENCES_ONLY` preselected (DB-13).
 - **Dialog:** mode; approximation on/off; `q`; `N_A`; tolerance mode with `f` (showing that
-  `10^-5` is the AX-D6 proposal) or `ε_abs` in the document unit; hide converted references;
-  a preview of counts (admitted, convertible, approximable, neither, not imported) and of
-  `BATCH_OBJECTS_MAX` use. Invalid values are refused in the dialog with the typed cause.
-- **Progress:** application-modal; during phases 1 and 3 the phase, entities processed / total,
-  counts by outcome so far and **Cancel**; under option A of DB-10, before phase 4 the text
-  «confirming, cannot be cancelled» and Cancel disabled; under option B, progress and Cancel
-  stay live during phase 4.
-- **Result:** one compact summary line per outcome, **Details…** (per-entity table and
-  causes), **Open reference manager**; a refused Redo shows its cause. Texts localized EN/ES
-  through the existing resources; maturity without a novelty flag, branch-only until the
-  author's closeout (D-R1-10 pattern, DB-16).
+  `10^-5` is the AX-D6 proposal) or `ε_abs`; hide converted references; a preview of counts and
+  of the resource policy use. Invalid values are refused in the dialog with the typed cause.
+- **Progress:** application-modal, non-blocking for the event thread; the state machine of §5.3:
+  Cancel enabled during the whole of `PROCESSING`; no state is shown as completed before
+  `COMPLETED`.
+- **Result:** summary per outcome, **Details…**, **Open reference manager**; a refused Redo shows
+  its cause. EN/ES through the existing resources; no novelty flag (DB-16).
 
-## 17. S0 answers and residual risks
+## 17. Evidence: demonstrated and pending
 
-### 17.1 Answers (S0 report §11)
+Evidence locations and hashes are in the header. «Demonstrated» means observed on a probe model
+at the cited size; it is never a product guarantee until the matrix case passes on product code.
 
-S0 evidence (probe outputs, logs, probe sources, init script) is preserved, ignored by Git, in
-`artifacts/agent/dxf-batch-s0-evidence/` of the worktree `GeoCeDG-wt-maint-dxf-batch-n0-s0`;
-21 files re-verified against its `SHA256SUMS.txt` (SHA-256
-`a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764`), 0 mismatches. Probe ids
-`Pnn` in this contract refer to `evidence/Pnn-*.txt` there.
+### 17.1 S0-R2 answers
 
-| Id | Question | S0 answer | Disposition in this contract |
+| Id | Question | Answer (S0-R2) | Demonstrated / pending |
 |---|---|---|---|
-| S0-P1 | one confirmed Undo store from a quiescent manager | **yes**: barrier, one store, bounded wait, one new command (`historyDelta=1`); a failing asynchronous body is swallowed (B5) but shows as `degraded`; failure injection **not probed** | §12.2 step 1, §12.3 step 7; injection is a required test (BT-9) |
-| S0-P2 | immutable companion without upstream change | **yes by code** (U7 pattern); the probe modelled it outside the manager, keyed by `UndoCommand`; it leaks if not disposed with its state. N0 review: the `AppState`-subclass form fails with control layouts (B6b) | §12.4: side table keyed by `UndoCommand`, disposal by history diff; disposal tested (BT-37); upstream impact «none expected», a needed inherited change is a stop (§19) |
-| S0-P3 | crossing detection; Redo refused before load | **yes**: delta after the load; Redo refused with cursor intact for budget and duplicate id | §12.4 |
-| S0-P4 | exact rollback primitive | reverse removal exact per entity (instances kept); XML reprocess exact for the batch (instances recreated); UUID kept when restored; selection and mode **not measured** | §12.5 with reverse removal first and the `restoreSession` pattern; BT-6, BT-27 |
-| S0-P5 | creation without implicit Undo stores | **yes**: no store or prune during the batch; per-entity rollback exact mid-batch | §12.2 step 4, §12.3 step 5 |
-| S0-P6 | saved state | exact if the **flag** is captured and restored; inherited Undo/Redo never restore «saved» | §12.6 |
-| S0-P7 | safe yielding between entities | **not measured**; recommendation: one pass, Cancel only in preparation | §12.7, DB-10 |
-| S0-P8 | preflight with candidate store | **yes**, 1.2–4.2 s up to 10 000 small references and 400 constructions; full budget not measured | §12.3 step 6, DB-11 |
-| S0-P9 | scale | O(N²) without the view suppression, linear with it; 100 and 400 measured; 1 000 and 10 000 **not** | §12.2 step 4, §15, DB-12 |
-| S0-P10 | store swaps | **yes**: `install` is non-throwing and does not mark modified; removal and reinsertion by ids work as swaps | §12.3 step 8, §12.4 |
-| S0-P11 | last-resort recovery | feasible by code (Insert File T3/T4); **not probed** | §12.5 last paragraph; BT-33 |
-| S0-P12 | access rule | `RuntimeFeatureService.mayCreateLocusV2` | §6.1 |
+| R2-1 | `E_commit` time against size | exact reload ≈ Redo 0.23 / 0.89 / 5.5 / 20.5 s at 525 / 2 100 / 8 400 / 21 000 objects; synchronous Undo record ≈ 1 ms; swap ≈ 0 | brief (≤ about 1 s) demonstrated up to about 2 000 objects on the test JVM; **pending** in the product configuration and above that size (§12.9) |
+| R2-2 | B1 mechanism | generation barrier + synchronous store at LP + closing baseline + `attach()` + flag after closing; all §6.1 cases identical after the late thread finished; negative controls resurrect | demonstrated on a probe model; **pending** on product code (BT-39 to BT-47) |
+| R2-3 | complete-state rollback | native Undo reader on the temporary baseline restores control layout, native Locus V2 inputs, selection, file, UUID, flag, history; generic XML replay refused | demonstrated for control layout and native Locus V2 (L1–L3); **pending** for other metadata (hidden layers, units, 3D, spreadsheet, scripts, other `geocedg_*`) |
+| R2-4 | resource policy | table of §15.1; 42 000 objects out of memory | measured on the test JVM up to 21 000 objects; limits **pending** in the product configuration |
+| R2-5 | cost mechanism and split | Construction Protocol term removed by its switch; remaining terms grow with the document; 6–40 % run-to-run variation | demonstrated; no linear claim (§15.2) |
+| R2-6 | preparation host, exactness, identities, concurrency | auxiliary document on a separate thread without failure (one run); fragment import leaves curves undefined; whole-construction reload exact for 1 reference; unchecked import redefined a user object | auxiliary preparation demonstrated at 4 sizes; thread safety **not** proved (BT-48); exact route at scale **pending** (DB-25 D-c); freshness check required (§5.3) |
 
-### 17.2 Residual risks and required tests
+### 17.2 S0 answers still in use (report §11)
 
-Not probed by S0 and therefore required evidence of the implementing increment:
+S0-P2 companion without upstream change (§12.6); S0-P3 crossing and Redo refusal (§12.6); S0-P6
+saved flag (§12.7 step 4); S0-P8 preflight cost (§12.4); S0-P10 store swaps (§12.5); S0-P12
+access rule (§6.1). S0-P1, S0-P4, S0-P5, S0-P7, S0-P9 and S0-P11 are superseded by S0-R2.
 
-- injected failure **and timeout** of the asynchronous confirmation store, with the
-  neutralization of §12.5 step 0, and the absence of any late command or `notifyUnsaved()`
-  after the rollback (R2; BT-9, BT-39);
-- last-resort recovery (S0-P11; BT-33);
-- time, heap and Undo-state size at 1 000 and 10 000 references and at the proposed
-  `BATCH_OBJECTS_MAX` (R1; BT-35);
-- restoration of selection, mode and views after an XML reprocess (R3; BT-6);
-- **documents with control layouts or native Locus V2 Undo states**: S0's fixtures had neither;
-  `processXMLString` rejects control-layout XML, so the XML step of the global and per-entity
-  rollback is unavailable there and the companion must coexist with `ControlLayoutFileState` and
-  `NativeFileAppState` (R6; BT-6, BT-36). If exact rollback cannot be shown in these documents,
-  construction mode is refused in them (DB-23) or the implementation stops (§19).
+### 17.3 Residual risks
 
-Other recorded risks: retained records and tessellations while a Redo state exists (R5);
-scripts or listeners reacting to additions during the block (R7). Safe yielding of the event
-thread (S0-P7) is required only under option B of DB-10 (BT-32, BT-6b).
+R1 resource size and product-configuration limits; R5 retained records and tessellations while a
+Redo command exists; R6 composition of the companion and the synchronous store with
+`NativeFileAppState` and `ControlLayoutFileState`; R7 scripts or listeners reacting during
+`E_commit` (suspended, BT-32); R8 thread confinement of the auxiliary preparation (BT-48); R9
+super-linear preparation time (minutes at 2 000 references, cancellable).
 
 ## 18. Tests and smokes
 
-Cases `BT-1` to `BT-39` (with `BT-6b` under option B of DB-10) and the author smoke script `SMK-1` to `SMK-8` of the
-[validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md),
-at unit, Desktop and smoke level; the S0 probes P02 to P08 and P12 (P04b' as a negative
-regression of the naive route) become registered Desktop tests (S0 report §14). Non-regression:
-A-DXF0, RC, EXP and DXF1 suites; F3 and CU7 Undo-manager suites; the manual procedure.
-Author smoke (future, with the author's DXF files): import references only and see no Undo
-step; batch with conversion only; batch with approximation; read the report; Undo removes
-references and constructions in one step; Redo restores them with the same ids and labels;
-save and reopen before and after Undo; cancel during a long fit and see the previous document
-intact, saved state included; export afterwards.
+Cases `BT-1` to `BT-49` and the author smoke script `SMK-1` to `SMK-8` of the
+[validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md);
+the applicable S0 and S0-R2 probes become registered Desktop tests (S0-R2 R2.10 items 23–30;
+the naive route and the barrier without closing baseline as negative regressions). Non-regression: A-DXF0, RC, EXP, DXF1, F3, CU7 and control-layout Undo
+suites; the manual procedure.
 
 ## 19. Stop conditions
 
 Stop and report if the implementation needs: a change to any inherited or shared Undo class
 (`UndoManager`, `UndoManagerD`, `DefaultUndoManager`, `UndoCommand`, `FileAppState`,
-`ControlLayoutFileState`), the kernel, `Construction`, `MyXMLio`, `MyXMLHandler`, the store
-schema, the family grammar or the provenance grammar — such a need also requires a
-`VERIFICATION_ESCALATION_REQUEST` and an author decision before code (DB-18); references
-inside `Construction`, the construction XML or the DAG; an identity inferred from coordinates
-or data; a confirmation that cannot be verified as exactly one Undo command, or a pending
-confirmation store that cannot be neutralized (S0-P1, §12.5 step 0); a global failure that
-cannot restore the captured state (S0-P4) and has no last-resort recovery (S0-P11), including
-in documents with control layouts or native Locus V2 states unless construction mode is
-refused there (DB-23); a Redo that cannot restore references and constructions
-together (S0-P3); a loss of persistence or traceability; a change to the fitting method or its
-constants; a commit block whose duration or memory at the author's `BATCH_OBJECTS_MAX` cannot
-be kept within the measured heap. The contradiction with the approved `cedg-reference-store/v1`
-is itself a stop condition until the author decides Annex A (DB-2).
+`ControlLayoutFileState`), the kernel, `Construction`, `MyXMLio`, `MyXMLHandler`, the store schema,
+the family or provenance grammar — such a need also requires a `VERIFICATION_ESCALATION_REQUEST`
+and an author decision before code (DB-18); references inside `Construction`, the construction
+XML or the DAG; an identity inferred from coordinates or data; a commit that is not brief at the
+author's `BATCH_OBJECTS_MAX` (§12.9); a commit route that is not exact at the admitted sizes;
+a commit that does not detect a change of the live document since preparation; any batch-owned asynchronous task that can publish after a
+cancellation or rollback (§12.7); a rollback that cannot restore the complete prior state in some
+document class while construction mode is offered there (DB-23); a partial publication during
+steps 1 to 5; a success declared before the state is stable; a Redo that cannot restore
+references and constructions together; a loss of persistence or traceability; a change to the
+fitting method or its constants. The contradiction with the approved `cedg-reference-store/v1` is
+itself a stop condition until the author adopts Annex A (DB-2).
 
 ## 20. Decisions
 
-Open decisions are listed, with options, recommendations and the S0 evidence, in the
+Open decisions, with options, recommendations and evidence, are in the
 [author decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md)
-(DB-1 to DB-24). None is fixed by this candidate.
+(DB-10 records the author decision of 2026-11-27; the minimal open decision for leaving the
+blocked state is DB-25). None is fixed by this candidate.
 
 ## Annex A — Proposed amendments (text proposed here; not applied)
 
-One coherent set, reconciling the N0 draft with the text proposed by S0 (report §8). It is
-needed only if the author adopts this contract with the Undo model of §12 (DB-3). Wording to add
-is quoted; the approved texts stay untouched until the author decides.
+The approved R-c and Undo texts are not edited until the author adopts this contract and these
+amendments (focal resolution §8). The R-c Undo extension is delimited to the composite
+transaction of §5 and §12.
 
-**B-RC-1 — new `cedg-reference-store/v1` §7.3** (S0 text, with this contract's references):
+**B-RC-1 — new `cedg-reference-store/v1` §7.3:**
 
-> **§7.3 Batch import step.** A DXF batch import confirmed by `cedg-dxf-batch-import/v1` in mode
-> `REFERENCES_AND_CONSTRUCTIONS` is the single exception to the rows *Import* and *Undo / Redo*
-> of §7. Its confirmation stores exactly one Undo step of the construction history, and that
-> step carries an immutable in-memory companion listing, by `id`, the references the batch
+> **§7.3 Batch import transaction.** A DXF batch import of `cedg-dxf-batch-import/v1` in mode
+> `REFERENCES_AND_CONSTRUCTIONS` is one composite document transaction and is the single exception
+> to the rows *Import* and *Undo / Redo* of §7. The transaction prepares the references and the
+> constructions without changing the document, and its atomic commit installs the references
+> and the constructions together and stores exactly one Undo step of the construction history;
+> that step carries an immutable in-memory companion listing, by `id`, the references the batch
 > admitted. Undo across that step, after the previous construction state has been loaded
 > successfully, removes from the store the listed references still present and retains their
 > current records (name, visibility and export preference included); a listed reference removed
@@ -634,21 +742,21 @@ is quoted; the approved texts stay untouched until the author decides.
 > exceed the budget of §5.3; otherwise it loads the construction state and reinserts the retained
 > records with the same `id`s, never minted again. While a retained record can be redone, its
 > `id` counts as in use for minting (§6). The companion is never written to the document, to the
-> construction XML, to the clipboard or to the export; it is discarded with its Undo step (Redo
-> pruned, history capacity, baseline, document transition). Undo and Redo of any other step, and
-> every other store operation (import of references only, show, hide, rename, remove,
-> preference), stay outside Undo as §7 states. References remain external data: the companion
-> creates no `GeoElement`, no DAG entry and no construction dependency.
+> construction XML, to the clipboard or to the export; it is discarded with its Undo step. Undo
+> and Redo of any other step, and every other store operation (import of references only, show,
+> hide, rename, remove, preference), stay outside Undo as §7 states. The store never becomes a
+> set of `Construction` objects: the companion creates no `GeoElement`, no DAG entry and no
+> construction dependency.
 
 | Id | Contract, section | Proposed text |
 |---|---|---|
-| B-RC-2 | `cedg-reference-store/v1` §0, «… is not part of `Construction`, of its XML, of Undo/Redo …» | «… is not part of `Construction` or of its XML, is not part of Undo/Redo **except for the batch step of §7.3**, …» |
+| B-RC-2 | `cedg-reference-store/v1` §0, «… is not part of `Construction`, of its XML, of Undo/Redo …» | «… is not part of `Construction` or of its XML, is not part of Undo/Redo **except for the batch import transaction of §7.3**, …» |
 | B-RC-3 | §7, rows «Import» and «Undo / Redo» | append to each: «(exception: §7.3)» |
 | B-RC-4 | §6, «redraw on collision at minting» | «redraw on collision at minting, against the ids of the store and the ids retained by §7.3» |
 | B-RC-5 | §13, «Unchanged:» list | «… `doParseXML`, **the inherited** Undo managers (`GeoCeDGUndoManager`, GeoCeDG-owned, applies the companion of §7.3), `SpatialIdentityRegistry`, …» |
 | B-RC-6 | §16, «a change to `MyXMLHandler`, Undo or spatial identity» | «a change to `MyXMLHandler`, the inherited Undo managers, any Undo behavior of references other than §7.3, or spatial identity» |
-| B-ADR44-1 | ADR 0044, decisions 1 and 7, and Consequences, first bullet («… `MyXMLHandler`, `getFullXML`, `doParseXML` and Undo are unchanged») | decisions 1 and 7: add «except the batch step of `cedg-reference-store/v1` §7.3, decided by ADR 0046»; Consequences: «… `doParseXML` and the inherited Undo managers are unchanged; `GeoCeDGUndoManager` (GeoCeDG-owned) carries the batch companion of `cedg-reference-store/v1` §7.3 (ADR 0046)» |
-| B-IMP-1 | `dxf-spline-reference/v1` §11, «In every version, import is not a construction step, adds no Undo entry …» | append: «A batch of `cedg-dxf-batch-import/v1` in mode `REFERENCES_AND_CONSTRUCTIONS` is the exception: its admission and its constructions form one Undo step (`cedg-reference-store/v1` §7.3); the reader itself still mutates nothing.» |
-| B-IMP-2 | §17, stop condition «the import would mutate `Construction`, its XML or its Undo history» | «the **reader** would mutate …; the batch confirmation of `cedg-dxf-batch-import/v1` is governed by that contract» |
-| B-AX-1 | `dxf-spline-approximation/v1` §13.1, «Creation is **one Undo step** containing the inputs, the `BSpline` and its block.» | append: «Inside a batch of `cedg-dxf-batch-import/v1`, every creation of the batch belongs to the batch's single Undo step and stores none of its own; atomicity, block and self-check are unchanged.» |
-| B-EXP-1 | `cedg-reference-export/v1` §6.2 item 2 «(store, outside Undo)» and §6.6 | §6.2: «(store, outside Undo except the batch step of `cedg-reference-store/v1` §7.3)»; §6.6 new row: «batch import with constructions; its Undo and Redo — states recomputed; Undo of the batch removes references and constructions together, Redo restores both» |
+| B-ADR44-1 | ADR 0044, decisions 1 and 7, and Consequences, first bullet («… `MyXMLHandler`, `getFullXML`, `doParseXML` and Undo are unchanged») | decisions 1 and 7: add «except the batch import transaction of `cedg-reference-store/v1` §7.3, decided by ADR 0046»; Consequences: «… `doParseXML` and the inherited Undo managers are unchanged; `GeoCeDGUndoManager` (GeoCeDG-owned) carries the batch companion of `cedg-reference-store/v1` §7.3 (ADR 0046)» |
+| B-IMP-1 | `dxf-spline-reference/v1` §11, «In every version, import is not a construction step, adds no Undo entry …» | append: «A batch of `cedg-dxf-batch-import/v1` in mode `REFERENCES_AND_CONSTRUCTIONS` is the exception: its references and constructions are committed as one Undo step (`cedg-reference-store/v1` §7.3); the reader itself still mutates nothing.» |
+| B-IMP-2 | §17, stop condition «the import would mutate `Construction`, its XML or its Undo history» | «the **reader** would mutate …; the batch commit of `cedg-dxf-batch-import/v1` is governed by that contract» |
+| B-AX-1 | `dxf-spline-approximation/v1` §13.1, «Creation is **one Undo step** containing the inputs, the `BSpline` and its block.» | append: «Inside a batch of `cedg-dxf-batch-import/v1`, the constructions are prepared outside the active document and committed together in the batch's single Undo step; atomicity, block and self-check are unchanged.» |
+| B-EXP-1 | `cedg-reference-export/v1` §6.2 item 2 «(store, outside Undo)» and §6.6 | §6.2: «(store, outside Undo except the batch import transaction of `cedg-reference-store/v1` §7.3)»; §6.6 new row: «batch import with constructions; its Undo and Redo — states recomputed; Undo of the batch removes references and constructions together, Redo restores both» |

@@ -17,11 +17,16 @@ PHASE_KIND   = PRODUCT INCREMENT — ORCHESTRATION OUTSIDE THE KERNEL (import ad
 DEPENDS_ON   = cedg-dxf-batch-import/v1 ADOPTED; ADR 0046 ACCEPTED; Annex A amendments APPLIED
                (incl. cedg-reference-store/v1 §7.3); PRE-G9B-MAINT-A-DXF-BATCH-S0 REVIEWED
                (answers S0-P1..S0-P12, report §11; evidence artifacts/agent/dxf-batch-s0-evidence/,
-               SHA256SUMS.txt a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764);
-               DB-10 (cancellation option) and DB-23 (control layouts) answered; RC, EXP, DXF1 in the base
-RESERVED     = BATCH_OBJECTS_MAX is fixed only by the author (DB-12), provisionally before code and
-               confirmed or revised on this increment's measurements; the constants
-               bspline-param-lsq-constants/v1 are not edited
+               SHA256SUMS.txt a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764)
+               and S0-R2 REVIEWED (evidence artifacts/agent/dxf-batch-s0-r2-evidence/, SHA256SUMS.txt
+               58b005612d8f9239307cde666894c28f77abda38d1776d51f727792d9cc1b550); DB-25 decided and,
+               if D-a, the focused evidence of D-c (exact route at the admitted sizes) reviewed; the
+               contract NO LONGER in state BLOCKED ON EXPLICIT ARCHITECTURAL DECISION (today it is);
+               RC, EXP, DXF1 in the base
+AUTHOR_DECIDED = DB-10 (2026-11-27): cancellation with complete rollback stays available while the
+               import is shown as in progress; no prolonged non-cancellable phase
+RESERVED     = T_COMMIT_MAX and BATCH_OBJECTS_MAX are fixed only by the author (DB-25, DB-12) on
+               S0-R2 measurements and re-measured here; bspline-param-lsq-constants/v1 not edited
 ```
 
 <!-- geocedg-field: objective -->
@@ -29,23 +34,26 @@ RESERVED     = BATCH_OBJECTS_MAX is fixed only by the author (DB-12), provisiona
 
 Implement `cedg-dxf-batch-import/v1` as adopted: the mode choice of the existing «Import DXF
 reference…» flow (`REFERENCES_ONLY` preselected and byte-for-byte the current import);
-the mode `REFERENCES_AND_CONSTRUCTIONS` with the phases of §5: read and prepare off the event
-thread without mutation (Cancel = discard), then the commit block on the event thread
-(§12.2, §12.3: quiescence barrier, capture, candidate snapshot read through the service
-provider, suspension of the Construction Protocol notification and of listeners and scripts,
-per-entity creation in batch mode, integrity and persistence checks, one verified Undo store,
-non-throwing store swap), uninterrupted or cancellable between entities as the author decides
-in DB-10 (option A narrows author decision 5 and needs its express acceptance); the
-neutralization of a failed or late confirmation store before any rollback (§12.5 step 0); classification by the existing `DxfConversionOffer`; exact
-conversion and optional approximation through the existing `DxfReferenceConversionService` and
-pure library with the per-reference tolerance of §6.3; per-entity atomicity and continuation
-(§11.1); global refusal and global rollback (§11.2, §11.3, §12.5); the `BatchStoreDelta`
-companion and the crossing rule of §12.4, with minting against ids retained for Redo (§7);
-saved state (§12.6); per-entity and aggregate report (§14); `BATCH_OBJECTS_MAX` with the
-author's value (§15); dialog, progress, cancel and result (§16), localized EN/ES; cases `BT-1`
-to `BT-39` (and `BT-6b` under option B of DB-10) of the
+the mode `REFERENCES_AND_CONSTRUCTIONS` as the composite document transaction of §5 and §12:
+steps 1 to 5 (read, admit, classify; prepare references; compute conversions and
+approximations; prepare constructions, identities and provenance in an **auxiliary document**,
+a copy of the live one; global validation) on a worker, publishing nothing and cancellable
+throughout (Cancel = discard); step 6 as one event-thread event `E_commit` within the author's
+`T_COMMIT_MAX`: cancel cut-off, freshness check (abort before mutation if the live document
+changed since the copy), generation barrier, reload of the auxiliary whole construction (never
+element fragments), synchronous store of the batch's single `UndoCommand` as the linearization
+point (step 7), store swap (§12.5, §12.7); the complete rollback of §12.8 (temporary baseline
+through the native Undo reader, closing baseline, re-attachment, saved flag last) for any
+failure before the linearization point, declared only after every pending task finished or was
+invalidated; step 8 publishing the result only once the state is stable; the user-interface state machine and cancellation protocol of §5.3; classification by
+the existing `DxfConversionOffer`; exact conversion and optional approximation through the
+existing service and pure library with the per-reference tolerance of §6.3; per-entity
+atomicity and continuation (§11.1); global refusal (§11.2); the `BatchStoreDelta` companion and
+the crossing rule of §12.6, with minting against ids retained for Redo (§7); the resource policy
+of §15 with the author's values; dialog, progress, cancel and result (§16), localized EN/ES;
+cases `BT-1` to `BT-49` of the
 [validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md),
-including the S0 probes P02 to P08 and P12 turned into registered tests; the smoke guide for
+including the applicable S0 and S0-R2 probes turned into registered tests; the smoke guide for
 `SMK-1` to `SMK-8`. The manual procedure stays unchanged.
 
 ```text
@@ -65,7 +73,7 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio or the ker
 - Repository `mpradovelasco/GeoCeDG`.
 - **Exact commit and tree: to be named by the author's implementation authorization (DB-20).**
   That base must contain the adopted contract, the accepted ADR 0046, the applied Annex A
-  amendments, the S0 characterization report and the INTEROP increments (RC, EXP, DXF1 and, if
+  amendments, the S0 characterization report with its S0-R2 revision and the INTEROP increments (RC, EXP, DXF1 and, if
   the roadmap requires it, INTEROP-UX-R1). The N0 design base
   `5a14f806e29244fe68611d87353620731dac27b3` (tree `8b8c5a21201b1436883ce32c8b1a019c2e396b33`)
   is context only, not the implementation identity.
@@ -91,27 +99,33 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio or the ker
   `BSplineParamLsq.controlPolygonDiagonal`, `BSplineParamLsq.numericalFloor`,
   `BSplineParamLsq.proposedTolerance` and `BSplineParamLsq.floorDecidesProposal` (no second
   formula); with `f = 10^-5` its result equals `proposedTolerance` bit for bit (BT-24).
-- `DxfReferenceConversionService`: one additive batch creation mode without
-  `storeUndoInfo`, with a lookup over a candidate snapshot, in which a failed XML restoration of
-  the per-entity rollback is reported (global failure) instead of only logged, and an unexpected
-  `RuntimeException`/`Error` is a global failure rather than `CONSTRUCTION_REJECTED` (DB-24);
-  existing behavior unchanged.
+- The auxiliary document (a frameless GeoCeDG application loaded with a copy of the live
+  document, views detached, Undo suspended) in which `DxfReferenceConversionService`, fed by the
+  candidate store, prepares each construction atomically (route R2, block, self-check); the
+  orchestration maps an unexpected `RuntimeException`/`Error` to a global failure, never to
+  `CONSTRUCTION_REJECTED` (DB-24, deduced); the service's existing behavior unchanged.
 - `GeoCeDGDxfReferenceSession`: candidate snapshot, publish at confirmation, remove-by-ids and
   reinsert-at-indices as non-throwing swaps, minting against ids retained for Redo.
 - `GeoCeDGUndoManager`: the `BatchStoreDelta` companion as a side table keyed by the verified
   `UndoCommand` (not an `AppState` subclass: the inherited `ControlLayoutFileState` is private),
   disposed by diffing the table against the live history in the existing overrides; the
-  crossing rule in `undo()`/`redo()` restoring cursor and history itself on failure; the
-  neutralization of a pending confirmation store with the existing `detach()`/`attach()` and the
-  public baseline methods (contract §12.5 step 0); inside the GeoCeDG subclass only. Upstream
-  impact: **none expected**; any need to change an inherited or shared Undo class is a stop
-  condition (below).
-- Calls (not modifications) of existing public switches during the commit block:
+  crossing rule in `undo()`/`redo()` restoring cursor and history itself on failure; the B1
+  protocol of contract §12.7 (generation barrier with the existing `detach()` and the public
+  baseline methods; an additive synchronous store of the batch command through inherited
+  protected members; closing baseline and `attach()` on rollback; saved flag restored after the
+  closing baseline); inside the GeoCeDG subclass only. Upstream impact: **none expected**; any
+  need to change an inherited or shared Undo class is a stop condition (below).
+- The complete-state rollback of contract §12.8 (temporary baseline through the native Undo
+  reader); never generic XML replay; Insert File isolation only as the last resort.
+- The freshness check of contract §5.3 and §12.5 step 2 (Undo history activity, construction XML
+  digest, store identity), aborting before any mutation.
+- Calls (not modifications) of existing public switches during `E_commit`:
   `setNotifyConstructionProtocolViewAboutAddRemoveActive`, `EventDispatcher.disableListeners`,
   script blocking, and the session-restoration pattern of `GeoCeDGDocumentInsertion`.
 - Desktop: a batch controller, the mode and parameter dialog, progress and cancel, result and
   details; `GeoCeDGDxfReferenceImport` gains the mode choice; localized resources EN/ES.
-- Tests (unit and Desktop) for `BT-1` to `BT-39` (and `BT-6b` under option B of DB-10);
+- Tests (unit and Desktop) for `BT-1` to `BT-49`, with the negative regressions of S0-R2 (naive
+  route, barrier without closing baseline, fragment import, unchecked concurrent edit);
   non-regression of RC, EXP, DXF1, F3, CU7 and the control-layout Undo suites.
 - `PHASE` registration `PRE-G9B-MAINT-A-DXF-BATCH` in `geocedg/specs/operations/verification-registry.json`
   with `repository.boundary-safety`, `compile.shared.semantic`, `compile.desktop.semantic`,
@@ -126,7 +140,9 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio or the ker
 ## Explicitly forbidden scope
 
 The inherited and shared Undo classes (`UndoManager`, `UndoManagerD`, `DefaultUndoManager`,
-`UndoCommand`, `FileAppState`, `ControlLayoutFileState`), the kernel, `Construction`, `MyXMLHandler`, `MyXMLio`, `MyXMLioJre`, the store schema and codec grammar,
+`UndoCommand`, `FileAppState`, `ControlLayoutFileState`), the kernel, `Construction`,
+`MyXMLHandler`, `MyXMLio`, `MyXMLioJre` (all may be called, none modified), the store schema
+and codec grammar,
 the `<geocedgBSpline>` grammar and the provenance grammar; references inside `Construction`,
 its XML or the DAG; identities inferred from coordinates, digests, handles, layers or order;
 the fitting method, its constants and the reader's limits; a certified bound (`MAINT-A-DXF1b`);
@@ -143,8 +159,8 @@ ADR 0046.
 
 ## Required design/specification
 
-`cedg-dxf-batch-import/v1` adopted; ADR 0046 accepted; Annex A applied; S0 reviewed; the
-author's value of `BATCH_OBJECTS_MAX`.
+`cedg-dxf-batch-import/v1` adopted and not blocked; ADR 0046 accepted; Annex A applied; S0 and
+S0-R2 reviewed; the author's values of `T_COMMIT_MAX` and `BATCH_OBJECTS_MAX`.
 
 ## Geometric invariants and degeneracies
 
@@ -173,15 +189,16 @@ git diff --check <base> HEAD
 ```
 
 Commit before `STATIC` (it binds the HEAD identity). Report exact commands, exit codes, run
-ids and log paths. Evidence that S0 could not give and this increment must produce before its
-closeout (contract §17.2): injected failure and timeout of the asynchronous confirmation store
-(BT-9) and a **late confirmation store released after the rollback** that must discard itself
-without adding a command or calling `notifyUnsaved()` (BT-39); last-resort recovery (BT-33);
-time, maximum heap and Undo-state size at 100, 400, 1 000 and 10 000 references and at the
-author's `BATCH_OBJECTS_MAX` (BT-35), recorded with JVM, heap and workstation; restoration of
-selection, mode and views after an XML reprocess (BT-6); batch, Undo, Redo and rollback in
-**documents with control layouts and with native Locus V2 Undo states** (BT-6, BT-36); under
-option B of DB-10, safe yielding (BT-32) before the cancellable block is coded (BT-6b).
+ids and log paths. Required evidence before closeout, re-measured on the product: nothing
+published during steps 1 to 5 (matrix §0); the cancellation protocol and its race with the
+cut-off (BT-7); the B1 discriminating cases of the focal resolution §6.1, each observed after
+every pending task finished or was invalidated (BT-39 to BT-47); last-resort recovery (BT-33);
+exactness of the whole-construction reload and `E_commit` duration against `T_COMMIT_MAX` at
+every admitted size up to the author's `BATCH_OBJECTS_MAX`, in the product configuration, with
+the cost split of contract §15.2, maximum heap and Undo-state size (BT-35), recorded with JVM,
+heap and workstation, with no complexity claim; thread confinement of the auxiliary preparation
+(BT-48); freshness against concurrent edits (BT-49); complete-state restoration in **documents
+with control layouts, native Locus V2 Undo states and other metadata** (BT-6, BT-36, BT-46).
 `FINAL` is not authorized.
 
 <!-- geocedg-field: authorization_boundary -->
@@ -189,8 +206,8 @@ option B of DB-10, safe yielding (BT-32) before the cancellable block is coded (
 
 None today: `implementationAuthorized = false`. After the author's normative adoption and a
 separate implementation authorization naming the exact base, the implementation of the adopted
-contract only, on its own branch, with local commits; `BATCH_OBJECTS_MAX` stays the author's
-value. Silence, general agreement, a technical PASS or a merged S0 are not authorization.
+contract only, on its own branch, with local commits; `T_COMMIT_MAX` and `BATCH_OBJECTS_MAX`
+stay the author's values. Silence, general agreement, a technical PASS or a merged S0 are not authorization.
 
 <!-- geocedg-field: publication_boundary -->
 ## Publication boundary
@@ -210,7 +227,7 @@ AUTHOR_DECISION           = NOT_RECORDED_IN_THIS_ARTIFACT
 ## Required artifacts
 
 Technical commits; registry entry and regenerated inventory; verification identities and
-receipts; candidate report with the per-case evidence of `BT-1` to `BT-39`, the resource table
+receipts; candidate report with the per-case evidence of `BT-1` to `BT-49`, the resource table
 and the bootstrap-impact outcome (expected `NO_CHANGE`, with rationale); infrastructure-impact
 assessment; smoke guide for `SMK-1` to `SMK-8`; `GUIDE_IMPACT = UPDATE` with the EN/ES guide
 changes.
@@ -220,13 +237,16 @@ changes.
 Those of `cedg-dxf-batch-import/v1` §19 and of the composed contracts; plus: any need to touch
 a forbidden path, in particular any inherited or shared Undo class, `MyXMLio` or the kernel
 (this also requires a `VERIFICATION_ESCALATION_REQUEST` and an author decision before code);
-a confirmation that is not verified as exactly one Undo command, or a pending confirmation
-store that cannot be neutralized before the rollback; a rollback that is not exact in documents
-with control layouts or native Locus V2 states while construction mode is offered there
-(DB-23); a commit
-block that is not linear in the number of entities or whose measured heap at the author's
-`BATCH_OBJECTS_MAX` leaves no margin; a cancellation or global failure that does
-not meet the restoration oracle of the matrix §0; a Redo that cannot restore references and
+anything published to the active document or the store during steps 1 to 5; a cancellable
+«Importing…» state shown while the commit runs, or a success shown before the state is stable;
+an `E_commit` that exceeds `T_COMMIT_MAX` at the author's `BATCH_OBJECTS_MAX`; a commit route
+that leaves any curve undefined or is not exact at an admitted size; a commit that does not
+detect a change of the live document since preparation; a confirmation
+that is not exactly one verified Undo command; any batch-owned asynchronous task able to publish
+after a cancellation or rollback; a rollback that does not restore the complete prior state
+(observed after pending tasks finished) in any document class where construction mode is
+offered (DB-23); measured heap at the author's limit that leaves no margin; a cancellation or
+global failure that does not meet the oracle of the matrix §0; a Redo that cannot restore references and
 constructions together; an identity that would be inferred from data; a loss of persistence or
 traceability; a mandatory verification failing for a product defect not resolved; a dirty final
 candidate, incomplete or untrusted coverage, a missing or invalid receipt, an identity mismatch;

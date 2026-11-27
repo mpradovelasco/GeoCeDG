@@ -8,7 +8,14 @@ PHASE_KIND                = CHARACTERIZATION; NO PRODUCT CHANGE; NO VERSIONED TE
 PRODUCT_PHASE_EFFECT      = NONE
 GUIDE_IMPACT              = NONE
 BOOTSTRAP_IMPACT          = NO CHANGE (scratch probes only; no workstation prerequisite touched)
+REVISION                  = 2 (focal resolution of the author, 2026-11-27); see section R2
 ```
+
+> **Revisión 2.** La resolución focal del autor (2026-11-27, §5 a §8) rechaza una fase de creación
+> prolongada y no cancelable, exige demostrar B1 y la restauración del estado documental completo.
+> La sección **R2** (al final) responde con sondas nuevas. El texto de la revisión 1 se conserva
+> como historia; las afirmaciones que R2 **supera** llevan la marca «[SUPERADO EN R2]». Donde haya
+> conflicto, prevalece R2.
 
 | Campo | Valor |
 |---|---|
@@ -47,7 +54,7 @@ Las cifras de tiempo y memoria son mediciones de una estación y de un JVM de pr
    `UndoManagerD`): el punto mínimo de integración es la clase GeoCeDG `GeoCeDGUndoManager`, que ya
    lleva un compañero inmutable por estado Undo (`NativeFileAppState`) y ya envuelve `undo()`/`redo()`.
    Sí cambia la **semántica observable de Undo en documentos GeoCeDG** para el paso de lote (§9).
-5. **Hallazgo de rendimiento bloqueante para la ruta ingenua, resuelto con un mecanismo heredado.**
+5. **[SUPERADO EN R2: la supresión no da coste lineal; R2.7]** **Hallazgo de rendimiento bloqueante para la ruta ingenua, resuelto con un mecanismo heredado.**
    Crear N construcciones con el servicio actual cuesta O(N²): 7,9 s para 25, 31 s para 50 y 137 s
    para 100 referencias (P09). El 99 % del tiempo es la vista Protocolo de construcción, que recalcula
    la altura de **todas** sus filas en cada `notifyAdd` (P10). Suprimiendo esa notificación durante
@@ -349,7 +356,7 @@ Adoptar **A** como arquitectura del lote, con estos elementos que la evidencia h
 
 1. **Fase de preparación sin mutación** (todo lo que puede fallar o durar: lectura, admisión,
    clasificación, ajustes). La cancelación en esta fase no necesita rollback.
-2. **Fase de confirmación en un único bloque EDT** bajo diálogo modal, con Undo suspendido
+2. **[SUPERADO EN R2: el autor rechaza una creación larga no cancelable; R2.3]** **Fase de confirmación en un único bloque EDT** bajo diálogo modal, con Undo suspendido
    (`Kernel.setUndoActive(false)` o, preferible, un modo lote del servicio que no llame
    `storeUndoInfo`) y **notificación de la vista Protocolo suspendida** (`KER:1070`, como
    `Construction.setStep`), seguida de `getData().initView()` o `setNotifyViewsActive(true)`. Sin esta
@@ -430,7 +437,7 @@ contrato del lote debe decirlo y entonces ese modo no usa el compañero.
 
 ## 10. Memoria y rendimiento bajo el presupuesto R-c
 
-- **Coste por entidad.** Con la vista Protocolo notificada por alta: O(N²) (P09: 100 referencias
+- **[SUPERADO EN R2: «lineal» retirado; R2.7]** **Coste por entidad.** Con la vista Protocolo notificada por alta: O(N²) (P09: 100 referencias
   ≈ 128–137 s). Con la notificación suprimida: lineal, ≈ 8–12 ms por referencia de 6 puntos
   (P12, 400 referencias: 3,3 s de creación + 1,6 s de reacople con las vistas desacopladas; 4,7 s
   + 1,4 s de `initView` con sólo el conmutador de la vista Protocolo). Extrapolación lineal **no medida**: 10 000 referencias pequeñas ≈ 1,5–2
@@ -466,7 +473,7 @@ contrato del lote debe decirlo y entonces ese modo no usa el compañero.
 | S0-P4 primitiva de rollback | retirada inversa por entidad (exacta, conserva instancias, P03); para el lote, reproceso del XML capturado (exacto en XML, etiquetas, UUID observado conservado; **recrea instancias**, `preInstanceKept=false`) + almacén + bandera; historial intacto porque no hubo almacenes. La selección y el modo no se midieron: restaurarlos como `INS:355-382`. **No aplicable tal cual** a documentos con distribución de controles (`processXMLString` la rechaza, R8) y no caracterizado con estados nativos Locus V2 | P03, P04b, P05a |
 | S0-P5 R2 sin `storeUndoInfo` | **sí** con Undo suspendido: ningún almacén ni poda durante el lote (`history=1`) y rollback por entidad exacto a mitad de lote | P02, P03 |
 | S0-P6 estado guardado | restaurable exactamente si se captura la bandera (no `isSaved()`); Undo/Redo heredados no restauran «guardado» | P04a, P08 |
-| S0-P7 ceder el EDT entre entidades | **no medido**. Hechos: sin guardado automático; temporizadores de presentación; oyentes de scripts y animación pueden actuar en un EDT libre; la supresión de vistas cambia el coste de forma decisiva. Recomendación: una sola pasada EDT con cancelación sólo en preparación, salvo que la implementación demuestre una cesión segura | C4, C5; P12 |
+| S0-P7 ceder el EDT entre entidades | **no medido**. Hechos: sin guardado automático; temporizadores de presentación; oyentes de scripts y animación pueden actuar en un EDT libre; la supresión de vistas cambia el coste de forma decisiva. Recomendación: una sola pasada EDT con cancelación sólo en preparación, salvo que la implementación demuestre una cesión segura **[SUPERADO EN R2.3]** | C4, C5; P12 |
 | S0-P8 preflight con almacén candidato | **sí** para documentos con 100/1 000/10 000 referencias pequeñas y hasta 400 construcciones (1,2–4,2 s); a presupuesto completo, no medido (C-4) | P11 |
 | S0-P9 escala | 100 y 400 medidos; 1 000 y 10 000 construcciones **no** medidos (extrapolación §10) | P09, P10, P12 |
 | S0-P10 intercambios del almacén | **sí**: `install` es un intercambio no lanzador sin marcar modificado; retirada y reinserción por ids funcionan como intercambios | P02, P04a, P06; `SES:258-304` |
@@ -546,3 +553,308 @@ registradas, con sus fixtures generadas en código como en esta sonda.
 
 Ningún archivo de producto, especificación aprobada, `AGENTS.md`, `CLAUDE.md` ni prompt cambia. Sin
 commit: el coordinador lo registra.
+
+## R2. Revisión 2 — respuesta a la resolución focal del autor (2026-11-27)
+
+Base de esta revisión: rama en `2743d404` (los cambios de producto siguen siendo **ninguno**).
+Autoridad: resolución focal del autor §5 (DB-10), §6 (B1), §7 (atomicidad, disposiciones de
+control, presupuesto, rendimiento), §8, §12, §14. Toda cifra es una medición de una estación y de
+un JVM de pruebas Desktop (Java 17, heap máximo 512 MiB). Ninguna sonda exploratoria se eleva aquí
+a garantía normativa: «demostrado» significa «observado en las sondas citadas, en las condiciones
+citadas».
+
+### R2.1 Método y evidencia
+
+Mismo método que §1 (sondas de laboratorio JUnit compiladas contra el worktree por un *init script*
+que añade `s0/probe-src` y `s0-r2/probe-src`). Clases nuevas: `DxfBatchR2Support` (estado documental
+completo `FullState`; protocolo de transacción `Txn`), `DxfBatchR2UndoProbe` (B1),
+`DxfBatchR2LayoutProbe` (disposiciones de control y estado nativo Locus V2),
+`DxfBatchR2CommitProbe` (preparar fuera del documento, confirmar), `DxfBatchR2MechanismProbe`
+(mecanismo del coste), `DxfBatchR2HostProbe`, `DxfBatchR2DebugProbe` y `DxfBatchR2Debug2Probe`
+(anfitrión de preparación, punto R2-6 de N0). `FullState` compara: XML completo del documento (con
+disposición de controles, título y vistas), XML de construcción, identidad y entradas del almacén,
+UUID, archivo actual, bandera de guardado e `isSaved()`, historial Undo por **identidad** de comando
+y cursor, almacenes pendientes, `degraded`, selección, modo, disposición de controles, curvas,
+huérfanos y, cuando procede, el estado nativo de los puntos Locus V2.
+
+**Evidencia duradera:** `artifacts/agent/dxf-batch-s0-r2-evidence/` en el worktree (ignorada por
+Git; 30 archivos; `SHA256SUMS.txt` con SHA-256
+`58b005612d8f9239307cde666894c28f77abda38d1776d51f727792d9cc1b550`; reverificada tras la copia:
+30 archivos, 0 discrepancias). Origen: `…\scratchpad\gate-a\s0-r2\`. La evidencia de la revisión 1
+en `artifacts/agent/dxf-batch-s0-evidence/` no se tocó y se reverificó (21 archivos, 0
+discrepancias; `SHA256SUMS.txt` `a1c3094e…`).
+
+| Ejecución | Orden (`gradlew.bat :desktop:desktop:test … --init-script <s0-r2>\probe-init.gradle --console=plain`) | Salida | Nota |
+|---|---|---|---|
+| r2-run1 | `--tests …DxfBatchR2UndoProbe --tests …DxfBatchR2LayoutProbe` | 1 | B1 completo (8 casos PASSED); el fixture de disposición falló al construir el panel (control no elegible); corregido |
+| r2-run2 | `--tests …DxfBatchR2LayoutProbe` | 0 | L1 a L3 |
+| r2-run3 | `--tests …DxfBatchR2CommitProbe` | 1 | tamaños 50 a 2 000 completos; **4 000 referencias: `Java heap space`** en la preparación (JVM de 512 MiB) |
+| r2-run4 | `--tests …CommitProbe.c3CancelDuringPreparation --tests …DxfBatchR2HostProbe --tests …DxfBatchR2MechanismProbe` | 0 | cancelación, anfitrión, mecanismo |
+| r2-run5 a r2-run7 | `--tests …DxfBatchR2DebugProbe`, `…Debug2Probe` (dos veces) | 0 | causa de la rematerialización indefinida (R2.5) |
+| limpieza | `gradlew.bat :desktop:desktop:compileTestJava` sin *init script* | 0 | y borrado de los `TEST-*` y copias `stash-dir` de las sondas |
+
+| Archivo de evidencia | SHA-256 |
+|---|---|
+| `evidence/R2-B1-late-undo-store.txt` | `07399fed241825a2946c449a90ea1fd5e5f92d4567d1d00e0015c411cc3eb28e` |
+| `evidence/R2-layout-native-state.txt` | `fb91c790f7a114670fc28bcfdd5a4328b050ef9ec17efb4709698e8439ee26c9` |
+| `evidence/R2-commit-time.txt` | `167a819912a0ade5ce380d635dc757c88a47bba7435e2fb509cc155006f502af` |
+| `evidence/R2-mechanism.txt` | `459ffae16879a4aecaf193de886819b10cbe6bdd54ab47a10cc3bf3432ba24c7` |
+| `evidence/R2-6-preparation-host.txt` | `c462d931c924468a2ff84add28531757924158e90d24383bc7b9ce5c304ec86c` |
+| `evidence/R2-6b-rematerialization-debug.txt` | `30f05222cfdb354c10625e9702c2c3fbb5aa9a0224aca2bda77cd75653de838c` |
+| `evidence/R2-6c-rematerialization-routes.txt` | `3af208d975ea4ae140ada0ce21fd9765ad7eee797947bcfafbdb54ba05cad007` |
+
+### R2.2 (b) B1 — almacén Undo asíncrono tardío
+
+**Hechos de código verificados.** `UndoManagerD.storeUndoInfo` lanza un hilo por almacén
+(`UMD:66-78`); el cuerpo `doStoreUndoInfo` es `synchronized` sobre el gestor y comprueba la
+**generación** antes de cualquier efecto: si la generación programada ya no es la vigente, borra el
+estado y **retorna** sin añadir, podar, `notifyUnsaved` ni `onStoreUndo` (`UMD:86-93`); la generación
+sólo avanza en `commitUndoBaseline`, también `synchronized` (`UMD:209-223`); `GeoCeDGUndoManager`
+pone a cero su contabilidad en ese mismo punto (`GUM:546-558`) y aparta y reinstala el historial con
+los mismos objetos (`detach`/`attach`, `GUM:647-681`); una excepción del cuerpo se traga y marca
+`degraded` (`UMD:103-108`, `GUM:573-591`).
+
+**Protocolo probado (`Txn`):** al empezar, bajo el monitor del gestor y tras quiescencia: `detach`
+del historial y línea base temporal (generación +1); trabajo con Undo suspendido; en rollback, bajo
+el monitor: restauración de la construcción desde la línea base temporal por el lector Undo nativo,
+**línea base de cierre** (generación +1 otra vez), `attach` de los comandos originales, y después
+almacén, UUID, archivo y bandera de guardado.
+
+| Caso (§6.1 de la resolución) | Observación tras unir el hilo del almacén y esperar | Resultado |
+|---|---|---|
+| S1 cancelación antes del registro Undo | `declared: diff=[]`, `settled: diff=[]` | rollback completo y estable |
+| S2a tarea pendiente + espera agotada (monitor ocupado, 300 ms) + cancelación; documento **guardado** | `quietWithinTimeout=false storeThreads=1`; `declared diff=[]`; `settled diff=[]`, `storeThreadsStillAlive=0`; acción posterior + Undo: `curves=1 orphans=0` | la tarea tardía terminó **descartada**; ninguna mutación tras declarar el rollback |
+| S2a' igual, documento **previamente modificado** | `settled diff=[]`, `savedField=false` conservado | idem |
+| S2b el almacén aterrizó (carrera con la espera) y luego cancelación | `landed: historySize=2 savedField=false`; `settled diff=[]` | el estado de lote y la marca «modificado» se deshacen |
+| S2c **ingenuo** (sin barrera) | `declared diff=[pending]`; `settled diff=[savedField, isSaved, historySize, cursor, historyCommandIdentity]`; acción posterior + Undo: `curves=5 orphans=4` | **resurrección** de construcciones canceladas con huérfanos |
+| S2d barrera inicial **sin** línea base de cierre (sólo `attach`) | mismo resultado que S2c (`curves=5 orphans=4`) | `attach` no avanza la generación: no basta |
+| S3 error inyectado del almacén Undo (`storeUndoInfo` con XML privado sin compañero, `GUM:341-343`) | `afterFailedStore: degraded=true pending=1 historySize=1`; tras rollback `settled diff=[]`, `degraded=false` | el fallo se detecta por `degraded`; el cierre restablece la contabilidad |
+| S4 confirmación (punto de linealización) y Undo/Redo | `historyGrowth=1`; Undo frente a antes: `documentXml` igual (difieren identidad del almacén, bandera de guardado, tamaño e identidad del historial, todos esperados); Redo frente a confirmado: sólo `storeIdentity` (mismas entradas) | un único paso; Redo con las mismas referencias |
+| h3 almacén **síncrono** del paso de lote | `ms=1 newThreads=0 historySize=2 pending=0 degraded=false quiescent=true`; Undo y Redo correctos | posible con un método GeoCeDG que usa sólo miembros `protected` heredados (`createUndoState`, `maybeStoreUndoCommand`, `pruneStateList`, `notifyUnsaved`); prototipo de sonda instalado por reflexión |
+
+**Comparación de mecanismos.**
+
+| Mecanismo | Correspondencia con el código | Evidencia | Valoración |
+|---|---|---|---|
+| Barrera de finalización (esperar quiescencia) | `isQuiescent` (`GUM:607`) | S2c: tras una espera agotada la tarea aterriza más tarde | **insuficiente** sola |
+| Invalidación por generación transaccional | `undoHistoryGeneration` (`UMD:86-93`, `209-223`); precedente de Insertar archivo (`INS:785-805`, `2357-2373`) | S2a, S2a', S2b, S3 | **demostrada**; exige la línea base **de cierre** (S2d lo prueba) |
+| Serialización de confirmaciones | el cuerpo del almacén y la línea base son `synchronized` sobre el gestor | S2a: el rollback se ejecutó con el monitor tomado; la tarea sólo corrió después y vio la generación nueva | **demostrada** como orden determinista; útil combinada con la anterior |
+| Descarte verificado de operaciones caducadas | el retorno temprano de `UMD:91-93` es anterior a todo efecto | S2a: historial por identidad, bandera y contabilidad intactos tras unir el hilo | **demostrado** (es el efecto de la generación) |
+| Almacén síncrono del paso de lote | método aditivo en `GeoCeDGUndoManager` (sin upstream) | h3 | **posible**; elimina la tarea tardía **propia** del lote, pero no tareas programadas antes por otras acciones: no sustituye a la barrera inicial |
+
+**Mecanismo recomendado (propuesta, no implementado):** (1) barrera inicial bajo el monitor
+(quiescencia acotada, `detach`, línea base temporal: generación +1); (2) almacén **síncrono** del
+paso de lote como punto de linealización, bajo el monitor; (3) en cualquier rollback, bajo el
+monitor, restauración desde la línea base temporal por el lector Undo nativo, línea base de cierre
+(generación +1) y `attach` del historial original; (4) restauración de la bandera de guardado
+**después** del cierre; (5) el rollback sólo se declara completo tras (3) y (4). Con este orden, una
+tarea programada antes del cierre o bien ya aterrizó en el historial temporal (y se descarta con
+él), o bien encuentra una generación caducada y no produce efecto. **Pendiente:** probar el
+protocolo sobre el código de producto real (estas pruebas usan un modelo en la sonda) y con
+almacenes concurrentes de otras acciones durante la preparación.
+
+### R2.3 (a) DB-10 — confirmación breve, punto de linealización y cancelación
+
+**Preparación fuera del documento (medida).** Lectura y admisión del DXF, acuñación de ids contra
+el almacén vivo, y creación de las construcciones en un **documento auxiliar** (copia del documento
+vivo, vistas desacopladas, Undo suspendido), con `DxfReferenceConversionService` alimentado por el
+almacén candidato. El documento vivo no cambia (`liveUntouched=[]` en todos los tamaños). La
+cancelación durante la preparación (800 referencias, cancelación a 1,5 s) terminó en **7 ms**, con
+112 entidades preparadas y `liveDiff=[]`; la latencia es como mucho una entidad (`maxEntityMs` abajo)
+o, dentro de un ajuste, una evaluación (P04c).
+
+| n refs (objetos) | Preparación total | máx. por entidad | pico heap (suma de pools) | heap vivo tras confirmar |
+|---|---|---|---|---|
+| 50 (525) | 0,56 s | 5 ms | 85 MiB | 48 MiB |
+| 200 (2 100) | 1,7 s | 19 ms | 270 MiB | 80 MiB |
+| 800 (8 400) | 20,4 s | 66 ms | 471 MiB | 180 MiB |
+| 2 000 (21 000) | 108,8 s | 287 ms | 603 MiB | 416 MiB |
+| 4 000 (42 000) | — | — | **`Java heap space`** | — |
+
+**Confirmación por fragmento XML (medida, pero NO exacta).** Importar los elementos preparados en el
+documento vivo (`InternalClipboard.evalClipboardXMLAtomically`, modo estricto, vistas desacopladas)
+cuesta poco: importación 19 / 67 / 356 / 1 302 ms, almacén 0 ms, registro Undo 7 / 30 / 95 / 252 ms
+(n = 50 / 200 / 800 / 2 000); el reacople de vistas posterior cuesta 0,2 / 0,9 / 5,3 / 15,4 s. Con las
+vistas acopladas, la importación de 525 objetos tardó 37,3 s. **Pero las curvas quedan indefinidas**
+(R2.5): esta ruta no es una confirmación válida y sus tiempos son sólo una cota inferior.
+
+**Confirmación exacta (demostrada sólo en tamaño mínimo).** Recargar la construcción completa del
+documento auxiliar (con su sección `geocedgSpatial`) en el documento vivo da curvas definidas y
+`APPLICABLE` (R2.5, n = 1). Su coste es el de una recarga completa del documento, del mismo orden que
+el **Redo** medido del paso de lote: 0,23 s (50), 0,89 s (200), 5,5 s (800) y 20,5 s (2 000)
+referencias, con vistas acopladas. Undo del paso: 10 a 63 ms (recarga del documento previo, pequeño).
+
+**Conclusión (a).**
+- El **punto de linealización** es demostrable: el almacén síncrono del paso de lote bajo el monitor
+  del gestor, tras la última comprobación de cancelación y frescura (R2.2, S4, h3). Antes:
+  cancelación → rollback completo (R2.2, R2.4). Después: la operación está confirmada y la reversión
+  es Undo.
+- Una **confirmación atómica breve** sólo queda demostrada para lotes pequeños: con la ruta exacta,
+  ≈ 0,9 s a 2 100 objetos en esta estación; 5,5 s a 8 400 y 20,5 s a 21 000. El tiempo de confirmación
+  **se puede acotar** limitando el lote antes de mutar el documento (`N_obj`, R2.6), pero el límite que
+  da un segundo es del orden de 2 000 objetos en esta estación, no de decenas de miles.
+- Con lotes mayores, **ninguna** de las rutas medidas cumple a la vez «cancelable hasta el final» y
+  «sin fase larga no cancelable»: el bloqueo se eleva al autor (R2.9).
+
+**Alternativa de confirmación incremental (caracterizada, no implementada).** Crear en el documento
+vivo por tramos en el EDT, con Undo suspendido, vistas desacopladas, el almacén candidato fuera de
+la sesión viva (el servicio acepta cualquier `DxfReferenceStoreSnapshotProvider`, `SVC:121-128`) y,
+como registro de rollback completo, la línea base temporal de la barrera inicial: L2 (R2.4) prueba
+que restaurar desde esa línea base devuelve el estado completo, y su coste depende del tamaño del
+documento **previo**, no del lote. Costes medidos (vistas desacopladas, por entidad): 0,9 a 3 ms al
+principio, 33 ms (800) y 117 ms (1 600) al final del lote: la cancelación entre tramos tiene una
+latencia de una entidad como mucho más la recarga de la línea base. Riesgos: (i) desacoplar las
+vistas **vacía** el lienzo y las vistas durante el proceso (`Kernel.setNotifyViewsActive(false)` llama
+`notifyClearView`, `KER:3735-3737`); la variante que sólo apaga el Protocolo deja ver objetos
+parciales en Gráficos y Álgebra, contrario a §5.1 «no publicar construcciones parciales»; (ii) ceder
+el EDT entre tramos deja correr repintados, temporizadores, scripts y oyentes: **no sondeado**;
+(iii) tras el punto de linealización queda el reacople de vistas (0,3 a 13,8 s medidos para 50 a 1 600
+referencias), que es publicación de la interfaz, no transacción: el éxito no debe declararse hasta
+que termine, y la cancelación ya no aplica (Undo sí).
+
+### R2.4 (c) Disposiciones de control, estado nativo Locus V2 y metadatos
+
+Documento de prueba: casilla en un panel de disposición de controles (CU8), cadena nativa Locus V2
+(`NativeH`, `NativeP`, `AxisP`; la línea base del historial es `NativeFileAppState`), título de
+construcción, referencia previa, selección y documento guardado en archivo. (La línea de fixture
+`layoutAttributeInXml=false` es un error de la cadena buscada por la sonda; L1 demuestra que el
+atributo de disposición sí está en el XML.)
+
+| Caso | Resultado |
+|---|---|
+| L1 rollback por `processXMLString` genérico | **rechazado** con `ControlLayoutException CU8_LAYOUT_CONTEXT` antes de limpiar la construcción (`XIO:216-220`, `436-441`); el documento queda con los objetos del lote: hace falta otra ruta |
+| L2 rollback por la línea base temporal (lector Undo nativo), con almacén final pendiente o aterrizado | `declared diff=[]`, `settled diff=[]` sobre **todo** `FullState` (XML completo con disposición y título, selección, archivo, UUID, guardado, historial por identidad); entradas nativas exactas (`NativeH=true NativeP=true AxisP=true`); disposición intacta (1 panel, 1 ranura) |
+| L3 confirmación + Undo + Redo | Undo: XML completo igual al previo y entradas nativas exactas; Redo: igual al confirmado salvo la identidad del objeto almacén (mismas entradas); el estado Undo del lote es `NativeFileAppState` |
+
+Conclusión: la restauración completa (no sólo XML geométrico y referencias) se observa cuando la
+restauración usa el lector Undo nativo sobre la línea base capturada por la barrera, nunca el
+`processXMLString` genérico. Pendiente: otros metadatos no cubiertos por estas sondas (preferencias
+del documento fuera de `geogebra.xml`, capas ocultas persistidas, unidades del documento, vista 3D,
+hoja de cálculo, scripts globales) y otras entradas `geocedg_*` distintas del almacén.
+
+### R2.5 R2-6 de N0 — anfitrión de preparación y rematerialización
+
+| Pregunta | Resultado |
+|---|---|
+| ¿Prepara un documento auxiliar (`AppGeoCeDG`, copia del vivo) fuera del EDT? | sí en la sonda: hilo propio `batch-preparation`, sin fallo, 60/60 curvas creadas y `APPLICABLE` en el auxiliar (h1). Es ausencia de fallo en una ejecución, no una prueba de seguridad de hilos; el auxiliar no tiene marco (la memoria `hidden-helper-apps-register-frames` aplicaría si lo tuviera) |
+| ¿Se rematerializa en el vivo por fragmentos de elementos? | **no**: por las rutas portapapeles estricta y no estricta, `processXMLString` de adición (con y sin `updateConstruction`) y recarga completa del XML vivo con el fragmento añadido, la curva queda **indefinida** (`captured=null`, `NOT_APPLICABLE_UNDEFINED`) y su elemento `locusv2` desaparece de la reserialización (R2-6b, R2-6c) |
+| ¿Por qué? | la recarga completa del XML de construcción **del auxiliar**, que incluye la sección `geocedgSpatial`, da la curva definida y `APPLICABLE` (R2-6c). La familia `BSpline` (salida `GeoLocusV2`) necesita sus registros de identidad espacial, y el fragmento de elementos no los lleva |
+| ¿Quién acuña las identidades? | con la ruta exacta (recarga del auxiliar) las identidades espaciales y las etiquetas se acuñan en el auxiliar, copia del vivo en el instante de preparar: sólo son válidas si el vivo **no cambió**. La ruta del portapapeles con cierre de identidad (`CopyPasteD`, prefijo de etiquetas y `handleLabels`) no conserva etiquetas y no se probó |
+| ¿Colisión con una edición del usuario durante la preparación? | h2: el usuario creó `P_{1}` (etiqueta que usaba el fragmento) y la importación estricta **aceptó** y **redefinió en silencio** el objeto del usuario (misma instancia, definición cambiada). La confirmación debe comprobar la frescura del documento (por ejemplo, la actividad del historial, `GUM:626-629`, o un resumen del XML capturado) y abortar o repreparar; el diálogo modal reduce el riesgo pero no debe ser la única defensa |
+| KD-1 | no interviene (la confirmación no usa la ruta de sustitución) |
+
+### R2.6 (d) Política de recursos por lote
+
+**Recuento.** `N_obj = Σ_i (c_i + 4)` sobre las entidades `i` que producirán una construcción, donde
+`c_i` es el número de puntos de control de la construcción creada: para una conversión exacta, el
+número de puntos de control transformados del registro (`n_i + 1 ≤ 128`); para una aproximación, el
+`m + 1 ≤ N_A` del resultado del ajuste, conocido sólo al terminar la preparación. Los cuatro términos
+fijos son la lista de nudos `K`, la lista de puntos promovida, el número de grado promovido y la curva
+(`SVC:308-349`; medido `geosPerRef = 10` con `c = 6`, §10). Las entidades que quedan como referencia
+suman 0. Como `N_obj` sólo se conoce tras preparar, el rechazo por recursos ocurre **antes de mutar**
+el documento vivo pero **después** de la preparación (que es cancelable y no muta nada).
+
+**Medidas (esta estación, JVM de pruebas de 512 MiB).**
+
+| Objetos | Preparación | Confirmación exacta ≈ Redo | Undo | Heap vivo |
+|---|---|---|---|---|
+| 525 | 0,56 s | 0,23 s | 10 ms | 48 MiB |
+| 2 100 | 1,7 s | 0,89 s | 13 ms | 80 MiB |
+| 8 400 | 20,4 s | 5,5 s | 23 ms | 180 MiB |
+| 21 000 | 108,8 s | 20,5 s | 63 ms | 416 MiB |
+| 42 000 | `Java heap space` | — | — | — |
+
+**Política provisional propuesta (no garantía):** dos límites independientes, evaluados con los
+resultados de la preparación y antes de mutar el documento: (1) un **presupuesto de tiempo de
+confirmación** que fije el autor (por ejemplo, 1 s en la estación de referencia, del orden de 2 000
+objetos según esta tabla); (2) un **techo de memoria** por debajo del primer tamaño que falló (42 000
+objetos fallan con 512 MiB; 21 000 dejan 416 MiB vivos). Con el heap por defecto del producto (un
+cuarto de la RAM, R-c F19) hay que medir de nuevo. El umbral de 40 000 objetos **no** queda
+respaldado: falló un tamaño equivalente. Ambos límites deben medirse en la configuración del
+producto antes de fijarse.
+
+### R2.7 (e) Mecanismo del coste y reproducibilidad
+
+| Modo (creación en el documento vivo por el servicio) | Tiempo total por tamaño | ms por referencia, primer → último decil |
+|---|---|---|
+| todas las vistas notificadas (n = 25 / 50 / 75 / 100) | 7,9 / 31,3 / 86,5 / 181,8 s (repetición de 50: 36,1 s; R1 midió 137 s en 100) | 60 → 3 953 (n = 100) |
+| sólo el conmutador del Protocolo apagado (n = 50 / 200 / 800 / 1 600) | 0,21 / 2,8 / 25,6 / 102,3 s (repetición de 200: 1,7 s) | 4,2 → 137 (n = 1 600) |
+| vistas desacopladas (n = 50 / 200 / 800 / 1 600) | 0,08 / 0,95 / 14,7 / 78,8 s (repetición de 200: 1,06 s) | 0,9 → 117 (n = 1 600) |
+
+Reproducibilidad: las repeticiones difieren entre un 6 % y un 40 %; el orden de magnitud y la forma
+se reproducen.
+
+**Mecanismo, por muestreo de pila.** (1) Con las vistas notificadas, cerca del 92 % de las muestras
+del último decil está en la vista Protocolo: cada alta llama `ConstructionTableData.add`
+(`ConstructionProtocolView.java:775-783`) → `updateAll` → `fireTableRowsUpdated(0, size − 1)` →
+`updateRowHeights` sobre **todas** las filas (`ConstructionProtocolViewD.java:266-291`, `1022-1053`),
+más los iconos de modo de cada fila. Es un término cuadrático en el número de objetos, y apagar sólo
+ese conmutador (`KER:1070-1078`, `3955-3960`) lo elimina (factor ≈ 65 en 100 referencias).
+(2) **No** queda un coste lineal: con el Protocolo apagado o las vistas desacopladas el coste por
+entidad sigue creciendo con el tamaño del documento. Los términos restantes muestreados son la
+generación de etiquetas indexadas (`Construction.getIndexLabel`/`buildIndexedLabel`,
+`CONS:4114-4160`), la captura del XML **completo** de construcción por entidad en el servicio
+(`SVC:263`, que reescribe todos los bloques de procedencia y la sección espacial), la publicación en
+el registro de identidad espacial (`SpatialIdentityRegistry.publishBatch` →
+`immutableSortedRecords`) y la inserción ordenada de dibujables y en el árbol de Álgebra. (3) El
+reacople de vistas tras el lote vuelve a pagar `updateRowHeights` una vez por tanda más la inserción
+ordenada en `DrawableList`: 0,3 s (50) a 13,8 s (1 600). La afirmación «lineal» de la revisión 1 se
+**retira**.
+
+**Reparto de costes (2 000 referencias, preparación + fragmento):** preparación 108,8 s (lectura
+0,17 s; el resto es la creación en el auxiliar, dominada por los términos crecientes anteriores);
+creación de objetos y DAG en el vivo 1,3 s (+5 ms de `updateConstruction`); registro Undo 0,25 s;
+intercambio del almacén ≈ 0 ms; refresco de la interfaz 15,4 s. Con la ruta exacta, la creación y el
+DAG en el vivo son la recarga completa (≈ Redo, 20,5 s con vistas).
+
+### R2.8 Garantías: demostradas y pendientes
+
+| Garantía | Estado |
+|---|---|
+| Atomicidad individual y continuación | demostradas (revisión 1, P03) |
+| Undo único y Redo con mismas identidades y procedencias | demostrados con el prototipo de delta (P02, S4, L3) |
+| B1: ninguna tarea tardía publica tras un rollback | **demostrado** con el protocolo de generación con línea base de cierre (S2a, S2a', S2b, S3), sobre un modelo en la sonda; pendiente sobre el código de producto |
+| Rollback completo con disposición de controles y Locus V2 nativo | demostrado por el lector Undo nativo (L2); el `processXMLString` genérico no sirve (L1) |
+| Estado guardado/modificado tras cancelación | demostrado si se restaura la bandera tras el cierre (S2a', S2b) |
+| Confirmación breve y atómica | demostrada sólo para lotes pequeños (≈ 2 000 objetos ≈ 0,9 s); **pendiente** a mayor escala |
+| Preparación fuera del documento y rematerialización exacta | preparación fuera del EDT observada; rematerialización exacta sólo por recarga completa del auxiliar (n = 1); por fragmentos **falla** |
+| Frescura frente a ediciones concurrentes | **no** garantizada por la importación (h2); requiere comprobación explícita |
+| Cancelación con el EDT cedido entre tramos | no sondeada |
+| Límite de recursos | medidas hasta 21 000 objetos; 42 000 falla; política pendiente de decisión |
+
+### R2.9 Bloqueos y decisiones que requieren al autor
+
+1. **DB-10 a escala.** Por encima de unos 2 000 objetos (esta estación), ninguna ruta medida ofrece a
+   la vez una confirmación atómica breve y cancelación hasta el final sin estado parcial visible.
+   Opciones para decisión: (a) **limitar el lote** por presupuesto de tiempo de confirmación, con
+   rechazo antes de mutar; (b) **confirmación incremental** con registro de rollback (línea base
+   nativa), aceptando el lienzo vacío durante el proceso o mostrando objetos parciales; (c) aceptar
+   una fase acotada no cancelable de «finalización» tras el punto de linealización, acotada también
+   por (a). La decisión mínima es elegir entre (a) sola o (a) + (b).
+2. **Ruta de rematerialización.** La confirmación exacta por XML exige la sección de identidad
+   espacial: recarga completa del documento auxiliar (identidades acuñadas en la copia, válidas sólo
+   si el vivo no cambió) o una ruta de fragmento con cierre de identidad que conserve etiquetas, que
+   no existe hoy. Decidir cuál se especifica y quién acuña etiquetas e identidades (recomendación: la
+   confirmación verifica la frescura y, si el documento cambió, repreparación o rechazo).
+3. **Enmienda R-c** (§8): sigue pendiente.
+4. **Límite de recursos** (R2.6): fijar presupuesto de tiempo y techo de memoria tras medir en la
+   configuración del producto.
+
+### R2.10 Pruebas adicionales que la implementación debe tener
+
+23. B1: espera agotada con el almacén retenido (monitor ocupado) y cancelación; unión del hilo y
+    comparación del estado completo después; variante con el almacén ya aterrizado; error inyectado
+    del almacén (`degraded`); documento previamente guardado y modificado; acción posterior + Undo sin
+    resurrección; regresión negativa de la ruta sin línea base de cierre.
+24. Almacén síncrono del paso de lote: ningún hilo, un comando, contabilidad intacta.
+25. Rollback y Undo/Redo de un lote en un documento con disposición de controles y Locus V2 nativo,
+    con comparación del estado documental completo.
+26. Rematerialización exacta de lo preparado (curvas definidas, `APPLICABLE`, sección espacial) y
+    prueba negativa del fragmento sin sección espacial.
+27. Edición concurrente durante la preparación: la confirmación detecta el cambio y no redefine
+    objetos del usuario.
+28. Cancelación durante la preparación: latencia de una entidad o una evaluación como mucho;
+    documento vivo intacto.
+29. Rechazo por presupuesto de confirmación y por techo de memoria antes de mutar.
+30. Escala con perfil: Protocolo apagado, vistas desacopladas, reparto de costes; sin afirmación de
+    linealidad.
