@@ -4902,3 +4902,44 @@ fechas, aprobaciones ni resultados anteriores.
   `COMMERCIAL` bloqueado, solo con preparación documental y técnica.
 - G9B sigue `DESIGNED — NOT AUTHORIZED`. Ninguna otra fase, incremento o puerta queda
   autorizada.
+
+## 2026-11-27 — Resolución focal de la puerta A: secuencia de planificación 1.2.3 aprobada
+
+Registro aditivo por instrucción autoral de 2026-11-27 («GeoCeDG — PRE-G9B / 1.2.3. Resolución
+focal de la puerta A — INTEROP-UX-R1 y DXF-BATCH-N0/S0»). No altera fechas, aprobaciones ni
+resultados anteriores; el registro anterior del mismo día conserva el estado de su momento.
+
+- **Roadmap 1.2.3 (§9).** «APRUEBO la secuencia general de planificación A–E propuesta para
+  GeoCeDG 1.2.3. La aprobación es exclusivamente de planificación. No autoriza los
+  incrementos B–E ni G9B.» Estado: `ROADMAP-1.2.3 — PLANNING SEQUENCE — AUTHOR APPROVED`
+  (incrementos productivos posteriores siguen sin autorización). Se mantienen: INTEROP-UX-R1
+  como cierre funcional inmediato; DXF-BATCH-N0/S0 como diseño y caracterización; DXF-BATCH
+  productivo tras adopción normativa; consolidación de producto; documentación, guías,
+  licencias y empaquetado; versión 1.2.3; perfiles INTERNAL y NC; perfil COMMERCIAL
+  bloqueado con expediente de requisitos pendientes; publicación independiente y autoral;
+  G9B diseñado, no autorizado.
+- **D-123-0.** Resuelta como preferencia de publicación conjunta de INTEROP y UX-R1, una vez
+  aprobados ambos. No se autoriza todavía esa publicación. La rama integrada debe conservar
+  la trazabilidad de los candidatos individuales.
+- **D-UX-2.** Los tres smokes de RC, EXP y DXF1 fueron ejecutados satisfactoriamente por el
+  autor desde el worktree `GeoCeDG-wt-maint-interop-closeout-r1`:
+  `RC AUTHOR_SMOKE = PASS — AUTHOR REPORTED`, `EXP AUTHOR_SMOKE = PASS — AUTHOR REPORTED`,
+  `DXF1 AUTHOR_SMOKE = PASS — AUTHOR REPORTED`. Procedencia reconstruida: la última
+  construcción de ese worktree registra `repository.commit=5a14f806e29244fe68611d87353620731dac27b3`
+  y `repository.state=CLEAN` (fichero de procedencia, SHA-256 `7d561a4b…`); `5a14f806e` solo
+  difiere de `4d5d1cef` en un informe de validación, por lo que son técnicamente equivalentes;
+  no consta qué construcción usó cada smoke.
+- **D-UX-3.** Autorizado el cambio focal de `tools/agent/workspace-profile-validation.ps1` para
+  reconocer la acción «Gestionar referencias DXF…», sin cambiar reglas generales.
+- **DB-10.** «No se acepta una interpretación que haga que el lote deje de ser cancelable
+  durante una fase prolongada de creación de construcciones.» Si el usuario cancela durante
+  el procesamiento de la importación, se restaura íntegramente el estado documental anterior.
+- **Limpieza de worktrees.** Se mantiene el plan: primera limpieza después de que INTEROP y
+  UX-R1 se aprueben y publiquen en `main`; segunda, después de la validación de la puerta D.
+  No se retira ningún worktree.
+- **No autoriza:** implementación productiva de DXF-BATCH, publicación en `main`, etiquetas o
+  releases, cambio de versión a 1.2.3, packaging, `FINAL`, limpieza física de worktrees ni el
+  inicio de G9B. Ningún incremento queda aprobado ni en `PASS`. G9B sigue
+  `DESIGNED — NOT AUTHORIZED`.
+
+Referencias: [plan integral de GeoCeDG 1.2.3](../architecture/geocedg_1_2_3_program_plan_candidate.md), §2.3, §4, §9 y §11.
