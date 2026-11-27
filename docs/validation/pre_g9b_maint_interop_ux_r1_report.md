@@ -209,7 +209,8 @@ ajena a este cambio).
 |---|---|---|---|
 | `32c3e44c760963d4bc8b31844635b89730ba4b10` | `ba2d545fed3ad6a9bb53eb8c50a30d9b04a9aeb0` | este informe y la guía de smoke focal | `documentary-descendant.ps1 -TechnicalCommit 6fc56d05… -DocumentCommit 32c3e44c…` → `DOCUMENTARY_ONLY`, salida 0; `STATIC` `verification-a31de20aa3194b5c9de2d0a8b610d2e7`, `ACCEPTED` / `COMPLETE` (3/3), registro `artifacts/agent/ux-r1-static-32c3e44c` |
 | `2b423b7f055f81d8bda4ccc1a5b8bbb30847c0ad` | `c9597ea6965b0e587ed34c231c50390e3deb012d` | revisión independiente: decisiones D-UX-1 a D-UX-4, AD-7 sin SHA afirmado, §11, y la precisión A-4 corregida en `reference-store.md` | `documentary-descendant.ps1` → `REQUIRES_DECISION`, salida 5: la herramienta clasifica `geocedg/specs/**` como `NORMATIVE`. `STATIC` `verification-a164d7e3832e4ead89f25e04c305b55c`, `ACCEPTED` / `COMPLETE` (3/3), registro `artifacts/agent/ux-r1-static-2b423b7f`. Se conserva como historia; decisión del coordinador: opción 2 |
-| descendiente siguiente | — | `reference-store.md` restaurado byte a byte al contenido de `6fc56d05` (`git diff 6fc56d05 HEAD -- geocedg/specs` vacío); la corrección A-4 pasa a D-UX-5 (§11) | se registra en el descendiente posterior |
+| `0a748fb1b3cc163d87653e829f36bde44a6ae755` | `4ac5844a9cd88f5daf7abe5999f7792d957342c6` | `reference-store.md` restaurado byte a byte al contenido de `6fc56d05` (`git diff 6fc56d05 0a748fb1 -- geocedg/specs` vacío); la corrección A-4 pasa a D-UX-5 (§11) | `documentary-descendant.ps1 -TechnicalCommit 6fc56d05… -DocumentCommit 0a748fb1…` → `DOCUMENTARY_ONLY`, salida 0 (tres rutas `DOCUMENTARY`); `STATIC` `verification-dc45fdaaf49947849fded99b27705507`, `ACCEPTED` / `COMPLETE` (3/3), registro `artifacts/agent/ux-r1-static-0a748fb1` |
+| descendiente siguiente | — | solo esta fila de registro | `STATIC` sobre él, comunicado al coordinador |
 
 ## 9. Impacto upstream
 
