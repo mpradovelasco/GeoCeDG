@@ -188,3 +188,91 @@ constants» of `MAINT-A-DXF1` is met. The amendment text is prepared by `MAINT-A
 pending author review; it records the author's values and does not mark the increment, its
 amendment text or any gate as approved. `FINAL`, publication on `main` and promotion to author
 approved are not authorized by this decision.
+
+## AD-4 — D-INT-1: malformed provenance blocks, three levels
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-27 |
+| Decided by | the author, in two steps of the operation «PRE-G9B-MAINT INTEROP-CLOSEOUT-R1»: the authorization of that operation (§3, rules A, B and C) and, after the coordinator found a structural case that rule A did not resolve, the reply «GeoCeDG — Decisión autoral D-INT-1»; both relayed verbatim by the coordinating session |
+| Context | deviation D-INT-1 of `PRE-G9B-MAINT-A-DXF1` ([candidate report](pre_g9b_maint_a_dxf1_candidate_report.md) §4): `dxf-spline-approximation/v1` §10.3 asked a duplicated attribute of a `version="1"` block to load as `NOT_INTERPRETABLE` «as `MAINT-A2` already does», while the `MAINT-A2` reader rejects it (`MALFORMED_CONTRACT`). Inspecting the reader also showed that content inside a `version="1"` block (character data, child elements) and a second block are rejected (pinned by `MaintA2BSplineContractCodecTest.malformedFamilyElementsFailClosed`) and that the `MAINT-A2` representation keeps only the block's attributes |
+| Contracts | `dxf-spline-approximation/v1` §10.3 and §20 (AX-D4); `bspline-2d/v1` §10.5: focal amendment D-INT-1, **authorized by this decision; amendment text prepared by the INTEROP-CLOSEOUT-R1 coordinator, pending author review** |
+| Option chosen | «Rechazo seguro» (safe rejection) |
+
+### Decision (verbatim)
+
+> GeoCeDG — Decisión autoral D-INT-1. APRUEBO la opción `Rechazo seguro`. Autorizo precisar normativamente `dxf-spline-approximation/v1` §10.3 y `bspline-2d/v1` §10.5, distinguiendo tres niveles: 1. Buena formación XML. Un documento XML mal formado, incluidos atributos duplicados, se rechaza mediante el mecanismo existente de fallo seguro y restauración del documento previo. 2. Validez estructural de la familia. `approximationProvenance` debe ser un único elemento vacío opcional. La presencia de contenido interior —texto o elementos hijos— o de un segundo bloque viola la gramática estructural de `geocedgBSpline`. Se rechaza con `MALFORMED_CONTRACT` y restauración del documento anterior. 3. Validez semántica de atributos. Un único elemento vacío, XML bien formado, con `version="1"` y atributos ausentes, desconocidos, desordenados o con valores ilegibles se conserva según el mecanismo existente y se clasifica como `NOT_INTERPRETABLE`. La geometría de la B-spline permanece válida y sus garantías de procedencia dejan de ser aplicables. Se mantiene el rechazo seguro de versiones desconocidas. Condiciones: No modificar el código productivo ni el parser XML. No alterar la semántica geométrica de A2 o A-DXF1. Mantener las pruebas existentes y comprobar que cubren las categorías estructurales y semánticas; añadir únicamente pruebas focales si falta cobertura. Registrar la enmienda normativa y su justificación. Ejecutar las verificaciones que correspondan al alcance real. No alterar otros contratos ni extender la capacidad de recuperación de XML estructuralmente inválido. Con esta precisión considero resuelta la decisión D-INT-1. Si las verificaciones confirman la coherencia entre el contrato precisado y el comportamiento existente, autorizo continuar la preparación del candidato para los smokes autorales de RC, EXP y DXF1. No autorizo todavía publicación en `main` ni cierre `AUTHOR APPROVED` de los incrementos.
+
+### Justification and facts recorded with the amendment
+
+- A duplicated attribute is not well-formed XML. At the base the inherited parser does not reject it
+  by itself: it reports it to the document handler (`DocHandler.recordDuplicateAttribute`) and keeps
+  its historical policy for other elements. For `<geocedgBSpline>` and its block, the `MAINT-A2`
+  family reader turns that report into a `MALFORMED_CONTRACT` rejection, and the open transaction
+  restores the previous document. Level 1 is therefore met by the existing mechanism; the parser is
+  not changed.
+- The `MAINT-A2` representation of the block is its ordered attribute list. Content inside the block
+  could not be preserved byte for byte without new product code; rejecting it keeps the guarantee
+  honest and extends no recovery of structurally invalid XML.
+- Absent `version` is rejected as `MALFORMED_CONTRACT` and an unknown `version` as
+  `UNSUPPORTED_PROVENANCE_VERSION`; neither becomes a `NOT_INTERPRETABLE` `v1` block.
+- No product code, parser, geometric semantics of `MAINT-A2` or `MAINT-A-DXF1`, or other contract is
+  changed. Coverage is reported in the
+  [closeout R1 report](pre_g9b_maint_interop_closeout_r1_report.md) §4.
+
+## AD-5 — INTEROP-CLOSEOUT-R1: ratification of C-4 reading (a), AR-1 and AR-2
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-27 |
+| Decided by | the author, in the authorization of the operation «PRE-G9B-MAINT INTEROP-CLOSEOUT-R1» (§4.2 and §5.2); relayed verbatim by the coordinating session |
+| Context | the metric reading (a) of AD-1, flagged by the coordinator for author review; observations AR-1 and AR-2 of the RX-A2 amendment ([RX-A2 record](pre_g9b_maint_a_dxf0_exp_rx_a2_amendment_record.md)) |
+| Contracts | none edited by this entry: it ratifies AD-1's metric reading and the RX-A2 thresholds as written |
+
+### Decision (verbatim excerpts)
+
+> RATIFICO la lectura (a) para la aceptación C-4: el criterio del 50 % se refiere al heap mínimo necesario para completar correctamente el ciclo bajo las condiciones ensayadas, no al pico de ocupación observado en una ejecución con heap mayor. La aceptación debe registrar que: 1. Los corpus ensayados completaron el ciclo con 512 MiB. 2. No se ha demostrado que el pico de memoria sea inferior a 512 MiB cuando la JVM dispone de 1 GiB. 3. El criterio no constituye una cota universal de consumo de memoria. 4. El margen del peor caso es estrecho. 5. El resultado depende de la versión del JDK, del recolector de basura, del corpus y del entorno. 6. No puede utilizarse este resultado para afirmar capacidad ilimitada o ausencia de riesgo de agotamiento de memoria. Mantener como deuda independiente: `DEBT-INTEROP-TESS-MEM`.
+
+> AR-1: C1. Acepto que C1 sea una separación absoluta entre extremos de al menos 10^-8, porque es la variable que discriminó los casos observados. Registrar expresamente que la decisión inicial autorizaba investigar criterios relativos, pero la caracterización no encontró en ellos una discriminación suficiente. No presentar C1 como criterio universal de cierre geométrico.
+
+> AR-2: C2. Mantener provisionalmente el umbral Δu ≥ 10^-2 M_u, donde M_u debe conservar la definición exacta aprobada en RX-A2. Registrar el falso positivo observado en 2 de 50 referencias del corpus, correspondientes a una misma curva de grado 1 con numerosos tramos uniformes. No rebajar el umbral ni introducir excepciones por lectura exacta de nudos sin nueva evidencia y autorización. El aviso seguirá siendo no bloqueante.
+
+### Effect
+
+- **C-4**: accepted under reading (a), with the six statements above. The quarter-heap results and
+  the 1 GiB pre-GC peaks of AD-1 stay recorded as historical evidence; no C-4 rerun (no input that
+  could affect it has changed since `571cd19c5`). C-5 keeps its own, independent acceptance.
+  `DEBT-INTEROP-TESS-MEM` stays open.
+- **AR-1**: C1 stays the absolute end separation `≥ 10^-8` of the RX-A2 text; the relative criteria
+  that the RX-A2 decision allowed to be investigated did not discriminate the observed cases. C1 is
+  a reader-envelope condition for AutoCAD 2026 and the tested fixtures, not a universal criterion of
+  geometric closure.
+- **AR-2**: C2 stays `Δu ≥ 10^-2 · M_u` with the RX-A2 definition of `M_u`; the false positive on 2
+  of 50 corpus references (one degree-1 curve with many uniform spans) is recorded; the warning stays
+  non-blocking; no lowered threshold and no exception without new evidence and authorization.
+- No specification, code or evidence is changed by this entry; the approval of `RC`, `EXP` and
+  `DXF1` still waits for the author's smokes and review.
+
+## AD-6 — findings of the independent upstream audit (C-1, M-1, A-1)
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-27 |
+| Decided by | the author, answering three questions of the coordinating session in chat (options chosen recorded verbatim) |
+| Context | independent read-only audit of the upstream changes of the integrated candidate (INTEROP-CLOSEOUT-R1 §6; [closeout R1 report](pre_g9b_maint_interop_closeout_r1_report.md) §9 and annex A). Three demonstrated findings needed an author decision under §7 of that authorization |
+
+| Finding | Question (summary) | Option chosen (verbatim) | Effect |
+|---|---|---|---|
+| C-1 (contract) | the one-call KD-1 hook in `Construction.replacePrepared` is correct, bounded and minimal, but contradicts `dxf-spline-approximation/v1` §13.1, AX-D13 and §18 | «Conservar y enmendar (Recomendado)» | focal amendment KD-1 of §13.1, §18 and AX-D13 recording that single upstream touchpoint; **amendment text prepared by the coordinator, pending author review**; no code change |
+| M-1 (code, cosmetic) | RC removed the trailing space of an unrelated Javadoc line of the upstream file `MyXMLioJre.java` (AGENTS §3.1) | «Restaurar el espacio (Recomendado)» | the line is restored to its base content (whitespace in a comment, no behavior change); PHASE RC added to the verification of the new candidate |
+| A-1 (behavior vs contract text) | Classic keeps its opaque store bytes after an API `setXML` with identical XML, while `cedg-reference-store/v1` §7.2 says API replacement drops them; references are kept, never lost | «Registrar como deuda (Recomendado)» | recorded as debt `DEBT-INTEROP-CLASSIC-API-SAME-XML` (below); no code change now |
+
+### Technical debt `DEBT-INTEROP-CLASSIC-API-SAME-XML`
+
+| Field | Value |
+|---|---|
+| Id | `DEBT-INTEROP-CLASSIC-API-SAME-XML` |
+| Subject | GeoCeDG Classic detects an API document replacement by comparing the construction XML before and after (`AppD.runApiDocumentReplacement`) |
+| Finding | `setXML(getXML())` replaces the document with an identical one and Classic keeps the opaque store bytes, whereas §7.2 says they are dropped; the effect is that references are kept, never lost |
+| Proposed fix | a positive «replacement happened» signal instead of the XML comparison, with a Classic test of the API route |
+| Status | **not implemented**; requires its own future author authorization |

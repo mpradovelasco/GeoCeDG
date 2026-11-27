@@ -5,6 +5,8 @@
 | Status | **APPROVED — NORMATIVE CONTRACT `dxf-spline-approximation/v1`, REVISION R4, AUTHOR APPROVED (2026-11-26)** with the group-A amendments applied ([approval record](../../../docs/validation/pre_g9b_maint_a_n2_author_approval_record.md)). The approved text is that of commit `9c7e612294a2a0521a2c21d8f9c4580cb3b34efb` (tree `7faccc1fc`). `selfApproved=false`. Approval is not implementation. `MAINT-A-DXF1-S0`, `MAINT-A-DXF1` and `MAINT-A-DXF1b` are not authorized; the constants of `bspline-param-lsq-constants/v1` stay provisional until fixed as a closeout gate of `MAINT-A-DXF1`. Where the sections below call this document a candidate, proposed or ready for adoption, or speak of amendments «when accepted», that records the stage at which they were written and is superseded by this status |
 | Revision | R4 (2026-11-26, independent R3 audit m-1): §10.2 and §14 state the two informative reads of the passive block (presentation of the state, default inclusion in the export), distinct from the codec and the self-check of §12.3 (A-BS-1). R1 (2026-11-25): no persisted record of failed attempts and no store derivation entries (D-R1-5); certified bound separated in `MAINT-A-DXF1b` (D-R1-9); mathematical justification §5.9; maturity without a novelty flag (D-R1-10). R3 (2026-11-25, pre-adoption audit): wording (reading list, stop-cause order, exact-arithmetic qualifier of conditioning, string escaping) plus two added obligations of `MAINT-A-DXF1`: fixing the constants is a closeout gate, and the persistence self-check also reads the provenance block back. The A-N2 text is commit `874286e95` |
 | Amendment AX-D6 | **2026-11-26 — AUTHORIZED BY AUTHOR DECISION AX-D6 (2026-11-26); amendment text prepared by MAINT-A-DXF1, PENDING AUTHOR REVIEW.** The author fixed the values of `bspline-param-lsq-constants/v1` (decision AD-3 of the [INTEROP author decisions record](../../../docs/validation/pre_g9b_maint_interop_author_decisions.md)): the candidate values of §8 except the dialog proposal of `ε`, which becomes `max(10^-5 · D, 2 · ε_floor)` with `D` the diagonal of the bounding box of the transformed control points. This focal amendment changes only §8 (table, proposal and the paragraph that froze the label as a closeout gate) and the rows AX-D5 and AX-D6 of §20; `B_DEPTH_MAX` and `B_WORK_MAX` stay with `MAINT-A-DXF1b`. Nothing else of the approved R4 text changes |
+| Amendment D-INT-1 | **2026-11-27 — AUTHORIZED BY AUTHOR DECISION D-INT-1 (2026-11-27); amendment text prepared by the INTEROP-CLOSEOUT-R1 coordinator, PENDING AUTHOR REVIEW.** The author chose the safe rejection option (decision AD-4 of the [INTEROP author decisions record](../../../docs/validation/pre_g9b_maint_interop_author_decisions.md)): §10.3 distinguishes XML well-formedness, the structural validity of the family element and the semantic validity of the attributes, matching the existing `MAINT-A2` reader without any code change. This focal amendment changes only §10.3 and the row AX-D4 of §20, with the companion precision of `bspline-2d.md` §10.5 |
+| Amendment KD-1 | **2026-11-27 — AUTHORIZED BY AUTHOR DECISION AD-6 (2026-11-27); amendment text prepared by the INTEROP-CLOSEOUT-R1 coordinator, PENDING AUTHOR REVIEW.** After the independent upstream audit, the author kept the one-call hook of the KD-1 preservation in `Construction.replacePrepared` and authorized recording it: this focal amendment changes only §13.1 (one added paragraph), the closing sentence of §18 and the row AX-D13 of §20; no code changes |
 | Contract identifier | `dxf-spline-approximation/v1`; methods `exact-conversion/v1` and `bspline-param-lsq/v1`; provenance block `approximationProvenance version="1"` |
 | Base | `main` `a9ee803bf4be92c58ab7e120111ebacc70055487` (second wave published) |
 | Architectural layer | Pure mathematical library (`org.geocedg.common.math.bspline`) for the computation; a creation service outside the kernel packages; additive GeoCeDG code in `org.geocedg.common.kernel.bspline` only where `bspline-2d.md` §10.5 reserves it (AGENTS §4) |
@@ -538,11 +540,37 @@ conversions (`operation="EXACT_CONVERSION"`), although `bspline-2d.md` §10.5 na
 
 ### 10.3 Malformed block
 
-A block with `version="1"` that violates §10.1 (missing, unknown or duplicated attribute,
-illegible value) does not reject the document: the object loads, the block is preserved
-byte for byte as `MAINT-A2` already does, and its state is `NOT_INTERPRETABLE`
-(decision AX-D4, coherent with «degrade the guarantee, not the object»). An unknown
-`version` keeps the fail-closed rule of `bspline-2d.md` §10.5.
+Amendment D-INT-1 (2026-11-27) replaces the former paragraph, which listed a duplicated
+attribute among the defects that load as `NOT_INTERPRETABLE` «as `MAINT-A2` already does»;
+the `MAINT-A2` reader rejects a duplicated attribute, so that premise did not hold. Three
+levels are distinguished:
+
+1. **XML well-formedness.** A document that is not well-formed XML, including a duplicated
+   attribute in `<geocedgBSpline>` or in the block, is rejected through the existing
+   fail-closed open mechanism, which keeps or restores the previous document; no recovery of
+   the block is attempted. At the base, the inherited parser reports a duplicated attribute to
+   the document handler instead of rejecting it itself, and the `MAINT-A2` family reader then
+   rejects the document with `MALFORMED_CONTRACT`. Neither the parser nor its historical
+   policy for other elements is changed by this contract.
+2. **Structural validity of the family element.** `approximationProvenance` is a single,
+   optional, empty child of `<geocedgBSpline>`. Content inside the block (character data or
+   child elements) or a second block violates the structural grammar of `<geocedgBSpline>`
+   and rejects the document with `MALFORMED_CONTRACT`, restoring the previous document.
+3. **Semantic validity of the attributes.** A single empty, well-formed element with
+   `version="1"` whose attributes are missing, unknown or out of the order of §10.1, or carry
+   an illegible value, does not reject the document: the object loads, the block is preserved
+   byte for byte as `MAINT-A2` does (the same attributes, order and values, written back
+   identically), and its state is `NOT_INTERPRETABLE` (decision AX-D4, coherent with «degrade
+   the guarantee, not the object»). The B-spline geometry stays valid, no measure is
+   applicable (§11), and no reference association is created: the disposition resolver of
+   `cedg-reference-export/v1` reports a named reference as `ASSOCIATION_UNRESOLVED` (§6.4 of
+   that contract) and never links it to the construction.
+
+An unknown `version` keeps the fail-closed rule of `bspline-2d.md` §10.5
+(`UNSUPPORTED_PROVENANCE_VERSION`), and a block without `version` is rejected as
+`MALFORMED_CONTRACT`; neither is read as a `NOT_INTERPRETABLE` `version="1"` block. This
+precision changes no code, no geometric semantics of `MAINT-A2` or `MAINT-A-DXF1`, and
+extends no recovery of structurally invalid XML.
 
 ## 11. Applicability (closes BS-24)
 
@@ -636,6 +664,20 @@ and a test on both redefinition routes; it also adds the GeoCeDG-owned factory t
 a block to a new `BSpline` (fact 1). Both stay inside the GeoCeDG family code
 (`org.geocedg.common.kernel.bspline`, `AlgoBSpline`) and change no grammar (decision AX-D13).
 
+**Amendment KD-1 (2026-11-27, author decision AD-6; text pending author review).** The
+replacement route reaches no family code before the old algorithm is discarded, so the
+preservation logic stays in the family class `BSplineProvenancePreservation`
+(`org.geocedg.common.kernel.bspline`) and is invoked by **one call** in the upstream method
+`Construction.replacePrepared`, placed after the spatial redefinition decision has admitted the
+replacement and before the inherited replacement routes. That call is the only upstream
+touchpoint of `MAINT-A-DXF1`: it acts only when both the old and the new parent algorithms are
+`BSpline` algorithms of `bspline-2d/v1`, decides by that contract identifier (never by labels,
+coordinates or definition text), writes only the new algorithm's persisted contract, cannot
+throw, changes neither the replacement criterion nor any other algorithm, adds no dependency,
+and leaves ordering, atomicity and rollback of the replacement unchanged (a failed replacement
+restores the old object, block included, from the existing snapshot). The independent upstream
+audit of INTEROP-CLOSEOUT-R1 found it correct, bounded and the minimal change.
+
 ### 13.2 No store record of derivations (R1)
 
 The operation never writes to the store. The minimal model that determines the current
@@ -715,7 +757,9 @@ provoke a failure and check that nothing remains; export according to
 | Desktop | action, dialog, inspector text, report | application |
 
 No change to kernel identity, `geocedgSpatial`, the `<geocedgBSpline>` grammar, `MyXMLHandler`,
-the XML string template or any upstream path.
+the XML string template or any upstream path, except the single call of the KD-1 preservation
+in `Construction.replacePrepared` recorded in §13.1 (amendment KD-1, author decision AD-6 of
+2026-11-27).
 
 ## 19. Stop conditions
 
@@ -744,7 +788,7 @@ measure before the author fixes it.
 | AX-D1 | Dependency on the store | A-DXF1 requires `R-c` (no conversion of session-only references); the service and interface integrate after `MAINT-A-DXF0-RC`; the pure library may be developed in parallel | proposed |
 | AX-D2 | Certified bound | `MAINT-A-DXF1` without bound (`NOT_COMPUTED`); `MAINT-A-DXF1b` with the exact rational bound of §7, its own procedure and budget | fixed (D-R1-9) |
 | AX-D3 | Measure sets | three disjoint sets: fit samples, refinement grid, held-out verification set evaluated once on the final candidate; success needs residual and held-out estimate `≤ ε`; no ordering claimed; a held-out failure is `VERIFICATION_NOT_PASSED` | fixed (instruction R1 §9) |
-| AX-D4 | Malformed `v1` block | load the object, keep the block, `NOT_INTERPRETABLE` (degrade the guarantee, not the object) | proposed |
+| AX-D4 | Malformed `v1` block | three levels (§10.3, amendment D-INT-1): XML that is not well formed, including a duplicated attribute, and structurally invalid content (content inside the block, a second block) reject the document and restore the previous one; a single empty `version="1"` element with missing, unknown, misordered or illegible attributes loads, keeps the block and is `NOT_INTERPRETABLE` (degrade the guarantee, not the object) | fixed (author decision D-INT-1, 2026-11-27; amendment text pending author review) |
 | AX-D5 | Default degree | 3, user choice `1..7` | fixed (author decision AX-D6, 2026-11-26) |
 | AX-D6 | Constants of §8 | values of §8 fixed by the author and frozen as `bspline-param-lsq-constants/v1`; dialog proposal `max(10^-5 · D, 2 · ε_floor)`; `B_DEPTH_MAX`, `B_WORK_MAX` left to `MAINT-A-DXF1b` | fixed (author decision AX-D6, 2026-11-26; amendment text pending author review) |
 | AX-D7 | QR implementation | own Householder without pivoting in the pure library | proposed |
@@ -753,5 +797,5 @@ measure before the author fixes it.
 | AX-D10 | Availability and maturity | no novelty flag; available wherever `BSpline` creation is; ordinary profile after tests and smoke; no «experimental» in visible names; formal maturity by author decision at closeout (§14) | no flag fixed (D-R1-10); the reconciliation with AGENTS §5 proposed |
 | AX-D11 | Source knots exceeding `N_A` | `INITIAL_KNOTS_EXCEED_POINT_LIMIT`; «Approximate…» not offered when known in advance; the reference stays exportable; no silent knot reduction | proposed |
 | AX-D12 | Signed zero | replace `-0.0` by `+0.0` explicitly before creation; «exact» means equality under `==` | fixed (instruction R1 §9.2) |
-| AX-D13 | Provenance block lost by the replacement redefinition route | an obligation of `MAINT-A-DXF1` (additive, family code), tested on both routes | fixed (instruction R1 §9.2) |
+| AX-D13 | Provenance block lost by the replacement redefinition route | an obligation of `MAINT-A-DXF1` (additive, family code), tested on both routes; the family logic is invoked by one call in `Construction.replacePrepared`, the only upstream touchpoint (§13.1, amendment KD-1) | fixed (instruction R1 §9.2); upstream call accepted by author decision AD-6, 2026-11-27 (amendment text pending author review) |
 | AX-D14 | Failed attempts | nothing persisted: no store entry, no dirty mark, no Undo; immediate diagnostic and session report (§9, §13.2) | fixed (D-R1-5) |

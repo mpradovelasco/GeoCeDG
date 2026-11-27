@@ -6620,7 +6620,8 @@
         "org.geocedg.desktop.PreG9BMaintADxf0RcDesktopTest",
         "org.geocedg.desktop.GeoCeDGProfileTest",
         "org.geocedg.desktop.PreG9BR5AGuideOutlineTest",
-        "org.geocedg.desktop.PreG9BR6PlusGProductMetadataTest"
+        "org.geocedg.desktop.PreG9BR6PlusGProductMetadataTest",
+        "org.geocedg.desktop.PreG9BMaintADxf1DInt1ProvenanceLevelsTest"
       ],
       "excluded_test_filters": [],
       "effective_arguments": [
@@ -6641,6 +6642,8 @@
         "org.geocedg.desktop.PreG9BR5AGuideOutlineTest",
         "--tests",
         "org.geocedg.desktop.PreG9BR6PlusGProductMetadataTest",
+        "--tests",
+        "org.geocedg.desktop.PreG9BMaintADxf1DInt1ProvenanceLevelsTest",
         "--rerun-tasks",
         "--no-build-cache",
         "--no-daemon",

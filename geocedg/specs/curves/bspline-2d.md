@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **APPROVED — NORMATIVE CONTRACT `bspline-2d/v1`, AUTHOR APPROVED (2026-11-24)** with the precisions of the [approval record](../../../docs/validation/pre_g9b_maint_a_n1_author_approval_record.md). The approved text is that of commit `8747c731eccc3644cd1da8b74eb3453a68511813`. `selfApproved=false`. Approval is not implementation: `MAINT-A2` is not authorized, and `bspline-2d/v2` (§14) stays designed and not authorized. Values the text marks as candidates or pending validation, such as `κ_max = 2^16`, remain so. Where the sections below call this document or ADR 0043 a candidate or proposed, that records the stage at which they were written |
-| Amendments | **Author-approved amendments of 2026-11-26** (`PRE-G9B-MAINT-A-N2`, [approval record](../../../docs/validation/pre_g9b_maint_a_n2_author_approval_record.md)): A-BS-1 (informative reads of the provenance block) and A-BS-2 (grammar fixed by `dxf-spline-approximation/v1`, exact conversion, applicability states) applied in §10.5. The approval above is unchanged; the text before the amendments is that of `main` `a9ee803bf`; exact wordings in the [amendment set](../../../docs/architecture/pre_g9b_maint_a_n2_candidate_amendments.md) |
+| Amendments | **Author-approved amendments of 2026-11-26** (`PRE-G9B-MAINT-A-N2`, [approval record](../../../docs/validation/pre_g9b_maint_a_n2_author_approval_record.md)): A-BS-1 (informative reads of the provenance block) and A-BS-2 (grammar fixed by `dxf-spline-approximation/v1`, exact conversion, applicability states) applied in §10.5. The approval above is unchanged; the text before the amendments is that of `main` `a9ee803bf`; exact wordings in the [amendment set](../../../docs/architecture/pre_g9b_maint_a_n2_candidate_amendments.md). **Amendment D-INT-1 (2026-11-27) — AUTHORIZED BY AUTHOR DECISION D-INT-1; text prepared by the INTEROP-CLOSEOUT-R1 coordinator, PENDING AUTHOR REVIEW**: the sentence of §10.5 on malformed blocks distinguishes well-formedness, structural validity and attribute validity, as in `dxf-spline-approximation/v1` §10.3 (decision AD-4 of the [INTEROP author decisions record](../../../docs/validation/pre_g9b_maint_interop_author_decisions.md)); no other text and no code change |
 | Contract identifiers | `bspline-2d/v1` (polynomial subset, specified here for implementation); `bspline-2d/v2` (rational extension, designed in §14, not specified for implementation and not authorized) |
 | Document revision | 1, 2026-11-23 |
 | Increment that writes it | `PRE-G9B-MAINT-A-N1` (normative design only) |
@@ -420,9 +420,15 @@ block records an exact conversion (`operation="EXACT_CONVERSION"`, no measures);
   otherwise the inspector declares them «not applicable to the current definition». The
   object stays a valid B-spline: the guarantee is degraded, not the object. The states are
   `APPLICABLE`, `NOT_APPLICABLE_DEFINITION_CHANGED`, `NOT_APPLICABLE_UNDEFINED` and
-  `NOT_INTERPRETABLE`; a `version="1"` block that violates the grammar is kept byte for byte
-  and is `NOT_INTERPRETABLE`, without rejecting the document; an unknown version still fails
-  closed.
+  `NOT_INTERPRETABLE`. As precised by amendment D-INT-1 (2026-11-27,
+  `dxf-spline-approximation/v1` §10.3), three levels apply: XML that is not well formed,
+  including a duplicated attribute in `<geocedgBSpline>` or in the block, rejects the document
+  through the existing fail-closed open mechanism; the block is a single, optional, empty child
+  of `<geocedgBSpline>`, so content inside it (character data or child elements) or a second
+  block rejects the document with `MALFORMED_CONTRACT`; a single empty, well-formed
+  `version="1"` element whose attributes are missing, unknown, misordered or illegible is kept
+  byte for byte and is `NOT_INTERPRETABLE`, without rejecting the document. An unknown version
+  still fails closed.
 - **Copy**: the block is copied with the command; the copy has a new durable identity and
   the same provenance; applicability follows the digest.
 - **Undo/Redo and persistence**: the block is part of the command XML and round-trips with

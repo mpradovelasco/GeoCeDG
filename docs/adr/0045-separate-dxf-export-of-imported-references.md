@@ -36,6 +36,10 @@
   uses the extended envelope; the two sweeps that revealed the conditions stay negative
   evidence. No geometric contract changes
   ([amendment record](../validation/pre_g9b_maint_a_dxf0_exp_rx_a2_amendment_record.md)).
+  Precision AR-1/AR-2 (author decision AD-5 of 2026-11-27, text pending author review): C1 is an
+  absolute end-point distance, not a relative criterion and not a universal criterion of
+  geometric closure; C2 is kept provisionally with its recorded false positive
+  ([decisions record](../validation/pre_g9b_maint_interop_author_decisions.md)).
 - Date: 2026-11-25.
 - Authorization of the design work: author instruction «GeoCeDG — PRE-G9B-MAINT-A-N2»
   (2026-11-25); execution contract

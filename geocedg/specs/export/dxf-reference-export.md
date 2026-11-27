@@ -6,6 +6,7 @@
 | Revision | R4 (2026-11-26, independent R3 audit m-1 to m-3): the two informative reads of the provenance block (§6); RX-D19 not extended to references excluded for other causes (author decision); the empty-population guard of the current controller recorded (§2) with the references-only route as an obligation of `MAINT-A-DXF0-EXP` (§9.1, RX-15 (e)); the output normal `0/0/1` is never attributed to the source DXF (§4). R1 (2026-11-25): state 4 fixed as alternative A (D-R1-6); no failure state and no store derivation history (D-R1-5); resolved-state model §6.4 with the eight cases mapped in §6.5; conformance with AutoCAD Core Console and ezdxf (D-R1-7, §12.1); no novelty flag (D-R1-10). R2 (2026-11-25): RX-D18 (levels of evidence and AutoCAD acceptance criteria, §12.3) and RX-D19 (`EXPONENT_NOT_PORTABLE`, §5.2) decided by the author. R3 (2026-11-25, pre-adoption audit): sidecar situations A, B and C (§10, M2); references-only export bounded by writable references (§9, M3); 4 ulp tied to AutoCAD 2026; feature identifiers. The A-N2 text is commit `874286e95`; the R1 text is commit `228d91d44`; the R2 text is commit `101f574ab` |
 | Amendment RX-A1 | **AUTHORIZED BY AUTHOR DECISION D-EXP-1 «Record limits + warning» (2026-11-26); amendment text prepared by `MAINT-A-DXF0-EXP`, PENDING AUTHOR REVIEW** ([amendment record](../../../docs/validation/pre_g9b_maint_a_dxf0_exp_amendment_record.md)): focal normative amendment that distinguishes documented reader limitations from writer defects, after the external conformance evidence of `MAINT-A-DXF0-EXP` STAGE 1. It amends only §10 (one diagnostic), §11 (one warning in «Review…»), §12.3 (one added sentence), the new §12.4, §13 (row X-10), §14 (refined stop condition) and §15 (decision RX-D20); every other normative sentence is unchanged, and no geometric contract is changed |
 | Amendment RX-A2 | **AUTHORIZED BY AUTHOR DECISION RX-A2 (2026-11-26); amendment text and thresholds prepared by `MAINT-A-DXF0-EXP`, PENDING AUTHOR REVIEW** ([amendment record](../../../docs/validation/pre_g9b_maint_a_dxf0_exp_rx_a2_amendment_record.md)): adds two relative conditions to the experimental AutoCAD envelope (inferred closure, narrow knot spans) after independent validation. It amends only §10 (two exceeded conditions of `AUTOCAD_ENVELOPE_EXCEEDED`), §12.3 (one added sentence), §12.4 items 2 and 4, §14 (the envelope of the stop condition) and §15 (decision RX-D21); every other normative sentence is unchanged, and no geometric contract is changed |
+| Precision AR-1/AR-2 | **2026-11-27 — author decision AD-5 of the [INTEROP author decisions record](../../../docs/validation/pre_g9b_maint_interop_author_decisions.md) (operation INTEROP-CLOSEOUT-R1); text prepared by its coordinator, PENDING AUTHOR REVIEW.** Records in §10, §12.4 item 2 and row RX-D21 that C1 is an absolute end-point distance and not a universal closure criterion (AR-1), and that C2 is kept provisionally with its recorded false positive (AR-2). No threshold, diagnostic, warning or geometric contract changes |
 | Contract identifier | `cedg-reference-export/v1` (policy and population); fidelity class `REFERENCE_DEFINITION` |
 | Base | `main` `a9ee803bf4be92c58ab7e120111ebacc70055487` |
 | Architectural layer | Export adapter outside the geometric kernel (AGENTS §4, §13); a separate read-only reference adapter beside the construction adapters |
@@ -386,7 +387,8 @@ any `MAINT-A3` amendment; version 3 keeps its meaning). New section `external_re
   (RX-A2, 2026-11-26) Two further exceeded conditions name the relative conditions of §12.4
   item 2: `CLOSURE_GAP_BELOW_ENVELOPE` (with the end-point distance) and
   `RELATIVE_SPAN_BELOW_ENVELOPE` (with the index, width and knot magnitude of the first offending
-  span); each names its concrete risk (inferred closure, geometric deviation).
+  span); each names its concrete risk (inferred closure, geometric deviation). (AR-1, 2026-11-27)
+  The end-point distance of `CLOSURE_GAP_BELOW_ENVELOPE` is absolute (§12.4 item 2).
 
 The DXF SHA-256 link, paired output and rollback follow the DXF contract §8 unchanged.
 
@@ -567,6 +569,16 @@ collapsed, while ezdxf read every definition exactly. The author decided:
    relative to the parametric domain: translating the knots of the same curve changes the
    result, scaling them does not. The thresholds keep a margin of more than 40 (C1) and 500
    (C2) over the largest failing value observed.
+   (Precision AR-1/AR-2, author decision AD-5 of 2026-11-27.) Although decision RX-A2 named
+   both conditions «relative», C1 is an **absolute** end-point distance: the decision allowed
+   relative criteria to be investigated, and the characterization found none that discriminated
+   the observed cases. C1 is a condition of this AutoCAD 2026 envelope, never a universal
+   criterion of geometric closure. C2 is kept provisionally with `max(|u_i|, |u_{i+1}|)` as
+   defined above; it gives a false positive on 2 of the 50 references of the conformance corpus
+   (one degree-1 curve with many uniform spans), and the threshold is not lowered, nor an
+   exception added for exactly read knots, without new evidence and authorization. The 228
+   conformant cases inside the envelope are not extrapolated to a universal guarantee, and the 31
+   non-conformant cases outside it stay negative evidence.
 3. **Writer defects versus documented reader limitations.** A **writer defect** is any inexact
    definition reading by ezdxf, any change of data, structure, weights, knots, coordinates or
    parametrization by the writer, any failure of the write round-trip check reaching a written
@@ -661,4 +673,4 @@ as conformant.
 | RX-D15 | References with identical data (case 7) | both included by default as distinct references; the summary line and «Review…» flag them with `SAME_DATA_AS_REFERENCE`; the user may exclude either | deduplicating by data would be an association by coordinates (D-A-N2-3); the automatic-duplication rule concerns a reference and a construction that represents it |
 | RX-D14 | Normative form | this contract + amendments + ADR 0045 | — |
 | RX-D20 | AutoCAD limits found by the STAGE 1 conformance evidence (drawing rejected for weights of `1.0E-10` and below, failure to open at coordinates of `1.0E99`, spans of width `1.0E-10` and below evaluated as collapsed, bit 16 on a closed degree-1 spline; `1.0E-8` weights, `1.0E70` coordinates and `1.0E-8` spans passed) | «Record limits + warning»: three conformance levels; experimental AutoCAD 2026 envelope (weights ≥ `1.0E-8`, coordinates ≤ `1.0E70`, knot spans ≥ `1.0E-8`), not universal and not extrapolated; documented reader limitations distinguished from writer defects; non-blocking `AUTOCAD_ENVELOPE_EXCEEDED` warning; bit 16 accepted under conditions; §14 refined (§12.4) | **fixed by the author** (decision D-EXP-1 of 2026-11-26, amendment RX-A1) |
-| RX-D21 | Two AutoCAD failures inside the RX-A1 envelope (inferred closure on an open spline with nearly coincident end points; geometric deviation with spans narrow relative to the knot magnitude) | «Add relative conditions» with independent validation: C1 end-point distance ≥ `1.0E-8`; C2 span ≥ `1.0E-2` · knot magnitude; inferred closure never an accepted normalization; warnings name the concrete risk; failing sweeps kept as negative evidence | **decided by the author** (decision RX-A2 of 2026-11-26; thresholds prepared by `MAINT-A-DXF0-EXP`, pending author review) |
+| RX-D21 | Two AutoCAD failures inside the RX-A1 envelope (inferred closure on an open spline with nearly coincident end points; geometric deviation with spans narrow relative to the knot magnitude) | «Add relative conditions» with independent validation: C1 end-point distance ≥ `1.0E-8`; C2 span ≥ `1.0E-2` · knot magnitude; inferred closure never an accepted normalization; warnings name the concrete risk; failing sweeps kept as negative evidence | **decided by the author** (decision RX-A2 of 2026-11-26; thresholds prepared by `MAINT-A-DXF0-EXP`, pending author review); C1 accepted as an absolute distance (AR-1) and C2 kept provisionally (AR-2) by author decision AD-5 of 2026-11-27 |

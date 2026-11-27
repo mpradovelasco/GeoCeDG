@@ -585,7 +585,7 @@ public abstract class MyXMLioJre extends MyXMLio {
 	/**
 	 * Creates a zipped file containing the given macros in xml format plus all
 	 * their external images (e.g. icons).
-	 *
+	 * 
 	 * @param file
 	 *            output file
 	 * @param macros
