@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | **NORMATIVE CANDIDATE — BLOCKED ON EXPLICIT ARCHITECTURAL DECISION** (revision 4, 2026-11-27, on the S0-R2 evidence). `selfApproved=false`. Nothing here is adopted, approved or authorized. Reason for the blocked state (§12.9): S0-R2 demonstrates a brief atomic commit (about 0.9 s) only up to about 2 000 created objects on the test JVM; the exact commit route (reload of the prepared auxiliary construction) is demonstrated only for one reference; above that size no measured route offers both cancellation until the end and no prolonged non-cancellable phase. The contract therefore does **not** claim compliance with author decision 5 for arbitrary batch sizes. The minimal decision is DB-25 (alternatives D-a, D-b, D-c with measured costs, §12.9). The contract also contradicts the approved `cedg-reference-store/v1` (§0, §7, §13, §16) on purpose, to meet author decision 3; it cannot be implemented before the author adopts it with the amendments of Annex A. The implementing increment `PRE-G9B-MAINT-A-DXF-BATCH` is not authorized |
+| Status | **NORMATIVE CANDIDATE — BLOCKED ON EXPLICIT ARCHITECTURAL DECISION** (revision 5, 2026-11-27, on the S0-R2 evidence and the independent focal review of `7bbc86615`). `selfApproved=false`. Nothing here is adopted, approved or authorized. Reason for the blocked state (§12.9): the exact commit route (reload of the prepared auxiliary construction) is demonstrated only for one reference and its full `E_commit` was never timed at scale; the scale figures of S0-R2 are lower bounds measured on a document with undefined curves; no batch size is known at which a brief exact commit holds. The contract therefore does **not** claim compliance with author decision 5. The minimal decision is DB-25 (alternatives D-a, D-b, D-c, §12.9; recommended: D-c first). The contract also contradicts the approved `cedg-reference-store/v1` (§0, §7, §13, §16) on purpose, to meet author decision 3; it cannot be implemented before the author adopts it with the amendments of Annex A. The implementing increment `PRE-G9B-MAINT-A-DXF-BATCH` is not authorized |
 | Contract identifier | `cedg-dxf-batch-import/v1` |
 | Base | `5a14f806e29244fe68611d87353620731dac27b3` (tree `8b8c5a21201b1436883ce32c8b1a019c2e396b33`), documentary descendant of the INTEROP-CLOSEOUT-R1 candidate `4d5d1cef`; neither is approved or published |
 | Architectural layer | Orchestration outside the geometric kernel (AGENTS §4: «orchestration, batch analysis, validation, or reporting»; «an import/export adapter»): a pure batch model in the importer packages, a Desktop controller, and one GeoCeDG-owned Undo companion (§12.6) |
@@ -11,7 +11,7 @@
 | Contracts it composes | [`dxf-spline-reference/v1`](dxf-spline-reference.md); [`cedg-reference-store/v1`](reference-store.md); [`dxf-spline-approximation/v1`](dxf-spline-approximation.md) with amendments AX-D6, D-INT-1, KD-1; [`bspline-2d/v1`](../curves/bspline-2d.md); interplay with [`cedg-reference-export/v1`](../export/dxf-reference-export.md) |
 | Proposed amendments | Annex A (text proposed here; no approved specification is edited by this increment) |
 | History | Revision 1 (N0 draft): chunked cancellable creation. Revision 2 (after S0 and the independent review of `3529ce965`): one non-cancellable creation block (former option A of DB-10). Revision 3: eight-step composite transaction after the author's focal resolution (§1.3); superseded note in §5.2. Revision 4: S0-R2 evidence integrated (§12, §15, §17); state set to blocked |
-| Evidence | S0: `artifacts/agent/dxf-batch-s0-evidence/` (21 files, `SHA256SUMS.txt` SHA-256 `a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764`); S0-R2: `artifacts/agent/dxf-batch-s0-r2-evidence/` (30 files, `SHA256SUMS.txt` SHA-256 `58b005612d8f9239307cde666894c28f77abda38d1776d51f727792d9cc1b550`); both ignored by Git in the worktree `GeoCeDG-wt-maint-dxf-batch-n0-s0`. All figures are from one workstation and a Desktop test JVM with a 512 MiB maximum heap; «demonstrated» means «observed in the cited probe, on a probe model, at the cited size», never a product guarantee |
+| Evidence | S0: `artifacts/agent/dxf-batch-s0-evidence/` (21 files, `SHA256SUMS.txt` SHA-256 `a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764`, unchanged; plus `SHA256SUMS-addendum.txt`, SHA-256 `57f6290930470b3c1338cd0b9f4e0fee4597df8828cec67c3bb986114ce91df3`, listing the build-cleanup log `logs/cleanup-compile.log` that the manifest omitted); S0-R2: `artifacts/agent/dxf-batch-s0-r2-evidence/` (30 files, `SHA256SUMS.txt` SHA-256 `58b005612d8f9239307cde666894c28f77abda38d1776d51f727792d9cc1b550`); both ignored by Git in the worktree `GeoCeDG-wt-maint-dxf-batch-n0-s0`. All figures are from one workstation and a Desktop test JVM with a 512 MiB maximum heap; «demonstrated» means «observed in the cited probe, on a probe model, at the cited size», never a product guarantee |
 
 ## 0. Status and boundary
 
@@ -267,14 +267,14 @@ tolerance the user did not choose, and never presents `ε_r` as a certified boun
    coordinates, digests, handles, layers, labels or order; two batches of the same file give
    different ids.
 2. **Constructions** are ordinary CeDG objects defined by the existing route R2
-   (`dxf-spline-approximation/v1` §12.2). With the only exact commit route known (B11), their
-   labels and spatial identities are minted **in the auxiliary document**, by the kernel as for
-   any creation, against a copy of the live document taken in step 4; they are valid in the live
-   document only because the commit verifies that it did not change since (freshness, §5.3,
-   §12.5), and they enter it unchanged by the reload. No label or identity is minted at commit.
-   A fragment route with identity closure that keeps labels does not exist today (S0-R2 R2.5);
-   inventing one is outside this contract. The provenance block names the reference by
-   `referenceId` only.
+   (`dxf-spline-approximation/v1` §12.2). **Who mints their labels and spatial identities is an
+   open decision** (DB-25, studied by D-c; S0-R2 R2.9 item 2). Proposal tied to the only exact
+   commit route known (B11): they are minted **in the auxiliary document**, by the kernel as for
+   any creation, against a copy of the live document taken in step 4, and enter the live
+   document unchanged by the reload; they would be valid there only because the commit verifies
+   that the live document did not change since (freshness, §5.3, §12.5). Demonstrated for one
+   reference only. A fragment route with identity closure that keeps labels does not exist today
+   (S0-R2 R2.5). The provenance block names the reference by `referenceId` only.
 3. **Redo** restores the confirmed state with the same reference ids and the same construction
    XML (labels, durable identities, blocks); it never mints new ones (S0 P02).
 4. **No identity is inferred from data or coordinates**: equal data digests produce only the
@@ -413,29 +413,43 @@ counter, construction XML digest, store identity) is recorded when the auxiliary
 2. **Freshness.** The live document, its store and its Undo history are those recorded when the
    auxiliary copy was taken; otherwise `REFUSED` `BATCH_DOCUMENT_CHANGED` before any mutation
    (§5.3; S0-R2 h2).
-3. **Generation barrier** (B1 protocol, §12.7 step 1), under the Undo manager's monitor: bounded
-   quiescence wait, `detach()` of the history, temporary baseline (history generation +1). The
-   temporary baseline is the **rollback log**: it holds the complete prior state (§12.8). If
-   quiescence is not reached, refuse before any mutation.
+3. **Generation barrier** (B1 protocol, §12.7 step 1). The worker waits for quiescence **before**
+   posting `E_commit`, outside the Undo manager's monitor (a pending store needs that monitor to
+   finish, `UndoManagerD.doStoreUndoInfo` is `synchronized`); `E_commit` waits for nothing.
+   Under the monitor, `E_commit` re-checks `isQuiescent()`; if a store is pending it refuses
+   before any mutation (`BATCH_DOCUMENT_CHANGED`: another action is still being recorded), so a
+   foreign store is never absorbed or invalidated. Otherwise, still under the monitor: `detach()`
+   of the history and temporary baseline (history generation +1). The temporary baseline is the
+   **rollback log**: it holds the complete prior state (§12.8).
 4. **Apply**: reload the auxiliary document's whole construction into the live document (the
    only exact route known, B11), with the Construction Protocol notification suppressed (B8),
    listeners and update scripts suspended (S0 C4), and the UUID, current file and session state
    kept; verify that every prepared curve is defined and `APPLICABLE` and that its data equal the
    prepared data bit for bit. Exactness at scale is **pending** (§12.3).
-5. **Undo record and linearization point (LP)** (§12.7 step 2), under the monitor: `attach()` of
-   the original history, then the **synchronous** store of the batch state as one command (B13);
-   the LP is the insertion of that command into the history; the companion of §12.6 is
-   registered for it; the temporary baseline is discarded. Before LP any failure goes to §12.8;
-   after LP nothing fallible remains.
+5. **Undo record and linearization point (LP)** (§12.7 step 2), in the splice order probed by
+   S0-R2 S4: (a) store the batch state as one command **into the temporary history** (after the
+   temporary baseline; synchronously, B13, or asynchronously with a wait outside the monitor as
+   in S4) and verify that the temporary history is exactly `[temporary baseline, batch command]`;
+   the temporary baseline stays in place, so a failure here still has its rollback log;
+   (b) **LP**, under the monitor: `attach()` of the original Undo prefix (states up to the
+   original cursor) followed by the batch command, cursor at the end; (c) delete the temporary
+   baseline and the original Redo states (pruned as by any new step) and register the companion
+   of §12.6 for the batch command. Before (b) any failure goes to §12.8; (b) installs the history
+   before its best-effort refresh, and (c) cannot fail the transaction.
 6. **Publish** the candidate store by a non-throwing reference swap (B2), mark the document
    modified, notify listeners safely, resume every suspension, refresh the views.
 
 Then step 8: report and `COMPLETED` (§5.3). Undo is the way to revert the batch.
 
-**Measured cost of `E_commit`** (S0-R2 R2.3, R2.6; 6-point splines, views attached; the exact
-reload is measured through the Redo of the batch step, which is the same reload): 0.23 s at 50
-references (525 objects), 0.89 s at 200 (2 100), 5.5 s at 800 (8 400), 20.5 s at 2 000 (21 000);
-synchronous Undo record about 1 ms (probe); store swap about 0 ms.
+**Cost of `E_commit`: not measured for the exact route.** The S0-R2 figures labelled «≈ Redo»
+(0.23 / 0.89 / 5.5 / 20.5 s at 525 / 2 100 / 8 400 / 21 000 objects) reload the state stored
+after the **fragment** import, in which every curve is undefined (`digestMismatch = n` at every
+size in `R2-commit-time.txt`; B11). They are only a **lower bound** measured on a document with
+undefined curves. They also omit steps of `E_commit` never timed at scale: the temporary
+baseline (`prepareUndoBaseline` serializes the prior document), the freshness digest, the Undo
+record at batch size (the «≈ 1 ms» synchronous store of h3 was on a one-point document; the
+asynchronous store took 252 ms at 2 000 references) and the view refresh. The full `E_commit` of
+the exact route at scale is the first measurement of D-c (§12.9).
 
 ### 12.6 The Undo companion and the crossing rule
 
@@ -458,8 +472,8 @@ entry never outlives its command (S0 P02 showed a leak otherwise).
 
 Undo and Redo mark the document modified as any Undo does and never restore «saved» (B9).
 Measured on the S0 prototypes: Undo 10–63 ms and Redo 0.23–20.5 s from 50 to 2 000 references
-(S0-R2 R2.6); Undo and Redo of a committed batch exact in a document with a control layout and
-native Locus V2 state (S0-R2 L3). Retained
+(S0-R2 R2.6, on states with undefined curves: lower bounds); Undo and Redo of a committed batch
+exact in a small document with a control layout and native Locus V2 state (S0-R2 L3). Retained
 records keep their tessellation alive while their command exists (`DEBT-INTEROP-TESS-MEM`).
 The extension creates no `GeoElement`, no DAG entry and no `Construction` object for any
 reference.
@@ -471,17 +485,20 @@ declared, any result that belongs to the cancelled or rolled-back transaction: n
 no `notifyUnsaved()`, no store change, no object. Rollback is declared complete only after
 every pending task has finished or is unambiguously invalidated (§12.8).
 
-**Protocol (proposed; demonstrated on a probe model in S0-R2 R2.2; product-level tests BT-39 to
-BT-47 required before any guarantee):**
+**Protocol (proposed; demonstrated on a probe model in its S4 form, S0-R2 R2.2; product-level
+tests BT-39 to BT-47 and BT-50 required before any guarantee):**
 
-1. **Generation barrier** at the start of the mutation (§12.5 step 3), under the monitor of
-   `GeoCeDGUndoManager`: bounded quiescence wait, `detach()` of the original history, temporary
-   baseline through `prepareUndoBaseline`/`commitUndoBaseline` (generation +1). Any store
-   scheduled earlier either already landed (in the detached history, kept as it is) or now finds
-   a stale generation and returns before any effect (B6c).
-2. **Synchronous batch store as the linearization point** (§12.5 step 5), under the monitor:
-   `attach()` of the original history and one synchronous store of the batch state through
-   inherited protected members (B13). The batch owns no asynchronous Undo task.
+1. **Generation barrier** at the start of the mutation (§12.5 step 3): quiescence awaited by the
+   worker **outside** the monitor; under the monitor of `GeoCeDGUndoManager`, `isQuiescent()`
+   re-checked (refusal before any mutation if a store is pending: a foreign store is never
+   absorbed or invalidated), then `detach()` of the original history and temporary baseline
+   through `prepareUndoBaseline`/`commitUndoBaseline` (generation +1).
+2. **Batch command and linearization point** (§12.5 step 5): the batch command is stored into the
+   temporary history and verified, then, under the monitor, the original Undo prefix plus the
+   batch command are attached (LP). This is the splice probed in S4; the variant «`attach()` the
+   original history, then store synchronously» was **not** probed as a unit and is not adopted,
+   because a failure between the two steps would leave no rollback log. A synchronous store
+   (B13, h3) removes the batch's own asynchronous task; its cost at batch size is not measured.
 3. **On any rollback before the LP**, under the monitor: restore the construction from the
    temporary baseline through the native Undo reader (B14), then a **closing baseline**
    (generation +1 again), then `attach()` of the original command objects and cursor.
@@ -497,10 +514,13 @@ BT-47 required before any guarantee):**
 | transactional generation invalidation | `undoHistoryGeneration`, `commitUndoBaseline`; Insert File precedent | S2a, S2a', S2b, S3: state identical after the late thread finished; **S2d**: without the closing baseline (`attach()` only) the batch resurrects | demonstrated **with** the closing baseline |
 | commit serialization | store body and baseline `synchronized` on the manager | S2a: the rollback ran holding the monitor; the late task ran afterwards and saw the new generation | demonstrated as deterministic ordering, combined with the previous |
 | verified discard of stale operations | early return of the stale store body before any effect | S2a: history by identity, flag and accounting intact | demonstrated (effect of the generation) |
-| synchronous batch store | additive GeoCeDG method, inherited protected members | h3: 1 ms, no thread, one command | possible; removes the batch's own late task, not tasks of earlier actions: does not replace the barrier |
+| synchronous batch store | additive GeoCeDG method, inherited protected members | h3: 1 ms, no thread, one command, on a one-point document without barrier, manager swapped by reflection | possible; removes the batch's own late task, not tasks of earlier actions: does not replace the barrier; cost at batch size unknown |
 
-Pending: the protocol on product code; concurrent stores of other actions during preparation;
-the behavior of the synchronous store with `NativeFileAppState` capture pairing.
+Pending: the protocol on product code, as a unit in the order of step 2 (BT-50); concurrent
+stores of other actions during preparation (BT-41); the synchronous store with
+`NativeFileAppState` capture pairing; deterministic late-store evidence on documents with control
+layouts (S0-R2 L2 stored without holding the monitor, so its pending or landed state was not
+controlled; the deterministic cases S2a and S2a' used a simple document: BT-46).
 
 ### 12.8 Complete rollback (failure inside `E_commit` before the LP)
 
@@ -519,7 +539,7 @@ control-layout documents before mutation (S0-R2 L1) and does not restore the com
 
 | Fact | Status |
 |---|---|
-| complete-state restoration (whole document XML with control layout and title, selection, current file, UUID, saved flag, history by identity, native Locus V2 inputs, control-layout panel) through the temporary baseline, with the final store pending or landed | demonstrated on a probe model (S0-R2 L2, `declared diff=[]`, `settled diff=[]`) |
+| complete-state restoration (whole document XML with control layout and title, selection, current file, UUID, saved flag, history by identity, native Locus V2 inputs, control-layout panel) through the temporary baseline | demonstrated on a probe model (S0-R2 L2, `declared diff=[]`, `settled diff=[]`); its final store was not held under the monitor, so «pending or landed» was not controlled: a control-layout variant of S2a is required (BT-46) |
 | other metadata: document preferences outside `geogebra.xml`, persisted hidden layers, document units, 3D view, spreadsheet, global scripts, other `geocedg_*` entries | **not probed**: required tests BT-36, BT-46 |
 | rollback cost | that of reloading the **prior** document, independent of the batch size (S0-R2 R2.3) |
 
@@ -532,27 +552,29 @@ The design complies with author decision 5 **only if** `E_commit` is brief at ev
 batch size: then the only non-cancellable phase is an instant that the interface never presents
 as «Importing…».
 
-**What S0-R2 shows.** With the exact route, `E_commit` costs about 0.9 s at 2 100 objects, 5.5 s
-at 8 400 and 20.5 s at 21 000 (§12.5); a commit of about one second is therefore demonstrated
-only up to about 2 000 objects (about 200 six-point references) on the test JVM, and the exact
-route itself only for one reference. Fragment import is cheaper (0.02–1.3 s plus 0.2–15.4 s of
-view reattachment for 50–2 000 references) but **not exact** (B11). Above about 2 000 objects no
-measured route offers both cancellation until the end and no prolonged non-cancellable phase.
-Hence the state **`NORMATIVE CANDIDATE — BLOCKED ON EXPLICIT ARCHITECTURAL DECISION`**.
+**What S0-R2 shows, and what it does not.** The exact route (whole-construction reload of the
+auxiliary document) is demonstrated for **one** reference and was never timed above that. The
+figures measured at scale (0.23–20.5 s for 525–21 000 objects) reload a state with undefined
+curves and omit the baseline, the freshness digest and the Undo record at batch size (§12.5):
+they are lower bounds, not the cost of `E_commit`. Fragment import is cheaper but **not exact**
+(B11). No size is therefore known at which a brief exact commit holds, and who mints the labels
+and spatial identities (the auxiliary copy, under a freshness check) is a proposal tied to that
+route, not a demonstrated design. Hence the state **`NORMATIVE CANDIDATE — BLOCKED ON EXPLICIT
+ARCHITECTURAL DECISION`**.
 
 **Alternatives for the minimal decision DB-25** (measured costs and risks):
 
 | Alternative | What it does | Measured cost | Risks and conflicts |
 |---|---|---|---|
-| **D-a** commit budget and rejection before mutation | the author fixes `T_COMMIT_MAX` (for example 1 s on the reference workstation) and a memory ceiling; `BATCH_OBJECTS_MAX` is derived from them by measurement **in the product configuration**; a larger batch is refused before any mutation, with the offer «references only» or a split of the file by the user | `E_commit` ≤ about 0.9 s up to about 2 000 objects (test JVM); preparation 1.7 s at 200 references | decision 5 stays intact for **every admitted batch**; files above the limit cannot be converted in one batch; the limit must be re-measured in the product heap (one quarter of RAM, R-c F19); the exact route must still be shown at the admitted sizes (D-c) |
+| **D-a** commit budget and rejection before mutation | the author fixes `T_COMMIT_MAX` and a memory ceiling; `BATCH_OBJECTS_MAX` is derived from them by measurement **in the product configuration**; a larger batch is refused before any mutation, with the offer «references only» or a split of the file by the user | **unknown**: the exact `E_commit` was never measured above one reference; the scale figures are lower bounds on a document with undefined curves | decision 5 stays intact for **every admitted batch**; files above the limit cannot be converted in one batch; its feasibility bound (the admitted size) is unknown until D-c measures it, and could be too small to be useful |
 | **D-b** incremental confirmation with a complete rollback log | constructions are created in the live document in chunks across event-thread events, Cancel enabled, rollback from the temporary baseline (§12.8; its cost depends on the prior document, not on the batch); the LP is the single Undo record after the last chunk | per entity 0.9–3 ms early, 33 ms at 800 and 117 ms at 1 600 references (views detached); view reattachment after LP 0.3–13.8 s (50–1 600) | detaching views **blanks** the canvas and views during processing; keeping them attached shows **partial constructions**, contrary to «no publicar construcciones parciales» (§1.3); yielding the event thread between chunks lets repaints, timers, scripts and listeners run (not probed); a non-cancellable view reattachment of seconds remains after the LP |
-| **D-c** focused characterization S0-R3 before adoption | measure the exact route (whole-construction reload of the auxiliary document) at 50 to 2 000 references and in the product configuration, the label and identity minting at scale, the freshness check, and the thread confinement of the auxiliary preparation | not yet measured | delays adoption; no product risk |
+| **D-c** focused characterization S0-R3 before adoption | measure the **full `E_commit` of the exact route** (freshness digest, temporary baseline, whole-construction reload with exactness checks, Undo record in the S4 splice order, store swap, view refresh) at 50 to 2 000 references and in the product configuration; establish who mints labels and spatial identities and whether the auxiliary copy's minting holds at scale under the freshness check; the LP splice as a unit with injected failures; the thread confinement of the auxiliary preparation | not yet measured | delays adoption; no product risk |
 
-**Recommendation (not adopted):** **D-a**, whose adoption is conditioned on the focused evidence
-of D-c for the exact route at the sizes D-a admits. D-b is not recommended: it conflicts with
-the author's rule «no publicar construcciones o referencias parciales durante la preparación»
-or blanks the canvas, and its event-thread isolation is not demonstrated. The decision is the
-author's.
+**Recommendation (not adopted):** **D-c first**, then the author chooses between D-a and D-b on
+its measurements. Without D-c, D-a cannot be recommended: its admitted size is unknown. D-b is
+not recommended on the present evidence: it conflicts with the author's rule «no publicar
+construcciones o referencias parciales durante la preparación» or blanks the canvas, and its
+event-thread isolation is not demonstrated. The decision is the author's.
 
 ## 13. Persistence and provenance
 
@@ -607,7 +629,7 @@ withdrawn.
 
 **Measurements available (S0-R2 R2.6; test JVM, 512 MiB, 6-point splines):**
 
-| Objects `N` | Preparation | `E_commit` (exact reload ≈ Redo) | Undo | Live heap after commit | Peak heap |
+| Objects `N` | Preparation | Lower bound of a reload (Redo of a state with **undefined** curves; not the exact `E_commit`) | Undo | Live heap after commit | Sum of per-pool heap peaks (not a simultaneous peak) |
 |---|---|---|---|---|---|
 | 525 | 0.56 s | 0.23 s | 10 ms | 48 MiB | 85 MiB |
 | 2 100 | 1.7 s | 0.89 s | 13 ms | 80 MiB | 270 MiB |
@@ -621,8 +643,10 @@ memory reaches the ceiling, whichever is smaller. The check runs twice, always *
 mutation**: in step 1 with the upper bound (approximations counted with `N_A`) to refuse early,
 and in step 5 with the exact count. A batch above the limit is refused as a whole
 (`BATCH_OBJECT_LIMIT_EXCEEDED`, with the counts and the offer «references only» or a split of the
-file); never a prefix. On the test JVM a one-second budget corresponds to about 2 000 objects;
-the 40 000-object figure of an earlier draft is **not** supported (42 000 failed) and is withdrawn.
+file); never a prefix. No size is yet known for a given commit budget: the exact `E_commit` was
+not measured at scale (§12.5; D-c). During preparation the auxiliary copy roughly doubles the
+document's memory, consistent with the out-of-memory failure at 42 000 objects in a 512 MiB JVM;
+the 40 000-object figure of an earlier draft is **not** supported and is withdrawn.
 Both limits must be measured in the product configuration (default heap one quarter of RAM,
 R-c F19) before the author fixes them; the implementation re-measures them (BT-35).
 
@@ -640,10 +664,11 @@ differ by 6–40 %; order of magnitude and shape reproduce.
 **Cost split** reported separately (S0-R2, 2 000 references, preparation plus fragment route as
 a lower bound): reading 0.17 s; preparation of constructions in the auxiliary document 108.6 s;
 creation of objects and DAG update in the live document 1.3 s (+5 ms `updateConstruction`);
-Undo record 0.25 s (asynchronous store; synchronous store about 1 ms in h3); store swap ≈ 0 ms;
+Undo record 0.25 s (asynchronous store; the synchronous store was timed only on a one-point
+document, 1 ms in h3); store swap ≈ 0 ms;
 interface refresh 15.4 s. With the exact route, creation and DAG update in the live document are
-the whole reload (≈ Redo, 20.5 s with views attached). The implementation reports the same split
-(BT-35).
+the whole reload, **not measured** at scale (the 20.5 s Redo reloads undefined curves: a lower
+bound). D-c and the implementation report the same split for the exact route (BT-35).
 
 ## 16. Interface
 
@@ -667,8 +692,8 @@ at the cited size; it is never a product guarantee until the matrix case passes 
 
 | Id | Question | Answer (S0-R2) | Demonstrated / pending |
 |---|---|---|---|
-| R2-1 | `E_commit` time against size | exact reload ≈ Redo 0.23 / 0.89 / 5.5 / 20.5 s at 525 / 2 100 / 8 400 / 21 000 objects; synchronous Undo record ≈ 1 ms; swap ≈ 0 | brief (≤ about 1 s) demonstrated up to about 2 000 objects on the test JVM; **pending** in the product configuration and above that size (§12.9) |
-| R2-2 | B1 mechanism | generation barrier + synchronous store at LP + closing baseline + `attach()` + flag after closing; all §6.1 cases identical after the late thread finished; negative controls resurrect | demonstrated on a probe model; **pending** on product code (BT-39 to BT-47) |
+| R2-1 | `E_commit` time against size | Redo of a state with undefined curves 0.23 / 0.89 / 5.5 / 20.5 s at 525 / 2 100 / 8 400 / 21 000 objects (lower bounds); synchronous store 1 ms on a one-point document; swap ≈ 0 | **not demonstrated** for the exact route at any size above one reference; baseline, freshness digest and Undo record at batch size untimed (D-c) |
+| R2-2 | B1 mechanism | generation barrier (S4 form: wait outside the monitor) + batch command into the temporary history + splice of prefix and batch as LP + closing baseline and `attach()` on rollback + flag after closing; §6.1 cases identical after the late thread finished on a simple document; negative controls resurrect | demonstrated on a probe model in its S4 form; **pending** on product code (BT-39 to BT-47), as a unit with injected failures (BT-50) and deterministically on a control-layout document (BT-46) |
 | R2-3 | complete-state rollback | native Undo reader on the temporary baseline restores control layout, native Locus V2 inputs, selection, file, UUID, flag, history; generic XML replay refused | demonstrated for control layout and native Locus V2 (L1–L3); **pending** for other metadata (hidden layers, units, 3D, spreadsheet, scripts, other `geocedg_*`) |
 | R2-4 | resource policy | table of §15.1; 42 000 objects out of memory | measured on the test JVM up to 21 000 objects; limits **pending** in the product configuration |
 | R2-5 | cost mechanism and split | Construction Protocol term removed by its switch; remaining terms grow with the document; 6–40 % run-to-run variation | demonstrated; no linear claim (§15.2) |
@@ -690,7 +715,7 @@ super-linear preparation time (minutes at 2 000 references, cancellable).
 
 ## 18. Tests and smokes
 
-Cases `BT-1` to `BT-49` and the author smoke script `SMK-1` to `SMK-8` of the
+Cases `BT-1` to `BT-50` and the author smoke script `SMK-1` to `SMK-8` of the
 [validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md);
 the applicable S0 and S0-R2 probes become registered Desktop tests (S0-R2 R2.10 items 23–30;
 the naive route and the barrier without closing baseline as negative regressions). Non-regression: A-DXF0, RC, EXP, DXF1, F3, CU7 and control-layout Undo
@@ -705,7 +730,10 @@ the family or provenance grammar — such a need also requires a `VERIFICATION_E
 and an author decision before code (DB-18); references inside `Construction`, the construction
 XML or the DAG; an identity inferred from coordinates or data; a commit that is not brief at the
 author's `BATCH_OBJECTS_MAX` (§12.9); a commit route that is not exact at the admitted sizes;
-a commit that does not detect a change of the live document since preparation; any batch-owned asynchronous task that can publish after a
+a commit that does not detect a change of the live document since preparation; a quiescence
+wait held under the Undo manager's monitor, or a foreign pending store absorbed or invalidated
+by the batch; a linearization splice that leaves a failure without its rollback log (§12.5
+step 5); any batch-owned asynchronous task that can publish after a
 cancellation or rollback (§12.7); a rollback that cannot restore the complete prior state in some
 document class while construction mode is offered there (DB-23); a partial publication during
 steps 1 to 5; a success declared before the state is stable; a Redo that cannot restore

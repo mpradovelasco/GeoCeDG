@@ -582,7 +582,10 @@ Git; 30 archivos; `SHA256SUMS.txt` con SHA-256
 `58b005612d8f9239307cde666894c28f77abda38d1776d51f727792d9cc1b550`; reverificada tras la copia:
 30 archivos, 0 discrepancias). Origen: `…\scratchpad\gate-a\s0-r2\`. La evidencia de la revisión 1
 en `artifacts/agent/dxf-batch-s0-evidence/` no se tocó y se reverificó (21 archivos, 0
-discrepancias; `SHA256SUMS.txt` `a1c3094e…`).
+discrepancias; `SHA256SUMS.txt` `a1c3094e…`). Ese conjunto contiene además `logs/cleanup-compile.log`,
+que su `SHA256SUMS.txt` no lista; el coordinador lo registró en `SHA256SUMS-addendum.txt` (SHA-256
+`57f6290930470b3c1338cd0b9f4e0fee4597df8828cec67c3bb986114ce91df3`) sin modificar `SHA256SUMS.txt`
+(`a1c3094e…`).
 
 | Ejecución | Orden (`gradlew.bat :desktop:desktop:test … --init-script <s0-r2>\probe-init.gradle --console=plain`) | Salida | Nota |
 |---|---|---|---|
@@ -618,7 +621,12 @@ los mismos objetos (`detach`/`attach`, `GUM:647-681`); una excepción del cuerpo
 del historial y línea base temporal (generación +1); trabajo con Undo suspendido; en rollback, bajo
 el monitor: restauración de la construcción desde la línea base temporal por el lector Undo nativo,
 **línea base de cierre** (generación +1 otra vez), `attach` de los comandos originales, y después
-almacén, UUID, archivo y bandera de guardado.
+almacén, UUID, archivo y bandera de guardado. La espera de quiescencia se hace **fuera** del monitor
+(`DxfBatchR2Support.java:218`): `doStoreUndoInfo` es `synchronized` sobre el gestor (`UMD:86`), de
+modo que esperar con el monitor tomado impediría terminar al almacén esperado. Un almacén **ajeno**
+pendiente al empezar (o `degraded`) debe provocar el **rechazo** de la operación, no su absorción en
+el historial temporal, como hace la barrera de Insertar archivo (`INS:1730-1749`); la sonda sólo
+esperó la quiescencia y no probó ese rechazo.
 
 | Caso (§6.1 de la resolución) | Observación tras unir el hilo del almacén y esperar | Resultado |
 |---|---|---|
@@ -653,6 +661,14 @@ tarea programada antes del cierre o bien ya aterrizó en el historial temporal (
 protocolo sobre el código de producto real (estas pruebas usan un modelo en la sonda) y con
 almacenes concurrentes de otras acciones durante la preparación.
 
+**Formas del punto de linealización realmente sondeadas.** S4 (y L3): almacén **asíncrono** dentro
+del historial temporal de la barrera, espera de quiescencia y empalme `commitLinearization` (prefijo
+original + comando del lote, bajo el monitor). h3: almacén **síncrono** sin barrera, en un documento
+de un solo punto, con el gestor sustituido por reflexión por una subclase de sonda. La forma
+recomendada «`attach` del historial original y después almacén síncrono» **no** se sondeó como
+unidad, ni un fallo entre el `attach` y el almacén. La evidencia determinista del almacén tardío
+(monitor retenido) es sólo S2a y S2a', sobre un documento simple.
+
 ### R2.3 (a) DB-10 — confirmación breve, punto de linealización y cancelación
 
 **Preparación fuera del documento (medida).** Lectura y admisión del DXF, acuñación de ids contra
@@ -663,7 +679,11 @@ cancelación durante la preparación (800 referencias, cancelación a 1,5 s) ter
 112 entidades preparadas y `liveDiff=[]`; la latencia es como mucho una entidad (`maxEntityMs` abajo)
 o, dentro de un ajuste, una evaluación (P04c).
 
-| n refs (objetos) | Preparación total | máx. por entidad | pico heap (suma de pools) | heap vivo tras confirmar |
+El «pico heap» es la **suma de los picos de cada pool** de heap desde el último reinicio (una cota
+superior, no el pico global). Durante la preparación conviven el documento vivo y su copia auxiliar,
+de modo que la memoria del documento se duplica aproximadamente.
+
+| n refs (objetos) | Preparación total | máx. por entidad | pico heap (suma de picos por pool) | heap vivo tras confirmar |
 |---|---|---|---|---|
 | 50 (525) | 0,56 s | 5 ms | 85 MiB | 48 MiB |
 | 200 (2 100) | 1,7 s | 19 ms | 270 MiB | 80 MiB |
@@ -678,21 +698,30 @@ cuesta poco: importación 19 / 67 / 356 / 1 302 ms, almacén 0 ms, registro Undo
 vistas acopladas, la importación de 525 objetos tardó 37,3 s. **Pero las curvas quedan indefinidas**
 (R2.5): esta ruta no es una confirmación válida y sus tiempos son sólo una cota inferior.
 
-**Confirmación exacta (demostrada sólo en tamaño mínimo).** Recargar la construcción completa del
-documento auxiliar (con su sección `geocedgSpatial`) en el documento vivo da curvas definidas y
-`APPLICABLE` (R2.5, n = 1). Su coste es el de una recarga completa del documento, del mismo orden que
-el **Redo** medido del paso de lote: 0,23 s (50), 0,89 s (200), 5,5 s (800) y 20,5 s (2 000)
-referencias, con vistas acopladas. Undo del paso: 10 a 63 ms (recarga del documento previo, pequeño).
+**Confirmación exacta (demostrada sólo en tamaño mínimo, sin tiempo a escala).** Recargar la
+construcción completa del documento auxiliar (con su sección `geocedgSpatial`) en el documento vivo
+da curvas definidas y `APPLICABLE` (R2.5, n = 1). Esa ruta **no se cronometró** por encima de n = 1.
+Las cifras de Redo del paso de lote, 0,23 s (50), 0,89 s (200), 5,5 s (800) y 20,5 s (2 000
+referencias, vistas acopladas), recargan el estado guardado **tras la importación del fragmento**, en
+el que todas las curvas están indefinidas (`digestMismatch = n` en todos los tamaños de
+`R2-commit-time.txt`): son sólo una **cota inferior** del coste de la recarga exacta, medida sobre un
+documento con curvas indefinidas. Undo del paso: 10 a 63 ms (recarga del documento previo, pequeño).
+Además, el coste de la confirmación exacta incluye pasos **nunca cronometrados a escala**: la
+serialización de la línea base temporal del documento previo, el resumen XML de frescura y el almacén
+síncrono del paso (el «1 ms» de h3 es un documento de un punto; el almacén asíncrono del paso tardó
+252 ms con 2 000 referencias).
 
 **Conclusión (a).**
-- El **punto de linealización** es demostrable: el almacén síncrono del paso de lote bajo el monitor
-  del gestor, tras la última comprobación de cancelación y frescura (R2.2, S4, h3). Antes:
-  cancelación → rollback completo (R2.2, R2.4). Después: la operación está confirmada y la reversión
-  es Undo.
-- Una **confirmación atómica breve** sólo queda demostrada para lotes pequeños: con la ruta exacta,
-  ≈ 0,9 s a 2 100 objetos en esta estación; 5,5 s a 8 400 y 20,5 s a 21 000. El tiempo de confirmación
-  **se puede acotar** limitando el lote antes de mutar el documento (`N_obj`, R2.6), pero el límite que
-  da un segundo es del orden de 2 000 objetos en esta estación, no de decenas de miles.
+- El **punto de linealización** es demostrable en las formas sondeadas (R2.2: S4 y h3; la forma
+  recomendada no se sondeó como unidad). Antes: cancelación → rollback completo (R2.2, R2.4).
+  Después: la operación está confirmada y la reversión es Undo.
+- **No** queda demostrada una confirmación atómica breve a ninguna escala salvo n = 1: lo medido es
+  sólo una cota inferior (0,9 s a 2 100 objetos, 5,5 s a 8 400, 20,5 s a 21 000, con curvas
+  indefinidas). El tiempo de la ruta exacta a escala es objeto de una caracterización adicional
+  (D-c / S0-R3). El tiempo de confirmación podría acotarse limitando el lote antes de mutar el
+  documento (`N_obj`, R2.6), pero el límite correspondiente a un presupuesto dado aún no puede
+  derivarse de estas medidas.
+- [Retirado] «confirmación breve demostrada hasta unos 2 000 objetos».
 - Con lotes mayores, **ninguna** de las rutas medidas cumple a la vez «cancelable hasta el final» y
   «sin fase larga no cancelable»: el bloqueo se eleva al autor (R2.9).
 
@@ -723,7 +752,7 @@ atributo de disposición sí está en el XML.)
 | Caso | Resultado |
 |---|---|
 | L1 rollback por `processXMLString` genérico | **rechazado** con `ControlLayoutException CU8_LAYOUT_CONTEXT` antes de limpiar la construcción (`XIO:216-220`, `436-441`); el documento queda con los objetos del lote: hace falta otra ruta |
-| L2 rollback por la línea base temporal (lector Undo nativo), con almacén final pendiente o aterrizado | `declared diff=[]`, `settled diff=[]` sobre **todo** `FullState` (XML completo con disposición y título, selección, archivo, UUID, guardado, historial por identidad); entradas nativas exactas (`NativeH=true NativeP=true AxisP=true`); disposición intacta (1 panel, 1 ranura) |
+| L2 rollback por la línea base temporal (lector Undo nativo), con almacén final pendiente o aterrizado (no determinista: la sonda almacena sin retener el monitor, `DxfBatchR2LayoutProbe.java:144`) | `declared diff=[]`, `settled diff=[]` sobre **todo** `FullState` (XML completo con disposición y título, selección, archivo, UUID, guardado, historial por identidad); entradas nativas exactas (`NativeH=true NativeP=true AxisP=true`); disposición intacta (1 panel, 1 ranura) |
 | L3 confirmación + Undo + Redo | Undo: XML completo igual al previo y entradas nativas exactas; Redo: igual al confirmado salvo la identidad del objeto almacén (mismas entradas); el estado Undo del lote es `NativeFileAppState` |
 
 Conclusión: la restauración completa (no sólo XML geométrico y referencias) se observa cuando la
@@ -756,7 +785,7 @@ el documento vivo pero **después** de la preparación (que es cancelable y no m
 
 **Medidas (esta estación, JVM de pruebas de 512 MiB).**
 
-| Objetos | Preparación | Confirmación exacta ≈ Redo | Undo | Heap vivo |
+| Objetos | Preparación | Redo tras importar el fragmento (cota inferior; curvas indefinidas) | Undo | Heap vivo |
 |---|---|---|---|---|
 | 525 | 0,56 s | 0,23 s | 10 ms | 48 MiB |
 | 2 100 | 1,7 s | 0,89 s | 13 ms | 80 MiB |
@@ -766,8 +795,8 @@ el documento vivo pero **después** de la preparación (que es cancelable y no m
 
 **Política provisional propuesta (no garantía):** dos límites independientes, evaluados con los
 resultados de la preparación y antes de mutar el documento: (1) un **presupuesto de tiempo de
-confirmación** que fije el autor (por ejemplo, 1 s en la estación de referencia, del orden de 2 000
-objetos según esta tabla); (2) un **techo de memoria** por debajo del primer tamaño que falló (42 000
+confirmación** que fije el autor, cuyo límite de objetos sólo podrá derivarse cuando se cronometre la
+ruta exacta (esta tabla da una cota inferior, no el coste); (2) un **techo de memoria** por debajo del primer tamaño que falló (42 000
 objetos fallan con 512 MiB; 21 000 dejan 416 MiB vivos). Con el heap por defecto del producto (un
 cuarto de la RAM, R-c F19) hay que medir de nuevo. El umbral de 40 000 objetos **no** queda
 respaldado: falló un tamaño equivalente. Ambos límites deben medirse en la configuración del
@@ -805,7 +834,8 @@ ordenada en `DrawableList`: 0,3 s (50) a 13,8 s (1 600). La afirmación «lineal
 0,17 s; el resto es la creación en el auxiliar, dominada por los términos crecientes anteriores);
 creación de objetos y DAG en el vivo 1,3 s (+5 ms de `updateConstruction`); registro Undo 0,25 s;
 intercambio del almacén ≈ 0 ms; refresco de la interfaz 15,4 s. Con la ruta exacta, la creación y el
-DAG en el vivo son la recarga completa (≈ Redo, 20,5 s con vistas).
+DAG en el vivo son la recarga completa, no cronometrada a escala (el Redo de 20,5 s, con curvas
+indefinidas, es sólo una cota inferior).
 
 ### R2.8 Garantías: demostradas y pendientes
 
@@ -816,7 +846,7 @@ DAG en el vivo son la recarga completa (≈ Redo, 20,5 s con vistas).
 | B1: ninguna tarea tardía publica tras un rollback | **demostrado** con el protocolo de generación con línea base de cierre (S2a, S2a', S2b, S3), sobre un modelo en la sonda; pendiente sobre el código de producto |
 | Rollback completo con disposición de controles y Locus V2 nativo | demostrado por el lector Undo nativo (L2); el `processXMLString` genérico no sirve (L1) |
 | Estado guardado/modificado tras cancelación | demostrado si se restaura la bandera tras el cierre (S2a', S2b) |
-| Confirmación breve y atómica | demostrada sólo para lotes pequeños (≈ 2 000 objetos ≈ 0,9 s); **pendiente** a mayor escala |
+| Confirmación breve y atómica | **no demostrada** salvo n = 1 (exactitud); a escala sólo hay una cota inferior medida sobre curvas indefinidas; pendiente de D-c / S0-R3 |
 | Preparación fuera del documento y rematerialización exacta | preparación fuera del EDT observada; rematerialización exacta sólo por recarga completa del auxiliar (n = 1); por fragmentos **falla** |
 | Frescura frente a ediciones concurrentes | **no** garantizada por la importación (h2); requiere comprobación explícita |
 | Cancelación con el EDT cedido entre tramos | no sondeada |
@@ -824,8 +854,10 @@ DAG en el vivo son la recarga completa (≈ Redo, 20,5 s con vistas).
 
 ### R2.9 Bloqueos y decisiones que requieren al autor
 
-1. **DB-10 a escala.** Por encima de unos 2 000 objetos (esta estación), ninguna ruta medida ofrece a
-   la vez una confirmación atómica breve y cancelación hasta el final sin estado parcial visible.
+1. **DB-10 a escala.** Ninguna ruta medida ofrece, más allá de n = 1, una confirmación atómica exacta
+   cronometrada; las cotas inferiores (0,9 s a 2 100 objetos, 20,5 s a 21 000) ya muestran que, en
+   lotes grandes, no hay a la vez confirmación breve y cancelación hasta el final sin estado parcial
+   visible.
    Opciones para decisión: (a) **limitar el lote** por presupuesto de tiempo de confirmación, con
    rechazo antes de mutar; (b) **confirmación incremental** con registro de rollback (línea base
    nativa), aceptando el lienzo vacío durante el proceso o mostrando objetos parciales; (c) aceptar

@@ -40,9 +40,12 @@ approximations; prepare constructions, identities and provenance in an **auxilia
 a copy of the live one; global validation) on a worker, publishing nothing and cancellable
 throughout (Cancel = discard); step 6 as one event-thread event `E_commit` within the author's
 `T_COMMIT_MAX`: cancel cut-off, freshness check (abort before mutation if the live document
-changed since the copy), generation barrier, reload of the auxiliary whole construction (never
-element fragments), synchronous store of the batch's single `UndoCommand` as the linearization
-point (step 7), store swap (§12.5, §12.7); the complete rollback of §12.8 (temporary baseline
+changed since the copy or an Undo store is pending; quiescence awaited by the worker outside the
+Undo manager's monitor and re-checked under it; a foreign store is never absorbed), generation
+barrier, reload of the auxiliary whole construction (never element fragments), the batch's
+single `UndoCommand` stored into the temporary history and verified, then the splice of the
+original prefix plus that command as the linearization point (step 7; the S4 order), store swap
+(§12.5, §12.7); labels and spatial identities minted as the author decides in DB-25; the complete rollback of §12.8 (temporary baseline
 through the native Undo reader, closing baseline, re-attachment, saved flag last) for any
 failure before the linearization point, declared only after every pending task finished or was
 invalidated; step 8 publishing the result only once the state is stable; the user-interface state machine and cancellation protocol of §5.3; classification by
@@ -51,7 +54,7 @@ existing service and pure library with the per-reference tolerance of §6.3; per
 atomicity and continuation (§11.1); global refusal (§11.2); the `BatchStoreDelta` companion and
 the crossing rule of §12.6, with minting against ids retained for Redo (§7); the resource policy
 of §15 with the author's values; dialog, progress, cancel and result (§16), localized EN/ES;
-cases `BT-1` to `BT-49` of the
+cases `BT-1` to `BT-50` of the
 [validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md),
 including the applicable S0 and S0-R2 probes turned into registered tests; the smoke guide for
 `SMK-1` to `SMK-8`. The manual procedure stays unchanged.
@@ -110,9 +113,12 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio or the ker
   `UndoCommand` (not an `AppState` subclass: the inherited `ControlLayoutFileState` is private),
   disposed by diffing the table against the live history in the existing overrides; the
   crossing rule in `undo()`/`redo()` restoring cursor and history itself on failure; the B1
-  protocol of contract §12.7 (generation barrier with the existing `detach()` and the public
-  baseline methods; an additive synchronous store of the batch command through inherited
-  protected members; closing baseline and `attach()` on rollback; saved flag restored after the
+  protocol of contract §12.7 (quiescence awaited outside the monitor and re-checked under it,
+  refusal if a store is pending; generation barrier with the existing `detach()` and the public
+  baseline methods; the batch command stored into the temporary history — optionally by an
+  additive synchronous store through inherited protected members — and verified before the
+  splice of the original prefix plus the batch command as the linearization point; closing
+  baseline and `attach()` on rollback; saved flag restored after the
   closing baseline); inside the GeoCeDG subclass only. Upstream impact: **none expected**; any
   need to change an inherited or shared Undo class is a stop condition (below).
 - The complete-state rollback of contract §12.8 (temporary baseline through the native Undo
@@ -124,7 +130,7 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio or the ker
   script blocking, and the session-restoration pattern of `GeoCeDGDocumentInsertion`.
 - Desktop: a batch controller, the mode and parameter dialog, progress and cancel, result and
   details; `GeoCeDGDxfReferenceImport` gains the mode choice; localized resources EN/ES.
-- Tests (unit and Desktop) for `BT-1` to `BT-49`, with the negative regressions of S0-R2 (naive
+- Tests (unit and Desktop) for `BT-1` to `BT-50`, with the negative regressions of S0-R2 (naive
   route, barrier without closing baseline, fragment import, unchecked concurrent edit);
   non-regression of RC, EXP, DXF1, F3, CU7 and the control-layout Undo suites.
 - `PHASE` registration `PRE-G9B-MAINT-A-DXF-BATCH` in `geocedg/specs/operations/verification-registry.json`
@@ -192,7 +198,7 @@ Commit before `STATIC` (it binds the HEAD identity). Report exact commands, exit
 ids and log paths. Required evidence before closeout, re-measured on the product: nothing
 published during steps 1 to 5 (matrix §0); the cancellation protocol and its race with the
 cut-off (BT-7); the B1 discriminating cases of the focal resolution §6.1, each observed after
-every pending task finished or was invalidated (BT-39 to BT-47); last-resort recovery (BT-33);
+every pending task finished or was invalidated (BT-39 to BT-47), the linearization splice as a unit with injected failures (BT-50); last-resort recovery (BT-33);
 exactness of the whole-construction reload and `E_commit` duration against `T_COMMIT_MAX` at
 every admitted size up to the author's `BATCH_OBJECTS_MAX`, in the product configuration, with
 the cost split of contract §15.2, maximum heap and Undo-state size (BT-35), recorded with JVM,
@@ -227,7 +233,7 @@ AUTHOR_DECISION           = NOT_RECORDED_IN_THIS_ARTIFACT
 ## Required artifacts
 
 Technical commits; registry entry and regenerated inventory; verification identities and
-receipts; candidate report with the per-case evidence of `BT-1` to `BT-49`, the resource table
+receipts; candidate report with the per-case evidence of `BT-1` to `BT-50`, the resource table
 and the bootstrap-impact outcome (expected `NO_CHANGE`, with rationale); infrastructure-impact
 assessment; smoke guide for `SMK-1` to `SMK-8`; `GUIDE_IMPACT = UPDATE` with the EN/ES guide
 changes.

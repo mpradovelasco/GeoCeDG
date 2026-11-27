@@ -6,16 +6,19 @@
   acceptance and acceptance would not be implementation: `PRE-G9B-MAINT-A-DXF-BATCH` needs its
   own authorization on an exact base. Built on `PRE-G9B-MAINT-A-DXF-BATCH-S0`
   ([report](../validation/pre_g9b_maint_a_dxf_batch_s0_characterization_report.md); evidence in
-  `artifacts/agent/dxf-batch-s0-evidence/`, `SHA256SUMS.txt` SHA-256 `a1c3094e…7764`).
+  `artifacts/agent/dxf-batch-s0-evidence/`, `SHA256SUMS.txt` SHA-256 `a1c3094e…7764`, plus
+  `SHA256SUMS-addendum.txt` `57f62909…1df3` for the unlisted `logs/cleanup-compile.log`).
   **Revision 3 (2026-11-27)** follows the author's focal resolution: the non-cancellable
   creation block of revision 2 is withdrawn; the decision is now a composite document
   transaction with a brief atomic commit. **Revision 4** integrates S0-R2
   (`artifacts/agent/dxf-batch-s0-r2-evidence/`, `SHA256SUMS.txt` SHA-256 `58b00561…c550`): the
-  B1 protocol and the complete-state rollback are demonstrated on a probe model; a brief commit
-  is demonstrated only up to about 2 000 objects on the test JVM and the exact commit route only
-  for one reference. The contract is therefore `NORMATIVE CANDIDATE — BLOCKED ON EXPLICIT
-  ARCHITECTURAL DECISION` (contract §12.9) and this ADR stays proposed until the author takes
-  DB-25.
+  B1 protocol (in its S4 form) and the complete-state rollback are demonstrated on a probe model;
+  the exact commit route is demonstrated only for one reference and its full commit was never
+  timed at scale (the scale figures reload undefined curves: lower bounds). **Revision 5**
+  follows the independent focal review of `7bbc86615` (those figures relabelled; quiescence wait
+  outside the monitor; the probed splice order; identity minting and Redo refusal returned to
+  open decisions). The contract is `NORMATIVE CANDIDATE — BLOCKED ON EXPLICIT ARCHITECTURAL
+  DECISION` (contract §12.9) and this ADR stays proposed until the author takes DB-25.
 - Date: 2026-11-27.
 - Authorization of the design work: author instruction «GeoCeDG — PRE-G9B / GeoCeDG 1.2.3 —
   Encargo A» (2026-11-27), §7, §8, §9 and §13 (A-2).
@@ -65,10 +68,12 @@ needs no ADR.
    globally; commit atomically; one Undo record; publish. Steps 1 to 5 publish nothing and stay
    cancellable (Cancel = discard). The commit is one event-thread event: cancel cut-off,
    freshness check (abort if the live document changed since the copy), generation barrier,
-   reload of the auxiliary whole construction (the only exact route known: element fragments
-   leave the curves undefined), synchronous store of the batch command as the linearization
+   reload of the auxiliary whole construction (the only exact route known, shown for one
+   reference: element fragments leave the curves undefined), batch command stored into the
+   temporary history, splice of the original prefix and the batch command as the linearization
    point, store swap; success is declared only once the state is stable (contract §5.3, §12.5).
-   Its brevity bounds the admissible batch size (contract §12.9, DB-25). The non-cancellable
+   Its brevity bounds the admissible batch size, which is unknown until measured (contract
+   §12.9, DB-25: D-c first). Who mints labels and spatial identities is open (DB-25). The non-cancellable
    creation block of revision 2 is withdrawn by author decision (DB-10).
 2. **Store delta companion.** That Undo command carries an immutable companion listing, by id,
    the references the batch admitted (record and index). It is held in a side table of the
@@ -77,20 +82,26 @@ needs no ADR.
    never written into the construction XML, never persisted.
 3. **Crossing rule.** Undo across the batch state removes, after the construction XML has
    loaded, the companion's references still present (captured with their current presentation
-   state); Redo across it first checks ids and budget, refusing atomically on conflict, then
+   state); Redo across it first checks ids and budget, refusing atomically on conflict (an
+   exception to decision 4 submitted to the author as DB-6), then
    loads the XML and reinserts the captured records with the same ids. Every other Undo/Redo
    transition leaves the store alone. Ids retained for Redo count as in use when minting.
 4. **No late task of a cancelled transaction publishes (B1).** Proposed protocol (contract
-   §12.7): generation barrier at the start of the mutation (`detach()`, temporary baseline:
-   generation +1), synchronous store of the batch command as the linearization point, and on any
-   rollback a **closing baseline** (generation +1) and `attach()` of the original history before
-   the saved flag is restored. Demonstrated on a probe model (S0-R2 R2.2: every §6.1 case
-   identical after the late thread finished; without the closing baseline the batch
-   resurrects); product-level tests BT-39 to BT-47 required.
+   §12.7): quiescence awaited outside the manager's monitor and re-checked under it (refusal,
+   never absorption of a foreign store), generation barrier (`detach()`, temporary baseline:
+   generation +1), batch command into the temporary history and splice of the original prefix
+   plus the batch command as the linearization point, and on any rollback a **closing baseline**
+   (generation +1) and `attach()` of the original history before the saved flag is restored.
+   Demonstrated on a probe model in its S4 form, on a simple document (S0-R2 R2.2: every §6.1
+   case identical after the late thread finished; without the closing baseline the batch
+   resurrects); product-level tests BT-39 to BT-47 and BT-50 required. The mechanism was chosen
+   by comparison, not deduced: its acceptance is part of DB-17.
 5. **Complete rollback.** The temporary baseline is the rollback log; restoration goes through
    the native Undo reader, which restored control layout, native Locus V2 inputs, selection,
-   file, UUID and saved flag on a probe model (S0-R2 L2); generic XML replay is not used (it
-   refuses control-layout documents). Other metadata are not yet probed (BT-36, BT-46).
+   file, UUID and saved flag on a probe model (S0-R2 L2, without deterministic control of a late
+   store); generic XML replay is not used (it refuses control-layout documents). Other metadata
+   and a deterministic late-store variant on a control-layout document are required (BT-36,
+   BT-46).
 6. **References-only stays outside Undo.** The existing import, and every other store
    operation (rename, show, hide, preference, remove), keep ADR 0044 decision 7 unchanged
    (recommended in decision DB-4 of the sheet).
