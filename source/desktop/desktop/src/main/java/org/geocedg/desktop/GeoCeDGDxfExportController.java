@@ -958,10 +958,14 @@ final class GeoCeDGDxfExportController {
 	/**
 	 * @param violations exceeded conditions
 	 * @param language product language
-	 * @return the localized text of {@link DxfReferenceAutoCadEnvelope#message(List)}
+	 * @return the localized text of {@link DxfReferenceAutoCadEnvelope#message(List)}; in
+	 *         English that method itself, the single source of the text the sidecar keeps
 	 */
 	static String envelopeMessage(List<DxfReferenceAutoCadEnvelope.Violation> violations,
 			String language) {
+		if (!"es".equals(language)) {
+			return DxfReferenceAutoCadEnvelope.message(violations);
+		}
 		StringBuilder text = new StringBuilder(text(language,
 				"DxfReferenceExport.Envelope.Warning"));
 		for (DxfReferenceAutoCadEnvelope.Violation violation : violations) {

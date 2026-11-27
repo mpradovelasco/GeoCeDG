@@ -84,6 +84,31 @@ try {
         param($p)
         ($p.actions | Where-Object id -CEQ 'document.insert-clipboard-image').id = 'document.unapproved-clipboard-action'
     } $false
+    # PRE-G9B-MAINT-INTEROP-UX-R1, author decision D-UX-3: the one admitted manager action
+    Run-ProfileCase "missing authorized DXF reference manager action" {
+        param($p)
+        $p.actions = @($p.actions | Where-Object id -CNE 'import.dxf-reference-manager')
+    } $false
+    Run-ProfileCase "DXF reference manager does not authorize another action" {
+        param($p)
+        ($p.actions | Where-Object id -CEQ 'import.dxf-reference-manager').id = 'import.dxf-reference-unapproved'
+    } $false
+    Run-ProfileCase "DXF reference manager with another target symbol" {
+        param($p)
+        ($p.actions | Where-Object id -CEQ 'import.dxf-reference-manager').target.symbol = 'geocedg.import.dxf-reference'
+    } $false
+    Run-ProfileCase "DXF reference manager behind a feature flag" {
+        param($p)
+        ($p.actions | Where-Object id -CEQ 'import.dxf-reference-manager').feature_requirements = @('cedg.export.dxf.2d')
+    } $false
+    Run-ProfileCase "DXF reference manager not stable" {
+        param($p)
+        ($p.actions | Where-Object id -CEQ 'import.dxf-reference-manager').maturity = 'experimental'
+    } $false
+    Run-ProfileCase "DXF reference manager not read-only" {
+        param($p)
+        ($p.actions | Where-Object id -CEQ 'import.dxf-reference-manager').effect_profile_id = 'interactive-edit'
+    } $false
     Run-ProfileCase "duplicate cluster" { param($p) $p.clusters[1].id = $p.clusters[0].id } $false
     Run-ProfileCase "duplicate family" { param($p) $p.taxonomy.broad_families[1].id = $p.taxonomy.broad_families[0].id } $false
     Run-ProfileCase "missing Spanish" { param($p) $p.product_policies.languages.offered = @("en") } $false

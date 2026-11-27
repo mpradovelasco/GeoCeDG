@@ -2457,7 +2457,7 @@
       "command_surface_profile_id": "action-only",
       "planning_disposition": "must",
       "implementation_state": "new-frontend",
-      "notes": "PRE-G9B-MAINT-INTEROP-UX-R1 (author instruction of 2026-11-27, Encargo A section 6.1): visible, independent access to the existing reference manager of the current document (cedg-reference-store/v1), with or without references and without importing a file; entry of File > Insert placed immediately before import.dxf-reference, which stays the last entry (R1 decision). Opening the window reads the store and the Construction only: no Construction change, no Undo point, no identity, persistence or saved-state change. No second manager and no selection of references in the drawing."
+      "notes": "PRE-G9B-MAINT-INTEROP-UX-R1 (author instruction of 2026-11-27, Encargo A section 6.1): visible, independent access to the existing reference manager of the current document (cedg-reference-store/v1), with or without references and without importing a file; entry of File > Insert placed immediately before import.dxf-reference, which stays the last entry (R1 decision). Opening the window reads the store and the Construction only: no Construction change, no Undo point, no identity, persistence or saved-state change. No second manager and no selection of references in the drawing. The read-only effect profile describes opening the window only; the window hosts the existing operations that do change the document (show/hide, rename, export preference, remove, convert, approximate, import), each under its own contract."
     },
     {
       "id": "export.picture",

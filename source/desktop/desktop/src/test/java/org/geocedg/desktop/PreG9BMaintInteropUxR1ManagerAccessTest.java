@@ -109,20 +109,28 @@ class PreG9BMaintInteropUxR1ManagerAccessTest {
 
 	/** Everything that opening the window must leave untouched. */
 	private record DocumentState(String construction, DxfReferenceStoreSnapshot store,
-			int history, boolean undo, boolean redo, boolean saved) {
+			int history, boolean undo, boolean redo, boolean saved, String uniqueId,
+			java.io.File currentFile, List<String> selection, int mode) {
 
-		static DocumentState of(AppGeoCeDG app) {
+		static DocumentState of(AppGeoCeDG app) throws Exception {
 			PreG9BR6PlusF3Fixtures.awaitQuiescent(app);
 			UndoManagerD undo = PreG9BR6PlusA1LayerWorkspaceTest.undo(app);
+			List<String> selection = onEdt(() -> app.getSelectionManager().getSelectedGeos()
+					.stream().map(geo -> geo.getLabelSimple()).toList());
 			return new DocumentState(
 					PreG9BMaintADxf0RcS0OpenRoutesTest.constructionSection(app.getXML()),
 					app.getDxfReferenceSession().snapshot(), undo.getHistorySize(),
-					undo.undoPossible(), undo.redoPossible(), app.isSaved());
+					undo.undoPossible(), undo.redoPossible(), app.isSaved(), app.getUniqueId(),
+					app.getCurrentFile(), selection, app.getMode());
 		}
 	}
 
-	private static void assertUnchanged(DocumentState before, AppGeoCeDG app) {
+	private static void assertUnchanged(DocumentState before, AppGeoCeDG app) throws Exception {
 		DocumentState after = DocumentState.of(app);
+		assertEquals(before.uniqueId(), after.uniqueId(), "document identity unchanged");
+		assertEquals(before.currentFile(), after.currentFile(), "current file unchanged");
+		assertEquals(before.selection(), after.selection(), "selection unchanged");
+		assertEquals(before.mode(), after.mode(), "mode unchanged");
 		assertEquals(before.construction(), after.construction(), "Construction unchanged");
 		assertSame(before.store(), after.store(), "the store is not written");
 		assertEquals(before.history(), after.history(), "no Undo point");
@@ -428,14 +436,26 @@ class PreG9BMaintInteropUxR1ManagerAccessTest {
 
 	@Test
 	void importedReferencesAreListedAndOpeningAgainChangesNothing() throws Exception {
+		AppGeoCeDG source = G9U1TestApp.create();
+		eval(source, "A=(1,2)");
+		importReferences(source);
+		Path file = temporary.resolve("listed.cedg");
+		assertTrue(source.saveGeoGebraFile(file.toFile()));
+		// a document opened from its file, with a current file and a selection
 		AppGeoCeDG app = G9U1TestApp.create();
-		eval(app, "A=(1,2)");
-		importReferences(app);
+		assertTrue(app.loadFile(file.toFile(), false));
+		PreG9BR6PlusF3Fixtures.awaitQuiescent(app);
+		onEdt(() -> {
+			app.getSelectionManager().addSelectedGeo(app.getKernel().lookupLabel("A"));
+			return null;
+		});
 		PreG9BR6PlusF3Fixtures.store(app);
 		PreG9BR6PlusA1LayerWorkspaceTest.baseline(PreG9BR6PlusA1LayerWorkspaceTest.undo(app));
 		app.setSaved();
 		realManagerPorts(app);
 		DocumentState before = DocumentState.of(app);
+		assertEquals(List.of("A"), before.selection(), "a non-trivial selection is kept");
+		assertNotNull(before.currentFile(), "a document with a file");
 
 		for (int round = 0; round < 2; round++) {
 			Manager manager = Manager.open(app);
@@ -493,8 +513,10 @@ class PreG9BMaintInteropUxR1ManagerAccessTest {
 		app.setSaved();
 		realManagerPorts(app);
 		List<String> messages = new ArrayList<>();
-		app.getDxfConversion().setPorts((host, stored, offered) -> null,
-				(host, job) -> fail("no approximation is run here"),
+		// the approximation dialog accepts the proposal; progress runs directly
+		app.getDxfConversion().setPorts((host, stored, offered) ->
+				new GeoCeDGDxfConversion.Parameters(3, offered.tolerance, 128),
+				(host, job) -> job.apply(org.geocedg.common.math.bspline.BSplineFitMonitor.NONE),
 				(host, title, text, details) -> messages.add(text));
 		String construction = DocumentState.of(app).construction();
 		int history = undo.getHistorySize();
@@ -549,6 +571,22 @@ class PreG9BMaintInteropUxR1ManagerAccessTest {
 				messages.toString());
 		assertTrue(manager.lines().get(cubic).endsWith("Converted"),
 				manager.lines().get(cubic));
+		// Approximate... (the rational quarter Q1) creates its approximation
+		int quarter = -1;
+		for (int i = 0; i < app.getDxfReferenceSession().size(); i++) {
+			if ("Q1".equals(app.getDxfReferenceSession().entries().get(i).reference()
+					.handle())) {
+				quarter = i;
+			}
+		}
+		assertTrue(quarter >= 0, "the rational quarter is still there");
+		manager.select(quarter);
+		manager.click("DxfConversion.Approximate");
+		PreG9BR6PlusF3Fixtures.awaitQuiescent(app);
+		assertTrue(messages.get(messages.size() - 1).startsWith("Approximation created"),
+				messages.toString());
+		assertTrue(manager.lines().get(quarter).endsWith("Approximated"),
+				manager.lines().get(quarter));
 		manager.close();
 	}
 
@@ -569,6 +607,18 @@ class PreG9BMaintInteropUxR1ManagerAccessTest {
 					"Convertir en B-spline", "Aproximar…", "Cerrar")),
 					manager.buttonTexts().toString());
 			manager.close();
+			// the same window in Spanish on a document with references
+			importReferences(app);
+			realManagerPorts(app);
+			DocumentState before = DocumentState.of(app);
+			manager = Manager.open(app);
+			List<String> lines = manager.lines();
+			assertEquals(3, lines.size(), lines.toString());
+			for (String line : lines) {
+				assertTrue(line.endsWith("Sin representación CeDG"), line);
+			}
+			manager.close();
+			assertUnchanged(before, app);
 		} finally {
 			app.setLanguage(Locale.ENGLISH);
 		}

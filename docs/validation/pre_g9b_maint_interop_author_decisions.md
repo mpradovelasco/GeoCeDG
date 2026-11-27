@@ -283,7 +283,7 @@ approved are not authorized by this decision.
 |---|---|
 | Date | 2026-11-27 |
 | Decided by | the author, in the instruction «GeoCeDG — PRE-G9B / GeoCeDG 1.2.3 — Encargo A» (introduction, §3 and §6.3); relayed verbatim by the coordinating session of gate A and recorded by `PRE-G9B-MAINT-INTEROP-UX-R1` |
-| Candidate | The INTEROP-CLOSEOUT-R1 guides prepared the smokes for the technical candidate `4d5d1cefbcfa3265cc261437d293adbc0410466d` (tree `214e273f77f38a68e8f9d09c2d502690280e0e5b`, [closeout R1 report](pre_g9b_maint_interop_closeout_r1_report.md) §11 and §14). The author's instruction of 2026-11-27 does not name the build on which the smokes ran; the exact SHA is **not confirmed** and its confirmation is requested from the author (decision D-UX-2 of the [UX-R1 report](pre_g9b_maint_interop_ux_r1_report.md)) |
+| Candidate | Worktree `GeoCeDG-wt-maint-interop-closeout-r1`, confirmed by the author in decision D-UX-2 (focal resolution of gate A, 2026-11-27, below). Its technical revision is `4d5d1cefbcfa3265cc261437d293adbc0410466d` (tree `214e273f77f38a68e8f9d09c2d502690280e0e5b`, [closeout R1 report](pre_g9b_maint_interop_closeout_r1_report.md) §11) or its exclusively documentary descendant `5a14f806e29244fe68611d87353620731dac27b3`, which are technically equivalent; the build session of each smoke is not recorded (provenance below) |
 | Guides | [RC](pre_g9b_maint_a_dxf0_rc_author_smoke_guide.md), [EXP](pre_g9b_maint_a_dxf0_exp_author_smoke_guide.md), [DXF1](pre_g9b_maint_a_dxf1_author_smoke_guide.md) |
 
 ### Result recorded
@@ -296,6 +296,24 @@ PRE-G9B-MAINT-A-DXF1      AUTHOR_SMOKE = PASS — AUTHOR REPORTED
 
 The author ran the smokes and reported their result; no agent ran or verified them.
 
+### Author confirmation D-UX-2 (verbatim, focal resolution of gate A, 2026-11-27)
+
+> Los tres smokes de RC, EXP y DXF1 fueron ejecutados satisfactoriamente por el autor desde el worktree:
+> `GeoCeDG-wt-maint-interop-closeout-r1`
+> Registrar:
+> `RC AUTHOR_SMOKE = PASS — AUTHOR REPORTED`
+> `EXP AUTHOR_SMOKE = PASS — AUTHOR REPORTED`
+> `DXF1 AUTHOR_SMOKE = PASS — AUTHOR REPORTED`
+> El worktree indicado es una confirmación expresa del autor.
+
+### Reconstructed build provenance (verified by the coordinating session, 2026-11-27)
+
+| Fact | Value |
+|---|---|
+| Reflog of `GeoCeDG-wt-maint-interop-closeout-r1` | `HEAD` at `4d5d1cef` from 2026-11-27 09:59:14 to 10:29:51; at `5a14f806e` from 10:29:51 on, with no later move |
+| Last Desktop build of that worktree | `source/desktop/desktop/build/{generated/resources/geocedgProvenance,resources/main}/org/geocedg/desktop/export/geocedg-build-provenance.properties`, written 2026-11-27 12:30:07/08, both SHA-256 `7d561a4b1bc90edd954c7cb1cd5bbd984b0794bd1c4bd07ded0289af9d3e6b5b`: `application.version=1.2.2`, `repository.commit=5a14f806e29244fe68611d87353620731dac27b3`, `repository.state=CLEAN`, `resolution.source=GIT_HEAD` |
+| Technical equivalence | `git diff --stat 4d5d1cef 5a14f806e` changes only `docs/validation/pre_g9b_maint_interop_closeout_r1_report.md` (57+/3-): product sources, resources and build inputs are identical, so `4d5d1cef` ≡ `5a14f806e` technically |
+| Limitation | the provenance file records only the last build; which build session each smoke used is not recorded. Any build of that worktree came from `4d5d1cef` or `5a14f806e`, which are technically equivalent. No exact SHA is inferred from the worktree name |
 ### Author's words (verbatim)
 
 > **Decisión autoral nueva:** los tres smokes de RC, EXP y DXF1 han resultado satisfactorios (`PASS — AUTHOR REPORTED`). Las observaciones están recogidas en el presente encargo.
