@@ -8,6 +8,7 @@
 | Amendment RX-A2 | **AUTHORIZED BY AUTHOR DECISION RX-A2 (2026-11-26); amendment text and thresholds prepared by `MAINT-A-DXF0-EXP`, PENDING AUTHOR REVIEW** ([amendment record](../../../docs/validation/pre_g9b_maint_a_dxf0_exp_rx_a2_amendment_record.md)): adds two relative conditions to the experimental AutoCAD envelope (inferred closure, narrow knot spans) after independent validation. It amends only §10 (two exceeded conditions of `AUTOCAD_ENVELOPE_EXCEEDED`), §12.3 (one added sentence), §12.4 items 2 and 4, §14 (the envelope of the stop condition) and §15 (decision RX-D21); every other normative sentence is unchanged, and no geometric contract is changed |
 | Corrections D-UX-1 and D-UX-4a to 4c | **2026-11-27 — authorized by the author's focal resolution of gate A (§4.2 and §4.3); text prepared by `PRE-G9B-MAINT-INTEROP-UX-R1`, PENDING AUTHOR REVIEW.** D-UX-1: §11 and §12.4 item 4 state the canonical English warning, its canonical Spanish equivalent and identity of «Review…» and the report within each language (the sidecar question stays open as D-UX-1b). D-UX-4a: the C2 margin and failure band of §12.4 item 2 transcribed from the RX-A2 record §4 (100 over the largest failing value, 500 over the validation maximum; up to `9.999e-5`). D-UX-4b: the corpus of the 2/50 false positive named as in the RX-A2 record (AR-2). D-UX-4c: §12.1 and §14 point to the RX-A1 paragraph of §14 for AutoCAD outside the envelope. No threshold, condition, diagnostic, export rule, limit, identity, contract version or fidelity guarantee changes |
 | Precision AR-1/AR-2 | **2026-11-27 — author decision AD-5 of the [INTEROP author decisions record](../../../docs/validation/pre_g9b_maint_interop_author_decisions.md) (operation INTEROP-CLOSEOUT-R1); text prepared by its coordinator, PENDING AUTHOR REVIEW.** Records in §10, §12.4 item 2 and row RX-D21 that C1 is an absolute end-point distance and not a universal closure criterion (AR-1), and that C2 is kept provisionally with its recorded false positive (AR-2). No threshold, diagnostic, warning or geometric contract changes |
+| Decisions D-UX-1b and D-UX-4b | **2026-11-29 — author decisions recorded as AD-9 of the [INTEROP author decisions record](../../../docs/validation/pre_g9b_maint_interop_author_decisions.md) (joint closeout of INTEROP and INTEROP-UX-R1); text prepared by the closeout, PENDING AUTHOR REVIEW.** D-UX-1b: §10, §11 and §12.4 item 4 separate the persisted representation from the localized presentation: the sidecar is a deterministic technical record that keeps the canonical English warning whatever the product language; «Review…» and the report are localized. D-UX-4b: §12.4 item 2 attributes the measurements (228 conformant cases inside the envelope, 31 non-conformant outside it, the C2 false positives) to the RX-A2 record and cites AD-5 as the ratification of C1 and C2 only; the corpus is named «admissible-like» as in that record. Also §12.1 quotes the RX-A1 qualification (adversarial fixture, recorded evidence). No sidecar schema, DXF datum, threshold, figure, tolerance, condition, diagnostic, pairing hash, fidelity criterion or numerical guarantee changes |
 | Contract identifier | `cedg-reference-export/v1` (policy and population); fidelity class `REFERENCE_DEFINITION` |
 | Base | `main` `a9ee803bf4be92c58ab7e120111ebacc70055487` |
 | Architectural layer | Export adapter outside the geometric kernel (AGENTS §4, §13); a separate read-only reference adapter beside the construction adapters |
@@ -382,7 +383,8 @@ any `MAINT-A3` amendment; version 3 keeps its meaning). New section `external_re
   experimental AutoCAD interoperability envelope of §12.4, with each exceeded condition
   (`WEIGHT_BELOW_ENVELOPE`, `COORDINATE_ABOVE_ENVELOPE`, `KNOT_SPAN_BELOW_ENVELOPE`), the field
   kind, index and value of the first offending value of each condition, the reader version of
-  the evidence (AutoCAD 2026, `ACADVER` 25.1) and the warning text of §12.4 item 4. It is a
+  the evidence (AutoCAD 2026, `ACADVER` 25.1) and the canonical English warning text of §12.4
+  item 4, whatever the product language (decision D-UX-1b). It is a
   non-blocking warning: it never excludes the reference, never changes its data or its fidelity
   `REFERENCE_DEFINITION`, and never changes the situation A, B or C of the operation.
   (RX-A2, 2026-11-26) Two further exceeded conditions name the relative conditions of §12.4
@@ -412,8 +414,10 @@ only the legacy G5 flow runs, and no reference can be exported):
   reference manager. References with identical data are flagged (RX-D15);
 - (RX-A1, 2026-11-26) in «Review…», every reference outside the experimental AutoCAD
   interoperability envelope of §12.4 carries the non-blocking warning of §12.4 item 4 (the
-  same text is in the report and, for a written reference, in the sidecar; D-UX-1: within each
-  product language «Review…» and the report show the identical text, see §12.4 item 4). It names the
+  report carries the same warning and, for a written reference, the sidecar records its
+  canonical English text; D-UX-1: within each product language «Review…» and the report show
+  the identical text; D-UX-1b: the persisted sidecar keeps the canonical English text, see §12.4
+  item 4). It names the
   exceeded conditions; it is never a generic precision notice and never changes the «Include»
   default;
 - short notices: «References are written as SPLINE with their imported definition; they
@@ -468,7 +472,7 @@ knot rescaling, weight normalization, flag inference). Every such transformation
 recorded and compared with the rules of §4; it never counts as a reading of the definition.
 Evidence binds the reader name, version and fixtures; it covers those fixtures only. Passing
 it is not a claim of universal interoperability. A reader that rejects a rational `SPLINE`
-definition, or reads it outside the acceptance criteria of §12.3, is a stop condition (§14), except an AutoCAD rejection or failure outside the envelope of §12.4, which the RX-A1 paragraph of §14 makes a documented reader limitation.
+definition, or reads it outside the acceptance criteria of §12.3, is a stop condition (§14), except an AutoCAD rejection, failure to open, or structural or geometric failure on an adversarial fixture outside the envelope of §12.4, recorded with its fixtures, versions, limits and results, which the RX-A1 paragraph of §14 makes a documented reader limitation.
 
 ### 12.2 Pilot evidence of R1 (2026-11-25)
 
@@ -572,16 +576,18 @@ collapsed, while ezdxf read every definition exactly. The author decided:
    result, scaling them does not. The thresholds keep a margin of more than 40 (C1) and 100
    (C2; 500 over the largest failing value of the validation) over the largest failing value
    observed (corrected transcription D-UX-4a).
-   (Precision AR-1/AR-2, author decision AD-5 of 2026-11-27.) Although decision RX-A2 named
+   (Precision AR-1/AR-2: C1 and C2 ratified by the author in decision AD-5 of 2026-11-27; the
+   measurements and their conditions are those of the RX-A2 record, decision D-UX-4b.) Although decision RX-A2 named
    both conditions «relative», C1 is an **absolute** end-point distance: the decision allowed
    relative criteria to be investigated, and the characterization found none that discriminated
    the observed cases. C1 is a condition of this AutoCAD 2026 envelope, never a universal
    criterion of geometric closure. C2 is kept provisionally with `max(|u_i|, |u_{i+1}|)` as
-   defined above; it gives a false positive on 2 of the 50 admissible references of the false-positive measurement corpus of the RX-A2 record (repository corpus and earlier evidence)
+   defined above; it gives a false positive on 2 of the 50 admissible-like references of the false-positive measurement corpus of the RX-A2 record (repository corpus and earlier evidence)
    (one degree-1 curve with many uniform spans), and the threshold is not lowered, nor an
    exception added for exactly read knots, without new evidence and authorization. The 228
-   conformant cases inside the envelope are not extrapolated to a universal guarantee, and the 31
-   non-conformant cases outside it stay negative evidence.
+   conformant cases inside the envelope of the independent validation (RX-A2 record §5) are not
+   extrapolated to a universal guarantee, to other AutoCAD versions or to untested corpora, and
+   the 31 non-conformant cases outside it (same record) stay negative evidence.
 3. **Writer defects versus documented reader limitations.** A **writer defect** is any inexact
    definition reading by ezdxf, any change of data, structure, weights, knots, coordinates or
    parametrization by the writer, any failure of the write round-trip check reaching a written
@@ -610,8 +616,10 @@ collapsed, while ezdxf read every definition exactly. The author decided:
    sus nudos).» (C2). Identity is required among the representations of one language, with semantic
    equivalence between languages: «Review…» and the report show the identical text of the product
    language; the code `AUTOCAD_ENVELOPE_EXCEEDED`, the exceeded conditions, field kinds, indices and
-   values are never translated. The sidecar keeps the canonical English text; whether it should
-   follow the product language is the open author decision D-UX-1b. A generic precision notice does
+   values are never translated. (Decision D-UX-1b, 2026-11-29.) The sidecar is a deterministic
+   technical record, not a localized interface: it keeps the canonical English text whatever the
+   product language, and the product language never changes the sidecar bytes for the same
+   geometric revision and export request; only what is shown to the user is localized. A generic precision notice does
    not satisfy this item. The warning never
    blocks, never excludes and never changes the default inclusion. `NOT_WRITABLE` /
    `EXPONENT_NOT_PORTABLE` (§5.2, RX-D19) is unchanged and takes precedence: a non-portable value

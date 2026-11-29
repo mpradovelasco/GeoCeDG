@@ -15,17 +15,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
@@ -36,11 +44,14 @@ import org.geocedg.common.export.DxfReferenceAutoCadEnvelope;
 import org.geocedg.common.export.DxfReferenceResolver;
 import org.geocedg.common.export.GeometryExportService;
 import org.geocedg.common.importer.dxf.DxfStoredReference;
+import org.geocedg.desktop.export.DxfPairedOutputWriter;
 import org.geocedg.desktop.export.PreG9BMaintADxf0ExpDesktopFixtures;
 import org.geocedg.desktop.export.PreG9BMaintADxf0ExpDesktopFixtures.Store;
 import org.geogebra.common.move.ggtapi.models.json.JSONObject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.invocation.InvocationOnMock;
 
@@ -72,6 +83,9 @@ class PreG9BMaintInteropUxR1ExportLocalizationTest {
 			+ "PLANO\n100\nAcDbSpline\n70\n8\n71\n1\n72\n4\n73\n2\n74\n0\n40\n0\n40\n0\n40\n1\n"
 			+ "40\n1\n10\n1.0E71\n20\n0\n30\n0\n10\n1\n20\n1\n30\n0\n";
 	private static final String PREFLIGHT_TITLE = "GeoCeDG DXF preflight";
+
+	@TempDir
+	Path temporary;
 
 	private static <T extends Component> T find(Object root, Class<T> type, String name) {
 		if (!(root instanceof Component)) {
@@ -326,6 +340,77 @@ class PreG9BMaintInteropUxR1ExportLocalizationTest {
 				assertFalse(warning.contains(DxfReferenceAutoCadEnvelope.WARNING), warning);
 			}
 		}
+	}
+
+	/**
+	 * D-UX-1b (author decision of 2026-11-29): the persisted sidecar keeps its canonical
+	 * English representation. The same export request on the same document, once with the
+	 * product in English and once in Spanish, writes byte-identical DXF and sidecar files as
+	 * the exporter produced them (no normalization), while the report shown to the user
+	 * follows the product language.
+	 */
+	@Test
+	void theProductLanguageDoesNotChangeTheWrittenDxfOrSidecarBytes() throws Exception {
+		AppGeoCeDG app = G9U1TestApp.create();
+		DxfStoredReference stored = DxfStoredReference.admitted(id(1), record(
+				PreG9BMaintADxf0ExpDesktopFixtures.QUARTER_TINY_WEIGHTS, "t.dxf"));
+		Store store = new Store().set(stored);
+		GeoCeDGDxfExportController controller = new GeoCeDGDxfExportController(app,
+				new GeometryExportService(), null, null, store);
+		List<DxfReferenceAutoCadEnvelope.Violation> violations =
+				DxfReferenceAutoCadEnvelope.check(stored.reference().data());
+		String[] languages = {"en", "es"};
+		byte[][] dxf = new byte[2][];
+		byte[][] sidecar = new byte[2][];
+		for (int i = 0; i < languages.length; i++) {
+			String language = languages[i];
+			File target = Files.createDirectories(temporary.resolve(language))
+					.resolve("same-request.dxf").toFile();
+			List<String> reports = new ArrayList<>();
+			try (MockedStatic<JOptionPane> dialogs = mockStatic(JOptionPane.class);
+					MockedConstruction<JFileChooser> choosers = mockConstruction(
+							JFileChooser.class, (chooser, context) -> {
+								when(chooser.showSaveDialog(any())).thenReturn(
+										JFileChooser.APPROVE_OPTION);
+								when(chooser.getSelectedFile()).thenReturn(target);
+							})) {
+				app.setLanguage(new Locale(language));
+				dialogs.when(() -> JOptionPane.showConfirmDialog(any(), any(), anyString(),
+						anyInt(), anyInt())).thenAnswer(invocation -> {
+							if (EXTENDED_TITLE.equals(title(invocation))) {
+								find(message(invocation), JCheckBox.class,
+										GeoCeDGDxfExportController.INCLUDE_REFERENCES_NAME)
+										.setSelected(true);
+							}
+							return JOptionPane.OK_OPTION;
+						});
+				dialogs.when(() -> JOptionPane.showMessageDialog(any(), any(), anyString(),
+						anyInt())).thenAnswer(invocation -> {
+							reports.add(find(message(invocation), JTextComponent.class, null)
+									.getText());
+							return null;
+						});
+				controller.showExportDialog();
+			} finally {
+				app.setLanguage(Locale.ENGLISH);
+			}
+			assertEquals(1, reports.size(), language + ": the export report was shown");
+			assertTrue(reports.get(0).contains(GeoCeDGDxfExportController.envelopeText(
+					violations, language)), language + ": " + reports.get(0));
+			dxf[i] = Files.readAllBytes(target.toPath());
+			sidecar[i] = Files.readAllBytes(DxfPairedOutputWriter.manifestPath(
+					target.toPath()));
+		}
+		String english = new String(sidecar[0], StandardCharsets.UTF_8);
+		assertTrue(english.contains("\"warning\":\"Outside the tested AutoCAD 2026 "
+				+ "interoperability envelope"), "the sidecar keeps the canonical English warning");
+		assertTrue(english.contains("AutoCAD may reject this spline or the whole drawing, stop "
+				+ "responding while opening it, or significantly change its geometry."), english);
+		assertFalse(english.contains(GeoCeDGProfile.getText(
+				"DxfReferenceExport.Envelope.Warning", "es")), "no Spanish text is persisted");
+		assertTrue(Arrays.equals(dxf[0], dxf[1]), "DXF bytes do not depend on the language");
+		assertTrue(Arrays.equals(sidecar[0], sidecar[1]),
+				"sidecar bytes do not depend on the language");
 	}
 
 	@Test

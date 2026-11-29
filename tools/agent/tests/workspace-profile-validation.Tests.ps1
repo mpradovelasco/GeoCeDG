@@ -13,13 +13,17 @@ $profilePath = Join-Path $scratch $paths[0]
 $initial = Get-Content -Raw (Join-Path $repository $paths[0])
 $desktopBuild = Get-Content -Raw (Join-Path $repository 'source/desktop/desktop/build.gradle.kts')
 function Run-ProfileCase {
-    param([string]$Name, [scriptblock]$Mutation, [bool]$ShouldPass)
+    param([string]$Name, [scriptblock]$Mutation, [bool]$ShouldPass, [string]$ExpectedMessage)
     $profile = $initial | ConvertFrom-Json -Depth 100 -AsHashtable
     if ($null -ne $Mutation) { & $Mutation $profile }
     [IO.File]::WriteAllText($profilePath, ($profile | ConvertTo-Json -Depth 100), [Text.UTF8Encoding]::new($false))
     $passed = $true
-    try { [void](Assert-GeoCeDGLiveWorkspaceProfile -RepositoryRoot $scratch) } catch { $passed = $false }
+    $rejection = $null
+    try { [void](Assert-GeoCeDGLiveWorkspaceProfile -RepositoryRoot $scratch) } catch { $passed = $false; $rejection = $_.Exception.Message }
     if ($passed -ne $ShouldPass) { throw "Unexpected workspace profile result: $Name" }
+    if (-not $passed -and -not [string]::IsNullOrEmpty($ExpectedMessage) -and -not $rejection.Contains($ExpectedMessage)) {
+        throw "Workspace profile rejected for another cause: $Name ($rejection)"
+    }
     $rows.Add([ordered]@{ name = $Name; expected = $(if ($ShouldPass) { "ACCEPT" } else { "REJECT" }); result = "PASS" })
 }
 function Run-PackagingCase {
@@ -88,27 +92,27 @@ try {
     Run-ProfileCase "missing authorized DXF reference manager action" {
         param($p)
         $p.actions = @($p.actions | Where-Object id -CNE 'import.dxf-reference-manager')
-    } $false
+    } $false "Live action IDs differ from the G9U1 catalog plus its approved amendments and the authorized Desktop actions."
     Run-ProfileCase "DXF reference manager does not authorize another action" {
         param($p)
         ($p.actions | Where-Object id -CEQ 'import.dxf-reference-manager').id = 'import.dxf-reference-unapproved'
-    } $false
+    } $false "Live action IDs differ from the G9U1 catalog plus its approved amendments and the authorized Desktop actions."
     Run-ProfileCase "DXF reference manager with another target symbol" {
         param($p)
         ($p.actions | Where-Object id -CEQ 'import.dxf-reference-manager').target.symbol = 'geocedg.import.dxf-reference'
-    } $false
+    } $false "The DXF reference manager access must stay a read-only stable action without a feature flag."
     Run-ProfileCase "DXF reference manager behind a feature flag" {
         param($p)
         ($p.actions | Where-Object id -CEQ 'import.dxf-reference-manager').feature_requirements = @('cedg.export.dxf.2d')
-    } $false
+    } $false "The DXF reference manager access must stay a read-only stable action without a feature flag."
     Run-ProfileCase "DXF reference manager not stable" {
         param($p)
         ($p.actions | Where-Object id -CEQ 'import.dxf-reference-manager').maturity = 'experimental'
-    } $false
+    } $false "The DXF reference manager access must stay a read-only stable action without a feature flag."
     Run-ProfileCase "DXF reference manager not read-only" {
         param($p)
         ($p.actions | Where-Object id -CEQ 'import.dxf-reference-manager').effect_profile_id = 'interactive-edit'
-    } $false
+    } $false "The DXF reference manager access must stay a read-only stable action without a feature flag."
     Run-ProfileCase "duplicate cluster" { param($p) $p.clusters[1].id = $p.clusters[0].id } $false
     Run-ProfileCase "duplicate family" { param($p) $p.taxonomy.broad_families[1].id = $p.taxonomy.broad_families[0].id } $false
     Run-ProfileCase "missing Spanish" { param($p) $p.product_policies.languages.offered = @("en") } $false

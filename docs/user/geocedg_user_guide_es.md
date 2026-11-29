@@ -2517,12 +2517,13 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   siguiente).
 - **Exportación DXF de referencias.** En la exportación DXF extendida
   (sección 11), cuando el documento tiene referencias, el diálogo ofrece
-  **Include imported DXF references**, desactivada por omisión; desactivada, la
-  exportación es exactamente la de siempre. Activada, una línea indica cuántas
-  referencias se incluirán y cuántas ya están representadas por construcciones
-  y no se duplican. **Review…** lista cada referencia con su naturaleza y su
-  estado (sin representación CeDG, convertida, aproximada, construcción
-  relacionada modificada, asociación no resuelta) y una casilla **Include**
+  **Incluir las referencias DXF importadas**, desactivada por omisión;
+  desactivada, la exportación es exactamente la de siempre. Activada, una línea
+  indica cuántas referencias se incluirán y cuántas ya están representadas por
+  construcciones y no se duplican. **Revisar…** lista cada referencia con su
+  naturaleza y su estado (sin representación CeDG, convertida, aproximada,
+  construcción relacionada modificada, asociación no resuelta) y una casilla
+  **Incluir**
   válida solo para esta exportación; la elección duradera es **Exportación
   DXF…** en la ventana de referencias. Las referencias incluidas se escriben
   después de la construcción, una `SPLINE` por referencia en la capa
@@ -2533,11 +2534,12 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   contener solo referencias, también con una selección vacía. Una referencia
   con un valor cuya forma decimal necesitaría un exponente de tres cifras no se
   puede escribir (`EXPONENT_NOT_PORTABLE`): la exportación se detiene sin
-  escribir ningún archivo hasta que la excluya en **Review…**. Una referencia
+  escribir ningún archivo hasta que la excluya en **Revisar…**. Una referencia
   fuera de la envolvente de interoperabilidad ensayada con AutoCAD 2026 (un
   peso menor que 1.0E-8, una coordenada mayor que 1.0E70 en valor absoluto o un
   tramo de nudos más estrecho que 1.0E-8) se escribe igualmente sin cambios,
-  pero **Review…**, el informe y el sidecar avisan de que AutoCAD puede
+  pero **Revisar…**, el informe y el sidecar (este, con su texto canónico en
+  inglés) avisan de que AutoCAD puede
   rechazar la spline o el dibujo completo, bloquearse al abrirlo o modificar
   significativamente su geometría. Dos condiciones más nombran un riesgo
   concreto: los extremos de una spline abierta a menos de 1.0E-8 (**cierre

@@ -368,3 +368,72 @@ modification of verification infrastructure); the authorization covers D-UX-3 on
 | minor | duplication of the export warning, UX test oracles, validator comment, profile note, A-4 wording | applied |
 
 `selfApproved=false`. This entry approves no candidate, amendment text or publication.
+
+## AD-9 — joint closeout preparation: UX-R1 smoke, D-UX-1b and D-UX-4b
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-29 |
+| Decided by | the author, in the instruction «GeoCeDG — PRE-G9B-MAINT INTEROP. Cierre conjunto de RC, EXP, DXF1 e INTEROP-UX-R1. Resolución final, consolidación y preparación para publicación» (§3, §5, §6); relayed verbatim by the coordinating session |
+| Applied in | branch `closeout/pre-g9b-maint-interop-final`, descendant of `ec0b9c4aa61a2ca1b0b9a77f974fa9927b3cae31`; [joint closeout report](pre_g9b_maint_interop_joint_closeout_report.md) |
+| Smoke guide | [UX-R1 focal guide](pre_g9b_maint_interop_ux_r1_author_smoke_guide.md) |
+
+### Smoke result recorded (§3)
+
+```text
+PRE-G9B-MAINT-INTEROP-UX-R1  AUTHOR_SMOKE = PASS — AUTHOR REPORTED
+```
+
+> El autor confirma que el smoke focal de INTEROP-UX-R1 ha resultado satisfactorio.
+> El smoke se ejecutó desde el worktree: `GeoCeDG-wt-maint-interop-ux-r1`
+> El candidato indicado al autor era `ec0b9c4a…`.
+
+The author ran the smoke and reported its result; no agent ran or verified it. The three
+earlier smokes keep their record in AD-7 (`RC`, `EXP`, `DXF1`: `PASS — AUTHOR REPORTED`, worktree
+`GeoCeDG-wt-maint-interop-closeout-r1`, technical revision `4d5d1cef` ≡ `5a14f806e`); the
+instruction confirms them again and asks not to repeat any of the four.
+
+**Reconstructed build provenance of the UX-R1 smoke** (coordinating session, 2026-11-29):
+
+| Fact | Value |
+|---|---|
+| Reflog of `GeoCeDG-wt-maint-interop-ux-r1` | `HEAD` at `ec0b9c4a` from 2026-11-27 21:14:39, then only its documentary descendants `0fa7e0bd`, `5466ef41`, `23a60000` and `f8ef8a74` (from 22:18:57); the branch switch of 2026-11-29 12:24:45 to `closeout/pre-g9b-maint-interop-final` kept `f8ef8a74` |
+| Last Desktop build of that worktree | `source/desktop/desktop/build/{generated/resources/geocedgProvenance,resources/main}/org/geocedg/desktop/export/geocedg-build-provenance.properties`, written 2026-11-29 11:37:33/34, SHA-256 `5320d2493416b734ac1479de2a68243637482cb6c87d624195f74fa0c01fb9a3`: `application.version=1.2.2`, `repository.commit=f8ef8a74bb6da15e96db3dc9c16a0297b7d66734`, `repository.state=CLEAN`, `resolution.source=GIT_HEAD`; preserved (ignored evidence) in `artifacts/agent/ux-r1-smoke-build-provenance/` (`SHA256SUMS.txt` SHA-256 `36c15aa40fce318e89e5dd75d1c2711be88ed37c576b98f9f9e5b51f91063762`) |
+| Technical equivalence | `git diff --stat ec0b9c4a f8ef8a74` changes only the decisions record, the UX-R1 report and the UX-R1 smoke guide; each descendant was classified `DOCUMENTARY_ONLY` by `documentary-descendant.ps1` (UX-R1 report §12.9), so `ec0b9c4a` ≡ `f8ef8a74` technically |
+| Limitation | the provenance file records only the last build; that the smoke used this build session is not recorded. Every revision the worktree held after 2026-11-27 21:14:39 is `ec0b9c4a` or a documentary descendant of it. No SHA is inferred from the worktree name |
+
+### D-UX-1b — language of the DXF sidecar (§5, verbatim excerpt)
+
+> DECISIÓN AUTORAL: conservar el inglés canónico en el sidecar persistido.
+> El archivo JSON asociado a la exportación DXF es una representación técnica determinista, no una interfaz localizada.
+
+with the rules of §5: persisted diagnostics, identifiers and technical texts keep their
+canonical representation whatever the product language; messages shown to the user are
+localized; the Spanish interface shows no fixed English text where an approved translation
+exists; the interface language does not change the sidecar bytes for the same geometric
+revision and export request; no change to the sidecar schema, the DXF data, the fidelity
+criteria, the pairing hashes or the numerical guarantees. Validation: a focal test exports the
+same request in English and Spanish and compares the files as written, without normalization.
+
+### D-UX-4b — provenance of the RX-A2 evidence (§6, verbatim excerpt)
+
+> Los resultados experimentales se atribuyen al registro y al informe de caracterización RX-A2.
+> AD-5 constituye la autoridad de adopción autoral de las decisiones sobre C1 y C2, no la fuente primaria de las mediciones.
+
+with the rules of §6: cite RX-A2 for the experimental data and their conditions (228
+conformant cases inside the envelope, 31 non-conformant outside it, the documented C2 false
+positives) and AD-5 for the normative ratification; C1 stays an absolute separation and C2 a
+provisional experimental criterion; no threshold, figure or tolerance changes; no extension of
+the demonstrated conformance to untested versions or corpora; traceability corrections only.
+
+**Note on AD-5.** AD-5 is the ratification authority of C1 (AR-1) and C2 (AR-2); it is not the
+source of the measurements, which are those of the [RX-A2 record](pre_g9b_maint_a_dxf0_exp_rx_a2_amendment_record.md).
+The «Precision AR-1/AR-2» wording of `cedg-reference-export/v1` §12.4 was prepared by the
+coordinating session of INTEROP-CLOSEOUT-R1; its traceability is corrected under this entry.
+
+### Limits
+
+This entry records the smoke result and the two decisions. It does not mark `RC`, `EXP`, `DXF1`,
+`INTEROP-UX-R1`, any amendment text or the closeout candidate as author approved, and it
+authorizes no publication on `main`, tag, release, version change, packaging, `FINAL` or worktree
+cleanup. `selfApproved=false`.

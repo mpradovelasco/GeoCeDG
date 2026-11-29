@@ -8,6 +8,13 @@
   Acceptance authorizes neither `MAINT-A-DXF0-RC-S0` nor `MAINT-A-DXF0-RC`; each needs its own
   authorization on an exact base. The words «proposed» and «when accepted» below record the
   stage at which they were written.
+- C-4 result (2026-11-29, status pointer of the joint closeout of INTEROP and
+  INTEROP-UX-R1, pending author review): the closeout gate C-4 named below was decided by the
+  author in AD-1 and ratified under reading (a) in AD-5 of the
+  [INTEROP author decisions record](../validation/pre_g9b_maint_interop_author_decisions.md):
+  budget kept; 50 % of a 1 GiB reference heap, as the minimum heap that completes the full
+  cycle under the tested conditions, replaces the quarter-heap fraction for acceptance; not a
+  universal bound; `DEBT-INTEROP-TESS-MEM` stays open (store contract, row «C-4 result»).
 - R4 changes: decision 8 counts `values` as the store contract §5.2 item 12 defines and
   records the author's adoption of 1 500 000 values as the provisional product value; no other
   decision changes (the `normal` grammar is a contract detail, §5.2 item 11).
