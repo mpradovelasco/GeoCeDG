@@ -10,16 +10,16 @@
     {
       "module": "shared",
       "gradle_task": ":shared:common-jre:test",
-      "discovery_evidence_sha256": "e5ee64b75c8deb36c4a3d9456a4511e4fab61484acba182a3b8fe29331377719",
+      "discovery_evidence_sha256": "2ff797cee05753d42673e85a06fda502d6f4b1dc761a3ca2a5b182cc856892b3",
       "discovered_identity_count": 7353,
       "discovered_identities_sha256": "8809a43070b23d1a2f6d5408899f0fab32ba27c710b6cda189da927d9e8fd1bd"
     },
     {
       "module": "desktop",
       "gradle_task": ":desktop:desktop:test",
-      "discovery_evidence_sha256": "595b071a983a12a4fa677e39e7958239b614967fdf1ca17eee3d9574315f6267",
-      "discovered_identity_count": 2728,
-      "discovered_identities_sha256": "dea02bbf1f728f95d70bd006e211ca44967e55717436c87dcc4c2a1999136f85"
+      "discovery_evidence_sha256": "ff7c2dcc8d31d00312ab7bb7a4f02625035bcaed8e74070008d688cba6780898",
+      "discovered_identity_count": 2729,
+      "discovered_identities_sha256": "38e4f7c9cceee37ef43f74fb146459211597257ff155bedd85ea13602a479c44"
     }
   ],
   "selections": [
@@ -214,8 +214,8 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 2728,
-      "expected_identities_sha256": "dea02bbf1f728f95d70bd006e211ca44967e55717436c87dcc4c2a1999136f85",
+      "expected_identity_count": 2729,
+      "expected_identities_sha256": "38e4f7c9cceee37ef43f74fb146459211597257ff155bedd85ea13602a479c44",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
@@ -5772,8 +5772,8 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 178,
-      "expected_identities_sha256": "1037671ee8ef2f2bd2868b60b4a25b56a6e70197acf130a155dbf59fb48342ae",
+      "expected_identity_count": 179,
+      "expected_identities_sha256": "98d002351e9b8e60aba783182a3dc9560fdf1b1114f3603142d7b72e83c64c7c",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
@@ -5787,6 +5787,10 @@
         {
           "commit": "ef22025a3e6fe7fd4b0acedeb7661341c00c9e5c",
           "tree": "d5396dad974826c4244f38b51beecddf022bb679"
+        },
+        {
+          "commit": "8cb258abdbf1d1a1617e5b94eacbac50597aac7b",
+          "tree": "ea8aab42209baa99f82b6ac7e71df028286c89f5"
         }
       ]
     },
