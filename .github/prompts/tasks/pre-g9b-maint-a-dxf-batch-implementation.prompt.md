@@ -48,8 +48,9 @@ AUTHOR_DECIDED = DB-10 (2026-11-27): cancellation with complete rollback stays a
                route (contract §1.6, §1.7, §12.11); N1 (2026-11-29): DB-25a A2-I conditioned on the
                isolation, DB-32 estimate and acceptance, DB-34 real-window vertical pilot first, DB-35
                no undue effect outside the document (contract §1.7, §12.12, §18.1)
-RESERVED     = memory ceiling = the approved C-4 reading (a), with coefficients measured in the product
-               (DB-12 resolved by derivation); no numeric object limit; the slice budget is an
+RESERVED     = memory admission without a fixed fraction of the heap: refuse before any mutation only
+               when the calibrated prediction says the operation, its rollback or a later reload cannot
+               complete in the available heap (DB-12, corrected in N2); no numeric object limit; the slice budget is an
                experimental target calibrated in the product, never a refusal criterion or a universal
                bound; bspline-param-lsq-constants/v1 not edited; FINAL not authorized
 ```
@@ -62,28 +63,34 @@ reference…» flow (`REFERENCES_ONLY` preselected and byte-for-byte the current
 `REFERENCES_AND_CONSTRUCTIONS` as the composite document transaction of §5 and §12: steps 1 to 5
 (read, admit, classify; prepare references; compute conversions and approximations; prepare
 constructions in an **auxiliary host** that is never the active document — route R2, block,
-persistence self-check, pure data out; global validation and the safety **admission** of §15.2)
-on a worker, publishing nothing and cancellable throughout (Cancel = discard, declared at once);
-the duration **estimate** with its uncertainty and the user's explicit acceptance before any
-mutation (§5.3, §12.9, DB-32); every event carrying the per-document **transaction token** (§5.3);
+persistence self-check, pure data out, in a hidden helper of the Insert File pattern created, used
+and released on the event thread in time-bounded slices; global validation and the safety
+**admission** of §15.2), publishing nothing and cancellable throughout (Cancel = discard, declared
+once the helper is released); the **estimate** with its uncertainty and the user's explicit
+acceptance before any mutation, asked again whenever a later estimate exceeds the accepted upper
+bound, also during the confirmation (§5.3, §12.9, DB-32); every event carrying the per-document **transaction token** (§5.3);
 step 6 as the incremental confirmation of §12.5: `E_begin` (token and freshness, generation
 barrier with refusal or one deferral, DB-29, when a foreign Undo
-store is pending, suspension of kernel Undo, Construction Protocol notifications, listeners, scripts and
-animations, Save/Export/close/Undo blocked), time-bounded **slices** creating the prepared
+store is pending, recovery snapshot, suspension of kernel Undo, Construction Protocol notifications,
+listeners and scripts — animations, playback and timers suspended since the acceptance —, every
+document operation, shortcut, drop, window lifecycle action and API entry point refused by the
+central guard), time-bounded **slices** creating the prepared
 constructions in the live document by route R2 through an additive batch mode of
 `DxfReferenceConversionService` (labels and spatial identities minted by the live document, the
 objects provisional, visibly distinguished and isolated under the conditions of §12.11, DB-33),
 Cancel processed between slices,
 per-curve verification bit for bit with the self-check repeated on the live objects, then the
-short final phase: the definitive appearance given to every provisional object, the batch's single
-`UndoCommand` stored synchronously
-into the temporary history and verified, the quiescence re-check under the monitor, the splice of
-the original prefix plus that command as the linearization point (step 7), store swap (§12.5,
-§12.7); the complete rollback of §12.8 (temporary baseline — never the current state — through the
+final phase with a critical section minimal by content: the provisional appearance removed, then
+in one monitor hold the batch's single `UndoCommand` stored synchronously into the temporary
+history and verified, the quiescence re-check and the splice of the original prefix plus that
+command as the linearization point (step 7), every temporary command outside the final history
+deleted; store swap (§12.5, §12.7); the complete rollback of §12.8 (temporary baseline — never the current state — through the
 native Undo reader, listeners suspended again after every load, closing baseline, re-attachment,
 then store, UUID, file, selection, mode, active view, Construction Protocol step, script blocking
-and saved flag) for any Cancel or failure before the linearization point, declared only after
-every pending task finished or was invalidated and the restoration was verified (§12.11); the
+and saved flag; every load failure reported instead of the inherited fallback to the current
+position) for any Cancel, dismissal or failure before the linearization point, declared only after
+every pending task finished or was invalidated and the restoration certificate held, with the
+Insert File isolation and the recovery snapshot of `E_begin` as last resort (§12.8); the
 **isolation of the provisional objects** demonstrated by a route-by-route inventory with one test
 per route and a central transaction guard, never by menu state alone (§12.11); no partially
 confirmed document saved or exported by any route (§13); step 8 publishing the result only once the state is stable; classification by the
@@ -94,22 +101,24 @@ rule of §12.6, with minting against ids retained for Redo (§7); dialog, progre
 result (§16), localized EN/ES; no undue effect outside the document (§12.12: prevention, isolation
 of the restoration's colour-index consumption inside its own event, Undo temporary files and the
 auxiliary host left behind by no exit); the implementation gates of §18.1 (I0 vertical pilot in a
-real window first, then I1); cases `BT-1` to `BT-66` of the
+real window first — every DB-34 item at level W —, then I1); cases `BT-1` to `BT-70` of the
 [validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md),
 including the applicable S0, S0-R2 and S0-R3 probes turned into registered tests; the real-window
 smoke `SMK-9` run with a real Desktop window harness; the smoke guide for `SMK-1` to `SMK-9`. The
 manual procedure stays unchanged.
 
 ```text
-CHANGE_ROUTE = ORDINARY; VERIFICATION_CLASS = INTEGRATED_PHASE (frozen by the author's
-               explicit declaration before implementation, DB-18; verification-levels.md §12.8)
+CHANGE_ROUTE = ORDINARY; VERIFICATION_CLASS = INTEGRATED_PHASE (planning label for STATIC +
+               PHASE + INTEGRATION in the current executable registry; author instruction of
+               2026-11-29 §8, DB-18 resolved by derivation)
 PLANNED_ACCEPTANCE = STATIC + PHASE PRE-G9B-MAINT-A-DXF-BATCH + INTEGRATION (CORE + FOCUSED)
 INTEGRATION_COVERAGE = GeoCeDGUndoManager serves every GeoCeDG document: F3, CU7 and
                control-layout Undo suites, RC, EXP, DXF1 and the manual conversion
 GUIDE_IMPACT = UPDATE; FINAL = NOT PROPOSED; AUTHOR_SMOKE = SMK-1..SMK-9
 ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio, the spatial identity
-               registry or the kernel: stop and file a VERIFICATION_ESCALATION_REQUEST for an
-               author decision; never escalate silently
+               registry, the kernel, upstream drawing code or any upstream route not foreseen by
+               the contract: stop that part, present the minimal change, its alternatives and its
+               compatibility tests for an author decision; never escalate silently
 ```
 
 <!-- geocedg-field: implementation_base -->
@@ -146,16 +155,19 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio, the spati
   `BSplineParamLsq.controlPolygonDiagonal`, `BSplineParamLsq.numericalFloor`,
   `BSplineParamLsq.proposedTolerance` and `BSplineParamLsq.floorDecidesProposal` (no second
   formula); with `f = 10^-5` its result equals `proposedTolerance` bit for bit (BT-24).
-- The auxiliary host (a frameless GeoCeDG application, views detached, Undo inactive, never the
-  active document, renewable between entities, disposed with its frames) in which the service,
-  fed by the candidate store, prepares and self-checks each construction atomically; the
-  orchestration maps an unexpected `RuntimeException`/`Error` to a global failure (DB-24).
+- The auxiliary host: a hidden helper created by `AppGeoCeDG.newInsertionHelper` and released by
+  `releaseInsertionHelper` (rules H-1 to H-3), views detached, Undo inactive, never the active
+  document, created, used and released on the event thread in time-bounded slices, released before
+  any terminal state; in it the service, fed by the candidate store, prepares and self-checks each
+  construction atomically; the orchestration maps an unexpected `RuntimeException` or non-memory
+  `Error` to a global failure (DB-24) and a `VirtualMachineError` to `BATCH_RESOURCE_EXHAUSTED`.
 - `DxfReferenceConversionService`: an **additive** batch-creation mode that builds the route R2
   objects and the block in a given construction without the per-entity XML capture, Undo store or
   live rollback, and returns the created objects for verification and self-check; the existing
   methods unchanged.
-- `GeoCeDGDxfReferenceSession`: candidate snapshot, publish at confirmation, remove-by-ids and
-  reinsert-at-indices as non-throwing swaps, minting against ids retained for Redo.
+- `GeoCeDGDxfReferenceSession` (the reference-id minting authority): candidate snapshot with ids
+  minted against the live ids, the batch ids and the ids retained for Redo, publish at
+  confirmation, remove-by-ids and reinsert-at-indices as non-throwing swaps.
 - `GeoCeDGUndoManager`: the `BatchStoreDelta` companion as a side table keyed by the verified
   `UndoCommand`, disposed by diffing the table against the live history in the existing
   overrides; the crossing rule in `undo()`/`redo()` restoring cursor and history itself on
@@ -186,14 +198,14 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio, the spati
   inventory** (route, code location, control, test) as a deliverable. A route whose control would
   require modifying an inherited or upstream class is controlled through an existing hook or
   public switch; if none exists, stop and file a `VERIFICATION_ESCALATION_REQUEST`.
-- Tests (unit and Desktop) for `BT-1` to `BT-66`, with the negative regressions of S0-R2 and S0-R3
+- Tests (unit, Desktop and real-window level W) for `BT-1` to `BT-70`, with the negative regressions of S0-R2 and S0-R3
   (no closing baseline, no stale-event guard, no quiescence re-check at the linearization point,
   rollback restoring the current state, whole reload on a control-layout document, fragment
   import, Construction Protocol notified) and of the isolation (central guard disabled: a
   non-menu route reaches the provisional state, BT-61); one isolation test per inventoried route;
   a real Desktop window harness for BT-59 and `SMK-9`; non-regression of
   RC, EXP, DXF1, F3, CU7 and the control-layout Undo suites.
-- The admission calibration on the reference workstation, **in a realized product window** (BT-35, BT-55), with its coefficients,
+- The admission and estimate calibration on the reference workstation, **in a real product window** (BT-35, BT-55, BT-59), with its coefficients,
   margin and environment recorded in the candidate report.
 - `PHASE` registration `PRE-G9B-MAINT-A-DXF-BATCH` in `geocedg/specs/operations/verification-registry.json`
   with `repository.boundary-safety`, `compile.shared.semantic`, `compile.desktop.semantic`,
@@ -276,7 +288,9 @@ product configuration, with the cost split, maximum heap and Undo-state size (BT
 with JVM, heap and workstation, with no complexity claim; thread confinement of the preparation
 (BT-48); freshness (BT-49); complete-state restoration in **documents with control layouts,
 native point-on-path states and other metadata** (BT-36, BT-46); the effects outside the document
-(BT-64, BT-65) and the estimate contents (BT-66). `FINAL` is not authorized. The pre-existing
+(BT-64, BT-65), the estimate contents and re-acceptance (BT-55, BT-66), the freshness between slices
+(BT-67), resource and persistence errors never reported as a cancellation (BT-68), the
+linearization point in one monitor hold (BT-69) and the dismissal and key-guard routes (BT-70). `FINAL` is not authorized. The pre-existing
 `INFRA_UNIT` rejection on the `assets-manifest.yml` pin stays visible as a debt: it is neither fixed
 out of scope nor waived.
 
@@ -315,7 +329,7 @@ AUTHOR_DECISION           = NOT_RECORDED_IN_THIS_ARTIFACT
 
 Technical commits; registry entry and regenerated inventory; verification identities and
 receipts; the I0 pilot report (scenarios, real-window technical smoke, independent review, gate
-outcome); candidate report with the per-case evidence of `BT-1` to `BT-66`, the inventory of effects
+outcome); candidate report with the per-case evidence of `BT-1` to `BT-70`, the inventory of effects
 outside the document, the isolation route
 inventory, the `SMK-9` real-window record, the resource table,
 the admission calibration and the bootstrap-impact outcome (expected `NO_CHANGE`, with
@@ -349,8 +363,8 @@ a worker event without the transaction token; a confirmation that is not exactly
 Undo command; any batch-owned asynchronous task able to publish after a cancellation or
 rollback; a rollback that restores the current state instead of the temporary baseline, or that
 does not restore the complete prior state (observed after pending tasks finished) in any
-document class where construction mode is offered (DB-23); measured heap at the author's ceiling
-that leaves no margin; a cancellation or global failure that does not meet the oracle of the
+document class where construction mode is offered (DB-23); a batch that runs out of heap where the calibrated admission should have refused it before
+any mutation; a cancellation or global failure that does not meet the oracle of the
 matrix §0; a Redo that cannot restore references and constructions together; an identity that
 would be inferred from data; a loss of persistence or traceability; a mandatory verification
 failing for a product defect not resolved; a dirty final candidate, incomplete or untrusted

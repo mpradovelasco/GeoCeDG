@@ -29,7 +29,11 @@
   document (DB-35, decision 9), and ratified DB-33. The author authorized the **conditional
   adoption** of this ADR (DB-17) in stage N2, only if the nine conditions of §4.1 of that instruction
   hold after an independent full audit; until that record exists this ADR stays proposed.
-- Date: 2026-11-27 (revisions 6 to 8: 2026-11-29).
+  **Revision 9 (2026-11-30, stage N2):** corrections of the independent full audit
+  ([N2 audit report](../validation/pre_g9b_maint_a_dxf_batch_n2_audit_report.md)) in decisions 1, 2,
+  2a, 5, 6 and 9 (helper on the event thread, re-acceptance, one monitor hold at the linearization
+  point, restoration certificate and recovery snapshot, key guard, colour-index exclusivity).
+- Date: 2026-11-27 (revisions 6 to 8: 2026-11-29; revision 9: 2026-11-30).
 - Authorization of the design work: «GeoCeDG — PRE-G9B / GeoCeDG 1.2.3 — Encargo A» (2026-11-27);
   focal resolution of gate A (2026-11-27); «PRE-G9B-MAINT-A-DXF-BATCH-S0-R3» (2026-11-29).
 - Base: `a494e1286d2d83bf16ca3c724ac30522abf94f0f` (local merge of `main` `a59f1faf` into the
@@ -69,29 +73,35 @@ rollback) is part of the same decision because it determines what the single Und
 
 1. **Composite document transaction** in the author's eight steps (contract §5): read, admit and
    classify; prepare references; compute conversions and approximations; prepare constructions
-   in an **auxiliary host** that is never the active document (route R2, block, persistence
-   self-check; pure data out); validate globally and **admit** by predicted commit time and
-   memory; commit; one Undo record; publish. Steps 1 to 5 publish nothing and stay cancellable;
-   Cancel during them is a discard and may be declared at once.
+   in an **auxiliary host** that is never the active document — a hidden helper of the Insert File
+   pattern, created, used and released on the event thread in time-bounded slices (route R2, block,
+   persistence self-check; pure data out); validate globally and **admit** by memory and hard
+   safety limits only, never by duration; commit; one Undo record; publish. Steps 1 to 5 publish
+   nothing and stay cancellable; Cancel during them is a discard, declared once the helper is
+   released.
 2. **Estimate, acceptance and incremental confirmation (A2-I, DB-25a and DB-32 decided).** After
    step 1 and before any change to the document the user sees the estimate of contract §5.3
    (admitted and not admitted references, exact conversions, approximations, entities kept as
    references, estimated CeDG objects, relevant complexity, duration with its uncertainty or, without
    a reliable prediction, the stated uncertainty and no figure, memory and resource warnings,
-   guarantees of cancellation and Undo) and accepts or cancels; a later estimate above the accepted
-   upper bound asks again; no duration is a cause of refusal and the accepted duration is no time
-   limit. The confirmation begins with `E_begin` (token and freshness, generation barrier with
-   the temporary baseline as rollback log, suspension of kernel Undo, Construction Protocol
-   notifications, listeners, scripts and animations, Save/Export/close/Undo blocked), then creates
+   guarantees of cancellation and Undo) and accepts or cancels; any later estimate above the accepted
+   upper bound — also the remaining-time estimate during the confirmation, which then pauses
+   between two slices — asks again; no duration is a cause of refusal and the accepted duration is
+   no time limit. The confirmation begins with `E_begin` (token and freshness, generation barrier
+   with the temporary baseline as rollback log, recovery snapshot for the last resort, suspension of
+   kernel Undo, Construction Protocol notifications, listeners and scripts, every document operation,
+   shortcut, drop, window lifecycle action and API entry point refused by the central guard), then creates
    the prepared constructions in the live document by route R2 in event-thread **slices** bounded
    by a slice budget — an experimental target calibrated in the product, never presented as a
    demonstrated universal bound — (labels and spatial identities minted by the live document; each curve
    verified bit for bit with the self-check repeated on the live objects); Cancel is processed
    between slices and restores the complete prior state. The objects created during the slices are
-   provisional, not confirmed (decision 2a). A short, minimal final phase gives every provisional object its
-   definitive appearance, stores the batch command synchronously into the temporary history,
-   re-checks quiescence under the monitor and splices the original prefix plus the batch command as
-   the **linearization point**, then publishes the candidate store.
+   provisional, not confirmed (decision 2a). A final phase whose critical section is minimal by
+   content removes the provisional appearance and then, in one hold of the Undo manager's monitor,
+   stores the batch command synchronously into the temporary history, verifies it, re-checks
+   quiescence and splices the original prefix plus the batch command as the **linearization
+   point**, deleting every temporary command outside the final history; it then publishes the
+   candidate store; the view refresh follows the critical section.
 
    **2a. Provisional objects under strict isolation (DB-33, decided by the author 2026-11-29).** The
    progressive display of the constructions created during the slices is not a partial publication
@@ -107,12 +117,15 @@ rollback) is part of the same decision because it determines what the single Und
    a real Desktop window (contract §12.11). The interface states «Importación en curso — cambios
    provisionales» with progress and Cancel; during the restoration it states that the document is
    being recovered. A cancellation or failure is declared complete only after the restoration has
-   finished **and been verified** (construction digest and compared session fields equal to those
-   captured at `E_begin`). A partially confirmed document is never saved or exported by any route.
-   If the isolation cannot be demonstrated, the guarantee is not degraded silently: the
-   implementation stops and presents the author an alternative display that exposes no partially
-   confirmed geometric state (for example a preview overlay computed from the prepared data, or
-   nothing displayed during the slices). Ratified in N1: the isolation is transactional and
+   finished **and been verified** by a restoration certificate (the Insert File certificate plus the
+   store, the Undo history and the session state, contract §12.8). A partially confirmed document is
+   never saved or exported by any route. The isolation is demonstrated through choke points (a
+   central guard, a JVM-wide key guard that also turns every dismissal of the progress dialog into a
+   Cancel, the application's API object) and a reproducible runtime enumeration of the routes, with
+   real-window tests. If the isolation cannot be demonstrated, the guarantee is not degraded
+   silently and no other semantics is chosen: the promotion of the vertical pilot stops and the
+   alternatives F-1 (a preview overlay computed from the prepared data) and F-2 (nothing displayed
+   during the slices) are presented to the author. Ratified in N1: the isolation is transactional and
    semantic, not only visual, holds while the provisional objects are in `Construction`, and covers
    tools and selection, scripts and API, the CAS and internal consumers, keyboard shortcuts, drag
    and drop, opening, replacement and closing of documents, saving and export, Undo/Redo, observers
@@ -130,12 +143,16 @@ rollback) is part of the same decision because it determines what the single Und
    Undo/Redo transition leaves the store alone. Ids retained for Redo count as in use when minting.
 5. **No late task publishes (B1).** No batch-owned asynchronous task (synchronous store); a
    per-document transaction token on every worker event; refusal, never absorption, of a foreign
-   pending store at the barrier; a quiescence re-check immediately before the linearization point;
-   on rollback, restoration of the **temporary baseline** (never the current state) through the
-   native Undo reader, listeners suspended again after the load, a **closing baseline**, `attach()`
-   of the original history, then the active view, session state and saved flag (contract §12.7).
+   pending store at the barrier; the batch record, its verification, a quiescence re-check and the
+   splice in one monitor hold at the linearization point; on rollback, restoration of the
+   **temporary baseline** (never the current state: cursor at the baseline, every load failure
+   reported instead of the inherited fallback to the current position) through the native Undo
+   reader, listeners suspended again after the load, a **closing baseline**, `attach()` of the
+   original history, then the active view, session state and saved flag (contract §12.7).
 6. **Complete rollback** through the native Undo reader on the temporary baseline; generic XML
-   replay is never used (contract §12.8).
+   replay is never used; declared only once its certificate holds; any failed sub-step leads to the
+   Insert File isolation with the recovery snapshot of `E_begin` and a reported serious error, never
+   to a cancellation (contract §12.8).
 7. **References-only stays outside Undo.** The existing import, and every other store operation,
    keep ADR 0044 decision 7 unchanged (DB-4).
 8. **Semantic separation unchanged; delimited extension.** References never become
@@ -149,8 +166,11 @@ rollback) is part of the same decision because it determines what the single Und
    never restored blindly. The N1 characterization found one such effect: the JVM-global automatic
    colour index is advanced not by the batch objects but by the native reload of the restoration;
    the transaction compensates exactly the consumption of that reload, inside the single
-   event-thread event it owns, through the public API (contract §12.12). Undo temporary files and
-   the auxiliary host leave nothing behind; benign identifiers are documented.
+   event-thread event it owns, through the public API, only when its exclusivity is asserted (no
+   nested dispatch, no construction mutation off the event thread; otherwise no compensation and a
+   report), never by restoring a value captured earlier (contract §12.12). Undo temporary files and
+   the auxiliary host (released before any terminal state, with its frame, dispatcher, listeners and
+   active-instance change) leave nothing behind; benign identifiers are documented.
 
 ## Evidence for the decision (S0-R3, probe model, one workstation)
 
@@ -174,8 +194,8 @@ rollback) is part of the same decision because it determines what the single Und
 | Minimal integration point | (a) `GeoCeDGUndoManager`: the B1 protocol with its existing `detach()`/`attach()` and the public baseline methods, an additive synchronous store of the batch command through inherited protected members, a side table `UndoCommand → companion`, the crossing rule in its `undo()`/`redo()` overrides; (b) `GeoCeDGDxfReferenceSession`: candidate snapshot, publish, remove-by-ids and reinsert as non-throwing swaps, minting against retained ids; (c) `DxfReferenceConversionService`: an **additive batch-creation mode** (route R2 objects and block without the per-entity XML capture, Undo store or live rollback), the existing modes unchanged; (d) a new batch model package outside the kernel and a Desktop controller with the state machine and token of contract §5.3. Existing public switches are only called (`setNotifyConstructionProtocolViewAboutAddRemoveActive`, `EventDispatcher.disableListeners`), never modified |
 | Upstream impact | **none expected**: protected or public methods of `UndoManagerD` only; no change to `Construction`, `MyXMLio`, `MyXMLHandler`, the spatial identity registry or the kernel. If the implementation finds such a need, it stops and files a `VERIFICATION_ESCALATION_REQUEST` (contract §19, DB-18) |
 | Persistence | none: the companion lives in the Undo history, which is not persisted |
-| Compatibility risks | costs and responsiveness measured in a windowless host: a real Desktop window is the first implementation gate (DB-34); the isolation of the provisional objects inserted into `Construction` must be demonstrated route by route (DB-33) — routes outside the GeoCeDG-owned code (for example `GgbAPI`, scripts, the CAS) are controlled from GeoCeDG code or, if that is impossible, reported as an escalation, never by a silent upstream change; the JVM-global automatic colour index advances when curves are created and has no reset (classified in the inventory); the restoration after a Cancel blocks the event thread as long as one Undo of the prior document; Undo of a batch also changes the store, new for users of A-DXF0-RC (guide); a Redo can be refused by budget or id conflict; retained records keep tessellations alive while a Redo state exists (`DEBT-INTEROP-TESS-MEM`); commit cost and memory are environment-dependent (calibrated admission, deadline); every later Undo/Redo of a large document costs one reload of it; metadata classes other than control layouts and native inputs not yet probed (DB-23) |
-| Regression tests | RC, A-DXF1, EXP, F3, CU7 and control-layout Undo suites, plus the batch cases of the matrix (BT-1 to BT-66, SMK-9) and the S0-R3 probes as registered tests, including the negative regressions (no closing baseline, no stale-event guard, no quiescence re-check at the linearization point, whole reload on a control-layout document, fragment import, Protocol notified) and one isolation test per inventoried route |
+| Compatibility risks | costs and responsiveness measured in a windowless host: a real Desktop window is the first implementation gate (DB-34); the isolation of the provisional objects inserted into `Construction` must be demonstrated route by route (DB-33) — routes outside the GeoCeDG-owned code (for example `GgbAPI`, scripts, the CAS) are controlled from GeoCeDG code or, if that is impossible, reported as an escalation, never by a silent upstream change; the JVM-global automatic colour index is advanced by every native reload of a document with automatic-colour objects (the restoration included) and has no reset: the restoration compensates its own consumption only under asserted exclusivity (contract §12.12); the restoration after a Cancel blocks the event thread as long as one Undo of the prior document; Undo of a batch also changes the store, new for users of A-DXF0-RC (guide); a Redo can be refused by budget or id conflict; retained records keep tessellations alive while a Redo state exists (`DEBT-INTEROP-TESS-MEM`); commit cost and memory are environment-dependent (memory admission calibrated in the product, no duration limit); every later Undo/Redo of a large document costs one reload of it; metadata classes other than control layouts and native inputs not yet probed (DB-23) |
+| Regression tests | RC, A-DXF1, EXP, F3, CU7 and control-layout Undo suites, plus the batch cases of the matrix (BT-1 to BT-70, SMK-9) and the S0-R3 probes as registered tests, including the negative regressions (no closing baseline, no stale-event guard, no quiescence re-check at the linearization point, whole reload on a control-layout document, fragment import, Protocol notified) and one isolation test per inventoried route |
 
 ## Alternatives
 
@@ -216,4 +236,6 @@ rollback) is part of the same decision because it determines what the single Und
 
 ## Status boundary
 
-This ADR stays **proposed** until the author accepts it explicitly.
+This ADR stays **proposed** until it is accepted, either explicitly by the author or by the N2
+conditional adoption record that executes the author's conditional authorization of 2026-11-29 for
+the exact consolidated candidate; that record is never a self-approval.

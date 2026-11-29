@@ -6,6 +6,7 @@
 | Insumo autoral | «GeoCeDG — PRE-G9B-MAINT-A-DXF-BATCH — Consolidación normativa, adopción condicionada, prueba vertical e implementación», escrito por el autor en la sesión del 2026-11-29; texto literal en el anexo A y copia con hash en la evidencia N1 (`author-instruction-2026-11-29-n1-i1.md`) |
 | Base | rama `phase/pre-g9b-maint-a-dxf-batch-s0-r3`, candidato `87b00f3c1ed84e1dad530a51bd8fb1b265d7fcd3` (árbol `6a7d5d1854c66aeec66240ba6f93d8de5c57e030`, STATIC `verification-8c956680e061451f82ab5572f789c504` aceptado); `main` publicado `a59f1faf12f900405c64209f719496c33b41dae1` (árbol `80a929abf034760c3332be54534263c0d984b15e`) sin cambios |
 | Evidencia N1 | `artifacts/agent/dxf-batch-n1-evidence/` (`SHA256SUMS.txt` `a095fd934455a55ea77a664de35256b5ee9da7a052e88b9f84659966970f3922`; misma copia en el checkout principal): sonda de scratch `DxfBatchN1ColorProbe` sobre `87b00f3c` |
+| Corrección N2 | Tras la auditoría independiente de N2 ([informe](pre_g9b_maint_a_dxf_batch_n2_audit_report.md)), el 2026-11-30 se corrigieron en este registro la etiqueta de una fila de la medición (§2.1), el argumento sobre `isAutoColor` (§2.1), los identificadores y la solución del inventario (§2.2, alineados con el contrato §12.12) y las derivaciones de DB-8, DB-12, DB-14 y DB-18 (§3). Las decisiones del autor (§1 y anexo A) no cambian |
 | Documentos afectados | contrato [`cedg-dxf-batch-import/v1`](../../geocedg/specs/import/dxf-batch-import.md) revisión 8; [ADR 0046](../adr/0046-single-undo-step-for-dxf-batch-import.md) revisión 8; [hoja de decisiones](pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md) revisión 8; [matriz de validación](pre_g9b_maint_a_dxf_batch_validation_matrix.md) revisión 7; [prompt de implementación](../../.github/prompts/tasks/pre-g9b-maint-a-dxf-batch-implementation.prompt.md) |
 
 ## 1. Decisiones registradas
@@ -37,14 +38,21 @@ Sonda `DxfBatchN1ColorProbe` (evidencia N1, `n1-color.txt`). Índices de los tre
 | ruta R2 en el anfitrión auxiliar: 34 construcciones (30 conversiones exactas y 4 aproximaciones), 2 fallos tipados, 4 referencias sin oferta | 1 | **no** |
 | ruta R2 en el documento vivo, mismo lote | 1 | **no** |
 | Undo + Redo del documento vivo (dos recargas nativas de un documento con una función de color automático) | 3 | sí (+2) |
-| recarga nativa del documento (modelo de la restauración) | 4 | sí (+1) |
+| recarga por la ruta genérica `GgbAPI.setXML` (no es la ruta de la restauración, que el contrato §12.8 excluye) | 4 | sí (+1) |
 
-Ninguno de los objetos que crea la ruta R2 tiene color automático: puntos libres, listas, el
-número del grado y la curva `GeoLocusV2` (`isAutoColor()=false` en los 816 objetos del documento
-vivo; la curva usa los prototipos V2, que no consultan `AutoColor`). El índice lo avanza la
-**recarga** de un documento que contiene objetos con color automático (funciones, curvas
-paramétricas clásicas): una unidad por objeto y recarga, en el camino heredado
-`GeoElement.setColorVisualStyle`. El color serializado de esos objetos no cambia; cambia el color
+La ruta R2 no consume el índice: no cambió tras crear 34 construcciones en el anfitrión y en el
+documento vivo (puntos libres, listas, el número del grado y la curva `GeoLocusV2`, que usa los
+prototipos V2 y no consulta `AutoColor`). La marca `isAutoColor()` de los objetos creados no es una
+prueba (sólo cuenta en los prototipos de los valores por defecto); la prueba es la medición de los
+índices. Los consumidores del índice son `GeoElement.setColorVisualStyle`,
+`AlgebraProcessor.setEquationLabelAndVisualStyle` (sólo en la aplicación gráfica) y
+`AlgoSphereNDPointRadius`, todos mutaciones de una construcción. El índice lo avanza la **recarga**
+de un documento que contiene objetos con color automático (funciones, curvas paramétricas
+clásicas): una unidad por objeto y recarga. Para la ruta de la restauración (lector nativo de
+Undo) la evidencia es la fila Undo + Redo (+2 con un objeto de color automático); la última fila
+usó la ruta genérica. La ejecución de la sonda terminó `FAILED` en un paso posterior a estas
+mediciones (`g(x)=x^3` tras `setXML`, error de contexto de redefinición ajeno a la medición; ver
+`README.txt` de la evidencia). El color serializado de esos objetos no cambia; cambia el color
 automático del **siguiente** objeto que se cree en cualquier documento de la JVM.
 
 La observación previa de S0-R3 («crear curvas lo avanza», R10 y nota F27 de la auditoría) era una
@@ -54,14 +62,11 @@ hipótesis no medida; esta medición la corrige.
 
 | Id | Efecto fuera del documento | Origen | Clasificación | Solución |
 |---|---|---|---|---|
-| G1 | índices de `AutoColor` | recarga nativa de la restauración (§12.8) tras Cancel o fallo; Undo/Redo ordinarios | **mutación global indebida** si queda tras una cancelación o un fallo | **prevención** en la preparación y la confirmación: la ruta R2 no consume el índice (medido; prueba de regresión); **aislamiento del consumo** en la restauración: la recarga se ejecuta dentro de un único evento del hilo de eventos que pertenece a la transacción, sin otro código del documento activo y sin que otro documento pueda ejecutar código en ese hilo mientras dura; la transacción observa el color que cada esquema daría a continuación (`getNext(false)`, sin desplazar) antes de la recarga y, terminada ésta, avanza el esquema con la API pública hasta volver a ese color (como mucho una vuelta del ciclo); sólo revierte así el consumo de su propia sección crítica, nunca el de otra operación; si el color no reaparece en una vuelta, no toca el índice e informa. Undo y Redo de un lote confirmado son Undo y Redo ordinarios y conservan el comportamiento heredado de todo Undo y Redo (deuda O-23), sin cambio de DXF-BATCH |
-| G2 | secuencia global de fuentes de tokens espaciales (`DefaultSpatialTokenSource`) | anfitrión auxiliar y documento vivo | benigna: siembra de tokens opacos, comprobados contra colisión en el registro; un hueco no es observable | ninguna; documentada |
-| G3 | ámbitos de porción de evaluación Locus (`LocusEvaluationSession2D`) | evaluación de curvas | benigna: identificadores únicos; un hueco no es observable | ninguna; documentada |
-| G4 | contador de identificadores de elementos de construcción | por aplicación (`App.getNextCeIDcounter`), no por JVM | benigna: orden monótono de creación del documento | ninguna; documentada |
-| G5 | archivos temporales de los estados Undo del historial temporal | barrera, registro síncrono, restauración | efecto externo duradero si quedaran | se borran en el punto de linealización y en la restauración; prueba BT-65 |
-| G6 | anfitrión auxiliar: marcos registrados (`GeoGebraFrame`), preferencias, estado estático de aplicación | paso 4 | efecto externo si quedara un marco, una instancia o una escritura de preferencias | el anfitrión se desecha con sus marcos en toda salida (éxito, Cancel, fallo); no escribe preferencias del usuario; prueba BT-65; inventario completado en I0 |
-| G7 | último directorio del selector de archivos | elección del archivo, antes de la transacción | comportamiento existente de la importación, no transaccional | sin cambio |
-| G8 | registro de diagnóstico (`Log`) | todo el lote | diagnóstico, sin efecto en operaciones posteriores | sin cambio |
+| G1 | índices de `AutoColor` | recarga nativa de la restauración (§12.8) tras Cancel o fallo; Undo/Redo ordinarios | **mutación global indebida** si queda tras una cancelación o un fallo | **prevención** en la preparación y la confirmación: la ruta R2 no consume el índice (medido; prueba de regresión); **aislamiento del consumo** de la restauración, aplicado sólo con exclusividad afirmada (contrato §12.12): la recarga en un único evento del hilo de eventos de la transacción, con los diálogos de error desactivados, un contador de eventos despachados durante la recarga y ninguna mutación de construcción fuera del hilo de eventos (todos los consumidores son mutaciones de construcción; el paso 4 en el hilo de eventos); dentro de ese evento la transacción lee el siguiente color de cada esquema sin desplazarlo (`getNext(false)`) y, en un `finally` tras la recarga, avanza el esquema con la API pública hasta que ese color vuelve a ser el siguiente; no restaura nunca un valor capturado antes (el consumo de otros documentos entre porciones se conserva); si hubo un despacho anidado no compensa e informa. Undo y Redo de un lote confirmado conservan el comportamiento heredado (deuda O-23) |
+| G2 | secuencia global de fuentes de tokens espaciales (`DefaultSpatialTokenSource`); ámbitos de porción Locus (`LocusEvaluationSession2D`); contador de identificadores de elementos, por aplicación (`App.getNextCeIDcounter`) | anfitrión auxiliar y documento vivo | benignos: identificadores opacos o únicos, comprobados contra colisión donde corresponde; un hueco no es observable | ninguna; documentados |
+| G3 | archivos temporales de los estados Undo del historial temporal y sus registros `deleteOnExit` | barrera, registro síncrono, restauración | efecto externo duradero si quedaran | se borran en el punto de linealización y en la restauración; las entradas `deleteOnExit` son el comportamiento heredado de todo almacén Undo (benignas); prueba BT-65 |
+| G4 | anfitrión auxiliar: marcos registrados (`GeoGebraFrame`), su `KeyEventDispatcher` y sus oyentes AWT, la instancia activa, la lista de archivos recientes, preferencias, estado de aplicación del proceso | paso 4 | efecto externo si quedara algo de ello | ayudante oculto de Insertar archivo creado, usado y liberado en el hilo de eventos (`newInsertionHelper`/`releaseInsertionHelper`, reglas H-1 a H-3) en toda salida y antes de declarar el estado terminal; prueba BT-65 |
+| G5 | último directorio del selector de archivos; registro de diagnóstico (`Log`) | elección del archivo, antes de la transacción; todo el lote | comportamiento existente de la importación; diagnóstico | sin cambio |
 
 La implementación completa el inventario (DB-33, BT-61) y añade todo efecto comparable que
 encuentre.
@@ -78,20 +83,20 @@ detiene con una hoja de decisión.
 |---|---|---|
 | DB-1, DB-2, DB-17 | adopción condicionada del contrato consolidado, de las enmiendas focales y de la ADR 0046 en N2, sólo si se cumplen las nueve condiciones | instrucción §4.1 |
 | DB-20 | autorización condicionada de I0 (§5) e I1 (§6) sobre una rama descendiente del SHA adoptado en N2 | instrucción §5, §6, §14 |
-| DB-12 | techo de memoria: la lectura (a) de C-4 aprobada en R-c (50 % del heap máximo) aplicada al pico transitorio previsto; coeficientes medidos en el producto (BT-35); ningún límite numérico de objetos extrapolado de un corpus insuficiente; advertencia de memoria en la estimación | C-4 ratificada (AD-1 y cierre conjunto INTEROP); instrucción §6 «Seguridad y recursos» y DB-32 |
+| DB-12 | **corregida en N2**: sin fracción fija del heap (la lectura (a) de C-4 es un criterio de aceptación del ciclo del almacén, no un techo de lote) ni límite numérico de objetos; rechazo antes de mutar sólo cuando la predicción calibrada en el producto, con su margen medido, dice que la operación, su rollback o una recarga posterior del documento resultante no pueden completarse en el heap disponible; advertencia de memoria en la estimación | instrucción §6: «Ante recursos insuficientes, fallar de forma segura antes de mutar cuando sea posible»; «sin extrapolar límites numéricos desde corpus insuficientes»; DB-32 «advertencias de memoria y recursos» |
 | DB-28 | integrada en la estimación como parte de la «complejidad relevante» | DB-32 |
 | DB-29 | elección técnica: un aplazamiento tras la espera acotada y después rechazo antes de mutar; las dos opciones conservan todas las garantías (nunca se absorbe un almacén ajeno) | contrato §12.7 paso 1; instrucción §11 (diseño interno coherente con el contrato) |
 | DB-6 | Redo rechazado atómicamente con mensaje ante id duplicado o presupuesto superado | «Se mantienen … los presupuestos de seguridad vigentes» (DB-32); atomicidad y presupuesto de R-c §5.3 |
 | DB-23 | si la implementación no demuestra la restauración completa para una clase de documento, el modo con construcciones se rechaza en ella | DB-25a propiedad 6 («rollback íntegro»); instrucción §6 «Recursos y estados documentales anteriores preservados» |
 | DB-4 | Undo sólo en el modo con construcciones; la importación sólo de referencias sigue fuera de Undo | instrucción §6: «La excepción de Undo del lote no convierte R-c en parte del Undo ordinario de todas las operaciones» |
-| DB-8 | tolerancia por referencia propuesta por AX-D6 (`RELATIVE` con `f = 10^-5` editable) y `ABSOLUTE` opcional; `ε_r` y `ε_abs` en unidades del modelo | instrucción §6: «Tolerancia propuesta AX-D6, editable y expresada en unidades del modelo»; AD-3 |
+| DB-8 | tolerancia por referencia propuesta por AX-D6 (`RELATIVE` con `f = 10^-5` editable) y `ABSOLUTE` opcional; `ε_r` y `ε_abs` en unidades del modelo; **corregida en N2**: la estimación muestra el rango de las `ε_r` en unidades del modelo antes de aceptar (AX-D6: propuesta visible, editable, nunca aplicada en silencio) | instrucción §6: «Tolerancia propuesta AX-D6, editable y expresada en unidades del modelo»; AD-3 |
 | DB-19 | aproximación desactivada por defecto | AGENTS §1.8 (ninguna aproximación silenciosa); instrucción §6 «Aproximación opcional» |
 | DB-9 | ningún cambio automático de grado | AX-D6 (deducida) |
 | DB-13 | elección de modo dentro del flujo «Importar referencia DXF…» | instrucción §6 «Diálogo de importación. Opciones de conversión y aproximación» |
-| DB-14 | opción de presentación «ocultar referencias convertidas», desactivada | no sustantiva: atributo de visibilidad del registro de R-c §5 |
+| DB-14 | **retirada en N2**: la opción no se ofrece en v1 | ninguna fuente autoral; `cedg-reference-store/v1` §7 admite los registros importados visibles |
 | DB-15 | informe sólo en memoria | D-R1-5 |
 | DB-16 | sin indicador de novedad; madurez formal en el cierre del autor | D-R1-10 (precedentes RC-D14 y AX-D10) |
-| DB-18 | `ORDINARY`, `STATIC + PHASE PRE-G9B-MAINT-A-DXF-BATCH + INTEGRATION`, `FINAL` no ejecutado, `GUIDE_IMPACT = UPDATE`, smokes SMK-1 a SMK-9 | instrucción §8 |
+| DB-18 | `ORDINARY`; etiqueta de planificación `INTEGRATED_PHASE` = `STATIC + PHASE PRE-G9B-MAINT-A-DXF-BATCH + INTEGRATION` según el registro ejecutable vigente; `FINAL` no ejecutado; `GUIDE_IMPACT = UPDATE`; smokes SMK-1 a SMK-9 | instrucción §8 («ejecutar las PHASE correspondientes e INTEGRATION según los contratos canónicos»; «No ejecutar FINAL»); no la parte archivada de `verification-levels.md` |
 | DB-25b, DB-27 | superadas | política del 2026-11-29 |
 
 ## 4. Límites
