@@ -10,6 +10,15 @@
 | Evidencia | `artifacts/agent/dxf-batch-s0-r3-evidence/` (§20) |
 | Documentos revisados | contrato `cedg-dxf-batch-import/v1` revisión 6 (`BLOCKED ON DB-25`, decidible); ADR 0046 revisión 6; hoja DB revisión 6; matriz revisión 4; prompt candidato; informe S0 (nota R3) |
 
+> **Adenda (2026-11-29, posterior a este informe).** La política autoral «Revisión de DB-25: política
+> de admisión y duración» sustituye el rechazo por tiempo por una estimación con aceptación
+> explícita. La [revisión conjunta de DB-25a y DB-25b](pre_g9b_maint_a_dxf_batch_db25_policy_review.md)
+> determina que A2 necesitaba una adaptación focal (confirmación por porciones con Cancel entre
+> ellas, A2-I), la caracteriza con una sonda nueva (latencia del EDT p99 ≤ 152 ms durante
+> confirmaciones de hasta 32 s, frente a 9,4 s de bloqueo para 800 referencias en un solo evento) y
+> lleva el contrato a la revisión 7, `READY FOR AUTHOR ADOPTION`. DB-25b y DB-27 quedan superadas.
+> El estado de salida de S0-R3 que figura abajo describe el momento de este informe.
+
 ## 0. Resumen
 
 0. **Estado de salida.** La comparación de arquitecturas queda establecida y DB-25 es decidible; la
