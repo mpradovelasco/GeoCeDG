@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | **NORMATIVE CANDIDATE — READY FOR AUTHOR ADOPTION** (revision 7, 2026-11-29, after the author's policy of estimate and explicit acceptance, §1.5, and the [joint review of DB-25a and DB-25b](../../../docs/validation/pre_g9b_maint_a_dxf_batch_db25_policy_review.md)). `selfApproved=false`. Nothing here is adopted, approved or authorized. The policy removes the time-based refusal that revision 6 needed; A2 is adapted focally: the confirmation runs in time-bounded slices with Cancel between them and the complete rollback of §12.8 (A2-I, §12.5, §12.9). Adoption needs the author decisions DB-1, DB-2, DB-17, DB-25a, DB-32, DB-33 (reading of obligation 6: provisional objects visible during the confirmation, not confirmed) and DB-34 (verification in a real Desktop window as the first gate of the implementation) (§20). The contract contradicts the approved `cedg-reference-store/v1` (§0, §7, §13, §16) on purpose, to meet author decision 3; it cannot be implemented before the author adopts it with the amendments of Annex A. The implementing increment `PRE-G9B-MAINT-A-DXF-BATCH` is not authorized |
+| Status | **NORMATIVE CANDIDATE — READY FOR AUTHOR ADOPTION** (revision 7, 2026-11-29, after the author's policy of estimate and explicit acceptance, §1.5, and the [joint review of DB-25a and DB-25b](../../../docs/validation/pre_g9b_maint_a_dxf_batch_db25_policy_review.md)). `selfApproved=false`. Nothing here is adopted, approved or authorized. The policy removes the time-based refusal that revision 6 needed; A2 is adapted focally: the confirmation runs in time-bounded slices with Cancel between them and the complete rollback of §12.8 (A2-I, §12.5, §12.9). DB-33 is **decided by the author** (2026-11-29, §1.6): progressive display of provisional constructions with strict transactional isolation (§12.11). Adoption needs the author decisions DB-1, DB-2, DB-17, DB-25a, DB-32 and DB-34 (verification in a real Desktop window as the first gate of the implementation) (§20); DB-33 by itself authorizes neither the implementation nor the adoption. The contract contradicts the approved `cedg-reference-store/v1` (§0, §7, §13, §16) on purpose, to meet author decision 3; it cannot be implemented before the author adopts it with the amendments of Annex A. The implementing increment `PRE-G9B-MAINT-A-DXF-BATCH` is not authorized |
 | Contract identifier | `cedg-dxf-batch-import/v1` |
 | Base | `a494e1286d2d83bf16ca3c724ac30522abf94f0f` (tree `83f74bdecd4e1125b4254503a368addb34c93007`): local, unpublished merge of the published `main` `a59f1faf12f900405c64209f719496c33b41dae1` into the DXF-BATCH-N0/S0 candidate `b8d969bab5eafbf88b11efb0e335d4e7eb6b82d7`; the product code is that of `main` |
 | Architectural layer | Orchestration outside the geometric kernel (AGENTS §4: «orchestration, batch analysis, validation, or reporting»; «an import/export adapter»): a pure batch model in the importer packages, an additive batch-creation mode of the conversion service, a Desktop controller, and one GeoCeDG-owned Undo companion (§12.6) |
@@ -10,7 +10,7 @@
 | Companion documents | [S0-R3 characterization report](../../../docs/validation/pre_g9b_maint_a_dxf_batch_s0_r3_characterization_report.md); [S0 characterization report](../../../docs/validation/pre_g9b_maint_a_dxf_batch_s0_characterization_report.md) (revisions 1 and R2); [validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md); [author decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md); [candidate implementation prompt](../../../.github/prompts/tasks/pre-g9b-maint-a-dxf-batch-implementation.prompt.md) |
 | Contracts it composes | [`dxf-spline-reference/v1`](dxf-spline-reference.md); [`cedg-reference-store/v1`](reference-store.md); [`dxf-spline-approximation/v1`](dxf-spline-approximation.md) with amendments AX-D6, D-INT-1, KD-1; [`bspline-2d/v1`](../curves/bspline-2d.md); interplay with [`cedg-reference-export/v1`](../export/dxf-reference-export.md) |
 | Proposed amendments | Annex A (text proposed here; no approved specification is edited by this increment) |
-| History | Revision 1 (N0 draft): chunked cancellable creation. Revision 2: one non-cancellable creation block (rejected by the author). Revision 3: eight-step composite transaction after the author's focal resolution (§1.3). Revisions 4–5: S0-R2 evidence; blocked on DB-25 because the exact commit route was timed only for one reference. **Revision 6**: S0-R3 measured every commit route with defined curves at 1 to 2 400 references, on simple, preexisting and control-layout documents; the whole-construction reload of an auxiliary copy (the route of revisions 3–5) is withdrawn (§12.10); the commit creates the prepared constructions directly in the live document inside one event-thread event, bounded by an admission policy and a commit deadline (§12, §15). **Revision 7** (same day): the author's policy of estimate and explicit acceptance (§1.5) replaces the time-based refusal; the confirmation runs in time-bounded slices with Cancel between them (A2-I); the deadline, `T_COMMIT_MAX` and DB-25b are withdrawn |
+| History | Revision 1 (N0 draft): chunked cancellable creation. Revision 2: one non-cancellable creation block (rejected by the author). Revision 3: eight-step composite transaction after the author's focal resolution (§1.3). Revisions 4–5: S0-R2 evidence; blocked on DB-25 because the exact commit route was timed only for one reference. **Revision 6**: S0-R3 measured every commit route with defined curves at 1 to 2 400 references, on simple, preexisting and control-layout documents; the whole-construction reload of an auxiliary copy (the route of revisions 3–5) is withdrawn (§12.10); the commit creates the prepared constructions directly in the live document inside one event-thread event, bounded by an admission policy and a commit deadline (§12, §15). **Revision 7** (same day): the author's policy of estimate and explicit acceptance (§1.5) replaces the time-based refusal; the confirmation runs in time-bounded slices with Cancel between them (A2-I); the deadline, `T_COMMIT_MAX` and DB-25b are withdrawn. Same day, the author decision DB-33 (§1.6) is incorporated: provisional objects with strict isolation (§12.11) |
 | Evidence | S0: `artifacts/agent/dxf-batch-s0-evidence/` (`SHA256SUMS.txt` `a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764` + `SHA256SUMS-addendum.txt` `57f6290930470b3c1338cd0b9f4e0fee4597df8828cec67c3bb986114ce91df3`); S0-R2: `artifacts/agent/dxf-batch-s0-r2-evidence/` (`SHA256SUMS.txt` `58b005612d8f9239307cde666894c28f77abda38d1776d51f727792d9cc1b550`); **S0-R3**: `artifacts/agent/dxf-batch-s0-r3-evidence/` (manifest and hashes in the [S0-R3 report](../../../docs/validation/pre_g9b_maint_a_dxf_batch_s0_r3_characterization_report.md) §20). All figures come from one workstation (24 logical processors, 32 GiB) and a Desktop test JVM (Java 17, G1, explicit heap); «demonstrated» means «observed in the cited probe, on a probe model, at the cited size», never a product guarantee |
 
 ## 0. Status and boundary
@@ -126,6 +126,42 @@ text in the [joint review](../../../docs/validation/pre_g9b_maint_a_dxf_batch_db
 > Una duración estimada elevada no será, por sí sola, causa de inadmisión.
 > La política no autoriza modificar los presupuestos actuales de R-c ni las precondiciones de las familias geométricas.
 
+### 1.6 Author decision DB-33 of 2026-11-29 (verbatim)
+
+Author instruction «GeoCeDG — Decisión autoral DB-33», 2026-11-29:
+
+> **APRUEBO la opción A: visualización progresiva de construcciones provisionales durante la importación automática DXF, con aislamiento transaccional estricto.**
+>
+> La visualización de objetos durante la confirmación por porciones no constituye una publicación parcial de resultados CeDG.
+>
+> Los objetos provisionales deberán distinguirse visualmente y permanecer bajo control exclusivo de la transacción hasta su confirmación global.
+>
+> Mientras el lote esté abierto, no podrán ser utilizados como resultados confirmados por herramientas, scripts, API, operaciones documentales, mecanismos externos de observación ni otros consumidores de la construcción. Tampoco deberán producir cambios duraderos o no reversibles en objetos preexistentes.
+>
+> La implementación deberá garantizar que:
+>
+> **Confirmación:** el lote completo se confirma una sola vez, con un único Undo/Redo y conservación de las identidades semánticas correspondientes.
+>
+> **Cancelación:** todas las construcciones provisionales y sus efectos transaccionales desaparecen, restaurándose íntegramente el estado documental anterior. El producto no declara la cancelación completada hasta concluir y verificar la restauración.
+>
+> **Persistencia:** nunca se guarda ni exporta un documento parcialmente confirmado. Las rutas API, scripts y acciones de interfaz que pudieran acceder a ese estado deberán quedar controladas.
+>
+> **Presentación:** se mostrará claramente «Importación en curso — cambios provisionales», junto con el progreso y la opción Cancelar. Durante la restauración se indicará que el documento se está recuperando, sin declarar prematuramente su disponibilidad.
+>
+> **Aislamiento:** si las construcciones provisionales se insertan directamente en `Construction`, deberá demostrarse que ninguna ruta externa puede tratarlas como confirmadas. No basta con bloquear Guardar y Exportar en el menú.
+>
+> La validación deberá incluir pruebas automáticas y un smoke en una ventana real de Desktop, especialmente sobre capacidad de respuesta, aislamiento, Undo/Redo, persistencia y cancelación en distintos momentos.
+>
+> Si no puede demostrarse el aislamiento, no se autoriza degradar silenciosamente esta garantía: deberá presentarse una alternativa de visualización que no exponga estado geométrico parcialmente confirmado.
+>
+> **DB-33 queda decidida conforme a estas condiciones.**
+>
+> Autorizo incorporar esta decisión al contrato candidato `cedg-dxf-batch-import/v1`, a la ADR 0046, a la matriz de validación y al prompt futuro de implementación.
+>
+> Esta decisión no autoriza por sí sola la implementación productiva ni la adopción global del contrato DXF-BATCH.
+
+Its conditions are normative in §5.1, §5.3, §12.8, §12.11, §13 and §16.
+
 ## 2. Authority
 
 AGENTS §1 (1, 3, 7, 8, 10), §4, §5, §9, §13, §16, §17. `dxf-spline-reference/v1` §1 to §9,
@@ -194,11 +230,12 @@ and acceptance of the author's policy of 2026-11-29 (§1.5):
 
 Steps 1 to 5 publish **nothing**: no reference enters the live store and no object enters the
 live construction; a Cancel during them is a discard and the document is, by construction, in its
-complete prior state (S0-R3 M01–M05). During step 6 the created objects are **provisional**: they
-are not in the Undo history, the document cannot be saved, exported, closed or undone, the
-progress dialog states «import in progress — not confirmed», and listeners, scripts and animations
-are suspended (§12.5 step 1; reading DB-33 of the author's obligation 6). A Cancel or a failure
-during the slices restores the complete prior state (§12.8). After step 8, Undo is the way to
+complete prior state (S0-R3 M01–M05). During step 6 the created objects are **provisional** (DB-33,
+decided, §1.6): they are distinguished visually, stay under the exclusive control of the
+transaction, are not in the Undo history, and no route — tool, script, API, document operation,
+external observer or other consumer — can use them as confirmed results (§12.11). A Cancel or a
+failure during the slices makes them and every transactional effect disappear and restores the
+complete prior state, declared only once verified (§12.8, §12.11). After step 8, Undo is the way to
 revert the batch (§12.6).
 
 Terminal states: `COMPLETED`; `CANCELLED` (before or during the confirmation); `REFUSED` (global
@@ -215,7 +252,7 @@ live document and committed by **reloading** its whole construction; S0-R3 withd
 (§12.10). Revision 6 committed in one event-thread event bounded by a time-based refusal and a
 deadline; the author's policy of 2026-11-29 removed the time-based refusal, and revision 7 runs
 the confirmation in time-bounded slices (the chunked mechanism characterized as alternative B,
-now with the provisional objects not presented as confirmed, DB-33). The 40 000-object figure of an early draft was an
+now with the provisional objects isolated as §12.11 requires, DB-33). The 40 000-object figure of an early draft was an
 unvalidated linear extrapolation, never a limit (§15).
 
 ### 5.3 Estimate, acceptance, user-interface state machine, cancellation and transaction token
@@ -225,8 +262,8 @@ unvalidated linear extrapolation, never a limit (§15).
 | `PROCESSING` (step 1) | «Reading…» | enabled | classified → `AWAITING_ACCEPTANCE` |
 | `AWAITING_ACCEPTANCE` (step 1b; again after step 5 only under DB-32) | the estimate (§12.9): admitted references, exact conversions, predicted approximations, resulting objects, receiving document, predicted duration **as a range**, stated as an estimate and not a guarantee; predicted Undo/Redo latency of the resulting document | «Cancel» / «Import» | Import → `PROCESSING` (steps 2–5); Cancel → `CANCELLED` |
 | `PROCESSING` (steps 2–5) | «Preparing… n / N entities» | enabled | worker done → `CONFIRMING` (posted); Cancel → `CANCELLED` at once (nothing was published) |
-| `CONFIRMING` (step 6 slices) | «Confirming… k / N — import in progress, not confirmed», progress and remaining-time estimate | **enabled** | last slice done → `FINALIZING`; Cancel or failure → `RESTORING` |
-| `RESTORING` | «Restoring the document…» (repainted before the restoration starts) | removed (already requested) | restoration done → `CANCELLED` or `ROLLED_BACK` |
+| `CONFIRMING` (step 6 slices) | «Importación en curso — cambios provisionales» / «Import in progress — provisional changes», progress «k / N», remaining-time estimate and **Cancel**; the provisional objects visibly distinguished (§12.11) | **enabled** | last slice done → `FINALIZING`; Cancel or failure → `RESTORING` |
+| `RESTORING` | «Recuperando el documento…» / «Recovering the document…» (repainted before the restoration starts); the document is not declared available | removed (already requested) | restoration done **and verified** (§12.11) → `CANCELLED` or `ROLLED_BACK` |
 | `FINALIZING` (final phase) | «Finalizing…» (repainted before the final phase starts) | removed | success → `COMPLETED`; failure → `RESTORING` |
 | `COMPLETED` (step 8) | «Import completed» + report; Undo available | removed | — |
 | `CANCELLED` | «Import cancelled; the document is unchanged» | removed | — |
@@ -601,7 +638,9 @@ absence of pending tasks of the transaction (§12.7).
 **Route.** The temporary baseline of the barrier is the rollback log; restoration loads it
 through the **native Undo reader** (B14), followed by the closing baseline, the re-attachment
 of the original history and the identity, file, session state and saved flag (§12.7 steps 3–5).
-Generic XML replay is never used (B7).
+Generic XML replay is never used (B7). **Verification before declaring the end** (DB-33): the
+restored construction XML digest must equal the digest captured at `E_begin`, and the compared
+session fields their captured values; only then is the batch `CANCELLED` or `ROLLED_BACK` (§12.11).
 
 | Fact (S0-R3 unless stated) | Status |
 |---|---|
@@ -654,18 +693,73 @@ labelled as an estimate, never as a guarantee. A remaining-time estimate is upda
 |---|---|---|
 | **A1** prepare in a copy of the live document, commit by reloading its whole construction (revisions 3–5) | exact at every size; commit 0.34 / 0.67 / 1.46 / 3.3 / 8.5 s at 1 000 / 2 000 / 4 000 / 8 000 / 16 000 resulting objects | **impossible on control-layout documents** (the copy is refused: `CU8_LAYOUT_CONTEXT`, B7); recreates every preexisting object; cost proportional to the **whole** resulting document; one event-thread block |
 | **A2 in one event** (revision 6) | exact; 800 `P6` blocked the event thread 9.4 s (140 latency samples above 5 s) | without a time-based refusal — which the author's policy removes — a long accepted confirmation blocks the event thread for its whole duration: no Cancel, no repaint, «not responding» |
-| **B with nothing visible** (views detached during the slices) | blank canvas during the confirmation; re-add of every view after the LP (1.3 s at 400 references, more for larger documents) | a long non-cancellable block at the end; option B of DB-33 |
+| **Nothing visible** (views detached during the slices; option B of DB-33) | blank canvas during the confirmation; re-add of every view after the LP (1.3 s at 400 references, more for larger documents) | not chosen by the author (DB-33 = A); kept as a fallback of §12.11 if the isolation cannot be demonstrated |
 | **C alone** admission without a transaction | — | not a transaction mechanism; memory admission retained (§15) |
 | Fragment import of prepared elements | curves undefined (`definedApplicable=0`, control E1F) | not exact (B7, B11) |
 
 The adopted confirmation is the chunked mechanism characterized as alternative B, applied to the
-prepared data of A2, with the provisional objects not presented as confirmed (DB-33).
+prepared data of A2, with the provisional objects isolated as §12.11 requires (DB-33, decided).
+
+### 12.11 Provisional objects and their isolation (DB-33, decided 2026-11-29)
+
+**Rule.** The objects created by the confirmation slices are **provisional** until the
+linearization point. Their progressive display does not constitute a partial publication of CeDG
+results (§1.6). They are distinguished visually and stay under the **exclusive control of the
+transaction** until its global confirmation: while the batch is open, no tool, script, API,
+document operation, external observation mechanism or other consumer of the construction may use
+them as confirmed results, and they must not cause durable or irreversible changes to preexisting
+objects. A provisional object becomes an ordinary construction only at the LP, together with all the
+others of the batch (§12.5 step 3).
+
+**Isolation obligation.** Because the provisional objects are inserted directly into
+`Construction`, the implementation **demonstrates** that no external route can treat them as
+confirmed; blocking Save and Export in the menu is not enough. The demonstration is an inventory of
+every route that can read, use, persist, export or observe the construction while the batch is open,
+each route with its code location, its control and an automatic test (BT-61), plus the smoke of a
+real Desktop window (SMK-9). The inventory covers at least:
+
+| Route class | Known entry points at the base (to be completed by the inventory) | Required control while the batch is open |
+|---|---|---|
+| user input and tools | canvas, toolbar, menus, style bar, context menus, Algebra input | blocked by the application-modal progress dialog; verified in a real window |
+| keyboard shortcuts | `AppD` is a global `KeyEventDispatcher` (`AppD:250`, `dispatchKeyEvent` `AppD:4026`) feeding `GlobalKeyDispatcherD` (save, undo, redo, copy, print, delete, select-all …) | no shortcut acts on the construction or the document: verified per shortcut |
+| drag and drop | `FileDropTargetListener`, transfer handlers of the views and the input bar | refused |
+| document operations | New, Open, Insert File, Save, Save As, export (image, PDF, SVG, DXF, reference DXF), print, clipboard copy, the reference manager | refused at a **central guard** of the GeoCeDG application (not only menu state), with a visible reason |
+| window lifecycle | `windowClosing` (`AppD:605`), `AppD.exit` (`AppD:3096`), session end | the document is never saved in a provisional state: close and exit are refused or first cancel and restore |
+| scripts and API | update and click scripts, global scripts, JavaScript listeners, `GgbAPI` mutation and read paths, the CAS | scripts blocked and listeners suspended (renewed after every native load, §12.7); API calls that would read or change the construction refused or deferred |
+| observers of the construction | every `View` attached to the kernel (Graphics, Algebra, Construction Protocol, spreadsheet, properties, the event dispatcher), GeoCeDG observers (expert review, control-layout workspace, line memory, reference manager) | display-only views may show the provisional objects with their provisional style; every other observer suspended or proven inert |
+| timers and background work | animations, Construction Protocol playback, animated zoom (stores Undo), input-bar preview, expert inspection worker and timer | stopped or deferred during the confirmation |
+| Undo and Redo | Undo/Redo actions and shortcuts | inert: kernel Undo inactive, temporary history only (§12.7) |
+| state outside the document | the JVM-global automatic colour index (`AutoColor.CURVES`, private and without reset: creating curves advances it); retired spatial tokens; Undo temporary files | classified in the inventory: no effect on preexisting objects or on the document; an effect that survives a cancellation is reported, and avoided where the family allows it (explicit colour before labelling) |
+
+**Visual distinction.** During the slices the provisional curves carry a provisional appearance (for
+example a distinct line style or opacity) or another marker that the views render. Before the batch
+command is stored (§12.5 step 3 a) every provisional object receives its definitive appearance, and the
+confirmed serialization equals that of an ordinary creation of the same construction (BT-62).
+
+**Cancellation and restoration.** A Cancel or a failure makes every provisional construction and
+every transactional effect disappear (§12.8). The product does not declare the cancellation complete
+(`CANCELLED`, or `ROLLED_BACK` after a failure) until the restoration has finished **and has been
+verified**: the restored construction XML digest equals the digest captured at `E_begin`, and the
+compared session fields (§12.8) equal their captured values; otherwise the last-resort isolation of
+§12.8 runs (BT-63). During the restoration the interface states that the document is being recovered
+and does not declare it available.
+
+**Persistence.** A partially confirmed document is never saved or exported, by any route.
+
+**If the isolation cannot be demonstrated.** The guarantee is not degraded silently. The
+implementation stops and presents an alternative display that does not expose partially confirmed
+geometric state, for the author's decision, for example: (F-1) the provisional objects are created
+hidden from every view and API, and the progress is drawn by a preview overlay computed from the
+prepared data (step 4), which is not part of the construction; (F-2) nothing is displayed during the
+slices (views detached, §12.10).
 
 ## 13. Persistence and provenance
 
 - **No new persisted data.** Each construction carries the provenance block of
   `dxf-spline-approximation/v1` §10 unchanged; each reference is an ordinary record of
   `cedg-reference-store/v1` §5. The document format, store schema and family grammar do not change.
+- **No partial persistence** (DB-33): a partially confirmed document is never saved or exported, by
+  any route (§12.11).
 - **No batch history.** No batch id, report or failure is written to the document or the store
   (D-R1-5); the companion lives only in the Undo history, which is not persisted.
 - **Save and reopen** (S0 P06; S0-R3 persistence checks at 20 and 200 references): after a
@@ -755,8 +849,10 @@ log-log slopes of the commit time against the resulting object count rise from 1
   of the resource policy use. Invalid values are refused in the dialog with the typed cause.
 - **Progress:** application-modal, non-blocking for the event thread; the state machine of §5.3:
   the estimate and acceptance dialog; Cancel enabled during the whole of `PROCESSING` and
-  `CONFIRMING` (provisional objects stated as not confirmed); «Restoring the document…» and
-  «Finalizing…» repainted before those phases; no state is shown as completed before
+  `CONFIRMING`, which states «Importación en curso — cambios provisionales» with the progress and
+  shows the provisional objects visibly distinguished (§12.11); «Recuperando el documento…» and
+  «Finalizing…» repainted before those phases, the document never declared available during the
+  restoration; no state is shown as completed before
   `COMPLETED`.
 - **Result:** summary per outcome, **Details…**, **Open reference manager**; a refused Redo shows
   its cause. EN/ES through the existing resources; no novelty flag (DB-16).
@@ -772,6 +868,7 @@ at the cited size; it is never a product guarantee until the matrix case passes 
 | commit cost and its terms | tables §12.5, §15.3; Protocol notification dominant when active (B8; one size measured) | measured; no complexity claim |
 | cancellation moments of the author's §8 | M01–M06, chunk and slice cancellations | demonstrated |
 | responsiveness and cancellation during a long confirmation (policy obligations 5 and 7) | slice probe ([joint review](../../../docs/validation/pre_g9b_maint_a_dxf_batch_db25_policy_review.md) §4): longest slice 114–160 ms, event-thread latency p99 ≤ 152 ms during confirmations of 2.8–32 s, against 9.4 s of block for 800 references in one event; Cancel at 50 % and 90 % rolled back completely; restoration 73 ms to 2.1 s (prior document up to 5 001 objects) | demonstrated in the windowless test host; a real Desktop window is the first implementation gate (BT-59, DB-34) |
+| isolation of the provisional objects (DB-33, §12.11) | the probes only showed that the objects are visible between slices (chunk probe) and that the rollback restores the compared state; no route inventory was made | **not demonstrated**: route-by-route inventory and tests (BT-61), visual distinction and definitive appearance (BT-62), verified restoration before declaring the cancellation (BT-63), real-window smoke (SMK-9) |
 | late tasks, stale and late transactions | M07–M14, M19–M21 with negative controls M08c, M13 and M20 | demonstrated on the product Undo manager with a probe-only synchronous store method; the token's necessity beyond the terminal-state check not probed (§5.3); residual risk BT-51 |
 | non-trivial histories | M16 (rollback with prefix and Redo state), M17 (commit keeps the prefix objects, removes the Redo state), M18 (full history pruned to 100 at the LP) | demonstrated |
 | complete state, control layout, native inputs | state probe, RB, M08–M11, M16 | demonstrated for the compared fields (§12.8); active view and other session items restored by §12.7 step 4 but not compared; other metadata pending (BT-36) |
@@ -791,7 +888,7 @@ large document costs one reload of that document, independently of the batch.
 
 ## 18. Tests and smokes
 
-Cases `BT-1` to `BT-60` and the author smoke script `SMK-1` to `SMK-8` of the
+Cases `BT-1` to `BT-63` and the author smoke script `SMK-1` to `SMK-9` of the
 [validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md);
 the applicable S0, S0-R2 and S0-R3 probes become registered Desktop tests (the negative
 regressions — no closing baseline, no stale-event guard, no quiescence re-check at the LP, whole
@@ -809,7 +906,12 @@ a `VERIFICATION_ESCALATION_REQUEST` and an author decision before code (DB-18); 
 commit that is not exact; a confirmation slice longer than the slice budget plus one entity, or a non-cancellable phase
 other than the final phase and the restoration of an accepted cancellation (§12.9); a duration used
 as a cause of refusal; provisional objects presented as confirmed, or Save, Export, close, Undo or
-scripting-API mutation possible during the confirmation (§5.1, DB-33); a commit that reloads the
+scripting-API mutation possible during the confirmation; any route — tool, script, API, document
+operation, external observer or other consumer — that can treat a provisional object as confirmed,
+or an isolation that cannot be demonstrated (then the alternative display of §12.11 is presented to
+the author, never a silent degradation); a cancellation declared complete before the restoration is
+finished and verified; a durable or irreversible change to a preexisting object caused by the
+provisional objects (§5.1, §12.11, DB-33); a commit that reloads the
 live document through generic XML (§12.10); a
 quiescence wait held under the Undo manager's monitor, or a foreign pending store absorbed or
 invalidated by the batch; a linearization splice that leaves a failure without its rollback log
@@ -830,10 +932,10 @@ condition until the author adopts Annex A (DB-2).
 Open decisions, with options, recommendations and evidence, are in the
 [author decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md)
 (revision 7). DB-10 records the author decision of 2026-11-27. The author's policy of 2026-11-29
-(§1.5) supersedes DB-25b and DB-27. DB-25a carries the recommendation A2-I (A2 with the
-confirmation in time-bounded slices, Cancel between them, estimate and acceptance); DB-32 (moment
-of the acceptance), DB-33 (reading of obligation 6) and DB-34 (real-window verification as the
-first implementation gate) are new; DB-12 (memory ceiling and model calibration) and DB-29
+(§1.5) supersedes DB-25b and DB-27. **DB-33 is decided** (§1.6): option A with strict isolation (§12.11).
+DB-25a carries the recommendation A2-I (A2 with the confirmation in time-bounded slices, Cancel
+between them, estimate and acceptance); DB-32 (moment of the acceptance) and DB-34 (real-window
+verification as the first implementation gate) are open; DB-12 (memory ceiling and model calibration) and DB-29
 (deferral on a pending store) stay open; DB-28 is folded into the estimate. None is fixed by this
 candidate.
 

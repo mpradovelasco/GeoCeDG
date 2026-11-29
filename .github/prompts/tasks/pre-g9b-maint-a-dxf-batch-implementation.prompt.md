@@ -3,10 +3,13 @@
 **CANDIDATE TASK PROMPT — PENDING AUTHOR REVIEW — IMPLEMENTATION NOT AUTHORIZED.** Written by
 `PRE-G9B-MAINT-A-DXF-BATCH-N0` (author instruction «GeoCeDG — PRE-G9B / GeoCeDG 1.2.3 — Encargo
 A», 2026-11-27, §9 and §13 A-2) and revised by `PRE-G9B-MAINT-A-DXF-BATCH-S0-R3` (author
-authorization of 2026-11-29, §12). It becomes executable only after **two separate author acts**:
+authorization of 2026-11-29, §12), then aligned with the author decision DB-33 of 2026-11-29
+(«Decisión autoral DB-33», which authorizes its incorporation into this future prompt and does not
+by itself authorize the implementation). It becomes executable only after **two separate author acts**:
 (1) the normative adoption of `cedg-dxf-batch-import/v1`, ADR 0046 and the amendments of the
-contract's Annex A (decisions DB-1, DB-2, DB-17, DB-25a, DB-32, DB-33, DB-34 of the
-[decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md));
+contract's Annex A (decisions DB-1, DB-2, DB-17, DB-25a, DB-32, DB-34 of the
+[decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md);
+DB-33 is already decided);
 and (2) an implementation authorization that names an **exact base commit and tree**
 (decision DB-20). Until both exist, nothing in this file authorizes code, tests, registry
 changes or commits. Where this prompt and the adopted contracts disagree, the contracts and the
@@ -15,18 +18,21 @@ author's instruction prevail.
 ```text
 selfApproved = false; authorApproved = false; implementationAuthorized = false
 PHASE_KIND   = PRODUCT INCREMENT — ORCHESTRATION OUTSIDE THE KERNEL (import adapter, Desktop, GeoCeDG Undo companion)
-DEPENDS_ON   = cedg-dxf-batch-import/v1 ADOPTED (revision 6 or later); ADR 0046 ACCEPTED; Annex A
+DEPENDS_ON   = cedg-dxf-batch-import/v1 ADOPTED (revision 7 or later, with DB-33); ADR 0046 ACCEPTED; Annex A
                amendments APPLIED (incl. cedg-reference-store/v1 §7.3 and the revised B-AX-1);
                S0 REVIEWED (evidence artifacts/agent/dxf-batch-s0-evidence/, SHA256SUMS.txt
                a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764), S0-R2 REVIEWED
                (artifacts/agent/dxf-batch-s0-r2-evidence/, SHA256SUMS.txt
                58b005612d8f9239307cde666894c28f77abda38d1776d51f727792d9cc1b550) and S0-R3 REVIEWED
                (artifacts/agent/dxf-batch-s0-r3-evidence/, manifest in the S0-R3 report §20);
-               DB-25a, DB-32, DB-33 and DB-34 decided (DB-25b and DB-27 superseded by the author's policy of
-               2026-11-29); the joint DB-25 review REVIEWED; RC, EXP, DXF1 and INTEROP-UX-R1 in the base
+               DB-25a, DB-32 and DB-34 decided (DB-33 decided 2026-11-29; DB-25b and DB-27 superseded by
+               the author's policy of 2026-11-29); the joint DB-25 review REVIEWED; RC, EXP, DXF1 and
+               INTEROP-UX-R1 in the base
 AUTHOR_DECIDED = DB-10 (2026-11-27): cancellation with complete rollback stays available while the
                import is shown as in progress; policy of 2026-11-29: estimate with uncertainty and
-               explicit acceptance, no duration-based refusal, R-c budgets and family preconditions unchanged
+               explicit acceptance, no duration-based refusal, R-c budgets and family preconditions unchanged;
+               DB-33 (2026-11-29): option A, progressive display of provisional constructions under strict
+               transactional isolation, demonstrated route by route (contract §1.6, §12.11)
 RESERVED     = the memory ceiling and the estimate calibration margin (DB-12) are fixed only by the
                author; the slice budget is a technical parameter (100 ms), never a refusal criterion;
                bspline-param-lsq-constants/v1 not edited
@@ -50,24 +56,30 @@ store is pending, suspension of kernel Undo, Construction Protocol notifications
 animations, Save/Export/close/Undo blocked), time-bounded **slices** creating the prepared
 constructions in the live document by route R2 through an additive batch mode of
 `DxfReferenceConversionService` (labels and spatial identities minted by the live document, the
-objects provisional and never presented as confirmed, DB-33), Cancel processed between slices,
+objects provisional, visibly distinguished and isolated under the conditions of §12.11, DB-33),
+Cancel processed between slices,
 per-curve verification bit for bit with the self-check repeated on the live objects, then the
-short final phase: the batch's single `UndoCommand` stored synchronously
+short final phase: the definitive appearance given to every provisional object, the batch's single
+`UndoCommand` stored synchronously
 into the temporary history and verified, the quiescence re-check under the monitor, the splice of
 the original prefix plus that command as the linearization point (step 7), store swap (§12.5,
 §12.7); the complete rollback of §12.8 (temporary baseline — never the current state — through the
 native Undo reader, listeners suspended again after every load, closing baseline, re-attachment,
 then store, UUID, file, selection, mode, active view, Construction Protocol step, script blocking
 and saved flag) for any Cancel or failure before the linearization point, declared only after
-every pending task finished or was invalidated; step 8 publishing the result only once the state is stable; classification by the
+every pending task finished or was invalidated and the restoration was verified (§12.11); the
+**isolation of the provisional objects** demonstrated by a route-by-route inventory with one test
+per route and a central transaction guard, never by menu state alone (§12.11); no partially
+confirmed document saved or exported by any route (§13); step 8 publishing the result only once the state is stable; classification by the
 existing `DxfConversionOffer`; exact conversion and optional approximation through the existing
 service and pure library with the per-reference tolerance of §6.3; per-entity atomicity and
 continuation (§11.1); global refusal (§11.2); the `BatchStoreDelta` companion and the crossing
 rule of §12.6, with minting against ids retained for Redo (§7); dialog, progress, cancel and
-result (§16), localized EN/ES; cases `BT-1` to `BT-60` of the
+result (§16), localized EN/ES; cases `BT-1` to `BT-63` of the
 [validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md),
-including the applicable S0, S0-R2 and S0-R3 probes turned into registered tests; the smoke guide
-for `SMK-1` to `SMK-8`. The manual procedure stays unchanged.
+including the applicable S0, S0-R2 and S0-R3 probes turned into registered tests; the real-window
+smoke `SMK-9` run with a real Desktop window harness; the smoke guide for `SMK-1` to `SMK-9`. The
+manual procedure stays unchanged.
 
 ```text
 CHANGE_ROUTE = ORDINARY; VERIFICATION_CLASS = INTEGRATED_PHASE (frozen by the author's
@@ -75,7 +87,7 @@ CHANGE_ROUTE = ORDINARY; VERIFICATION_CLASS = INTEGRATED_PHASE (frozen by the au
 PLANNED_ACCEPTANCE = STATIC + PHASE PRE-G9B-MAINT-A-DXF-BATCH + INTEGRATION (CORE + FOCUSED)
 INTEGRATION_COVERAGE = GeoCeDGUndoManager serves every GeoCeDG document: F3, CU7 and
                control-layout Undo suites, RC, EXP, DXF1 and the manual conversion
-GUIDE_IMPACT = UPDATE; FINAL = NOT PROPOSED; AUTHOR_SMOKE = SMK-1..SMK-8
+GUIDE_IMPACT = UPDATE; FINAL = NOT PROPOSED; AUTHOR_SMOKE = SMK-1..SMK-9
 ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio, the spatial identity
                registry or the kernel: stop and file a VERIFICATION_ESCALATION_REQUEST for an
                author decision; never escalate silently
@@ -137,12 +149,24 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio, the spati
   script blocking, `Kernel.setUndoActive` (never `App.setUndoActive`), and the session-restoration
   pattern of `GeoCeDGDocumentInsertion`.
 - Desktop: a batch controller with the state machine and token of §5.3, the mode and parameter
-  dialog, progress and cancel, «Finalizing», result and details; `GeoCeDGDxfReferenceImport`
-  gains the mode choice; localized resources EN/ES.
-- Tests (unit and Desktop) for `BT-1` to `BT-60`, with the negative regressions of S0-R2 and S0-R3
+  dialog, progress and cancel («Importación en curso — cambios provisionales» / «Import in
+  progress — provisional changes»), «Recuperando el documento…» / «Recovering the document…»,
+  «Finalizing», result and details; `GeoCeDGDxfReferenceImport` gains the mode choice; localized
+  resources EN/ES.
+- Isolation of the provisional objects (DB-33, §12.11), in GeoCeDG-owned code: a **central
+  transaction guard** consulted by every document operation, keyboard shortcut, drop, window
+  lifecycle action, script and API entry point reachable while the batch is open; the provisional
+  appearance and its replacement by the definitive one before the batch command is stored; the
+  verification of the restoration before a cancellation or failure is declared; and the **route
+  inventory** (route, code location, control, test) as a deliverable. A route whose control would
+  require modifying an inherited or upstream class is controlled through an existing hook or
+  public switch; if none exists, stop and file a `VERIFICATION_ESCALATION_REQUEST`.
+- Tests (unit and Desktop) for `BT-1` to `BT-63`, with the negative regressions of S0-R2 and S0-R3
   (no closing baseline, no stale-event guard, no quiescence re-check at the linearization point,
   rollback restoring the current state, whole reload on a control-layout document, fragment
-  import, Construction Protocol notified); non-regression of
+  import, Construction Protocol notified) and of the isolation (central guard disabled: a
+  non-menu route reaches the provisional state, BT-61); one isolation test per inventoried route;
+  a real Desktop window harness for BT-59 and `SMK-9`; non-regression of
   RC, EXP, DXF1, F3, CU7 and the control-layout Undo suites.
 - The admission calibration on the reference workstation, **in a realized product window** (BT-35, BT-55), with its coefficients,
   margin and environment recorded in the candidate report.
@@ -180,7 +204,8 @@ The only Undo change is the companion and the synchronous batch store inside the
 
 `cedg-dxf-batch-import/v1` adopted; ADR 0046 accepted; Annex A applied; S0, S0-R2 and S0-R3
 reviewed, and the joint DB-25 review; the author's values of the memory ceiling and calibration
-margin (DB-12), and the answers to DB-25a, DB-29, DB-32, DB-33 and DB-34.
+margin (DB-12), the answers to DB-25a, DB-29, DB-32 and DB-34, and the author decision DB-33 of
+2026-11-29 with its conditions (contract §1.6, §12.11).
 
 ## Geometric invariants and degeneracies
 
@@ -213,8 +238,12 @@ ids and log paths. Required evidence before closeout, re-measured on the product
 published during steps 1 to 5 (matrix §0); the cancellation protocol, the visible cut-off and its
 races (BT-5 to BT-8); the late-task, transaction and history cases (BT-39 to BT-47, BT-50 to BT-53, BT-56, BT-57), each
 observed after every pending task finished or was invalidated; the slices and event-thread responsiveness (BT-54), the estimate and acceptance (BT-55), the
-cancellation during the whole confirmation (BT-58), the provisional objects (BT-60) and, **as the
-first gate, the behavior in a real Desktop window (BT-59, DB-34)**; last-resort recovery (BT-33);
+cancellation during the whole confirmation (BT-58), the isolation of the provisional objects
+demonstrated route by route (BT-60, BT-61), their visual distinction and definitive appearance
+(BT-62), the verified restoration before a cancellation is declared (BT-63) and, **as the
+first gate, the behavior in a real Desktop window (BT-59, DB-34)**, followed by the real-window
+smoke `SMK-9` (responsiveness, isolation, Undo/Redo, persistence and cancellation at different
+moments); last-resort recovery (BT-33);
 end-to-end exactness and the estimate against the measured duration, on nearly empty and preexisting documents, in the
 product configuration, with the cost split, maximum heap and Undo-state size (BT-35), recorded
 with JVM, heap and workstation, with no complexity claim; thread confinement of the preparation
@@ -248,9 +277,10 @@ AUTHOR_DECISION           = NOT_RECORDED_IN_THIS_ARTIFACT
 ## Required artifacts
 
 Technical commits; registry entry and regenerated inventory; verification identities and
-receipts; candidate report with the per-case evidence of `BT-1` to `BT-60`, the resource table,
+receipts; candidate report with the per-case evidence of `BT-1` to `BT-63`, the isolation route
+inventory, the `SMK-9` real-window record, the resource table,
 the admission calibration and the bootstrap-impact outcome (expected `NO_CHANGE`, with
-rationale); infrastructure-impact assessment; smoke guide for `SMK-1` to `SMK-8`;
+rationale); infrastructure-impact assessment; smoke guide for `SMK-1` to `SMK-9`;
 `GUIDE_IMPACT = UPDATE` with the EN/ES guide changes.
 
 ## Stop conditions
@@ -262,8 +292,14 @@ author decision before code); anything published to the active document or the s
 steps 1 to 5; a cancellable «Importing…» state shown while the commit runs, or a success shown
 before the state is stable; a slice longer than the slice budget plus one entity, or a non-cancellable phase other than the
 final phase and the restoration of an accepted cancellation; a duration used as a cause of refusal;
-provisional objects presented as confirmed, or Save, Export, close, Undo or scripting-API mutation
-possible during the confirmation; the real-window gate BT-59 failing; a commit route that leaves any curve undefined or is not exact;
+provisional objects presented or usable as confirmed by any route (tools, scripts, API, document
+operations, external observation mechanisms or other consumers), a durable or irreversible change
+to a preexisting object while the batch is open, or Save, Export, close, Undo or scripting-API
+mutation possible during the confirmation; an inventoried route without control or without test;
+an isolation that cannot be demonstrated (stop and present the author an alternative display that
+exposes no partially confirmed geometric state — never degrade the guarantee silently); a
+cancellation or failure declared complete before the restoration finished and was verified; a
+partially confirmed document saved or exported by any route; the real-window gate BT-59 failing; a commit route that leaves any curve undefined or is not exact;
 a worker event without the transaction token; a confirmation that is not exactly one verified
 Undo command; any batch-owned asynchronous task able to publish after a cancellation or
 rollback; a rollback that restores the current state instead of the temporary baseline, or that

@@ -3,10 +3,11 @@
 | Campo | Valor |
 |---|---|
 | Estado | **DETERMINACIÓN CANDIDATA — PENDIENTE DE REVISIÓN AUTORAL.** `selfApproved=false`. No aprueba ni autoriza nada: responde a la solicitud del autor y prepara la revisión 7 de los candidatos normativos |
+| Decisión posterior | El mismo día el autor decidió DB-33 («Decisión autoral DB-33», 2026-11-29): **opción A**, visualización progresiva de construcciones provisionales con aislamiento transaccional estricto, demostrado ruta por ruta (no basta bloquear Guardar y Exportar en el menú); cancelación declarada sólo tras restaurar y verificar; nunca se guarda ni exporta un documento parcialmente confirmado; si el aislamiento no puede demostrarse, se presenta una alternativa de visualización, sin degradación silenciosa. Sus condiciones están en el contrato §1.6 y §12.11, la ADR 0046 (decisión 2a), la matriz revisión 6 (BT-59 a BT-63, SMK-9) y el prompt candidato. Las filas de este documento que describen la lectura DB-33 conservan la propuesta anterior a la decisión, más débil en aislamiento; prevalecen los textos citados. DB-33 no autoriza por sí sola la implementación ni la adopción |
 | Insumo autoral | «GeoCeDG — Revisión de DB-25: política de admisión y duración» (2026-11-29), citado literalmente en §1 |
 | Base | rama `phase/pre-g9b-maint-a-dxf-batch-s0-r3`, candidato S0-R3 `80048d93be4b063da10f1119d151d3ad8cbd57b5` |
 | Evidencia | S0-R3 (`artifacts/agent/dxf-batch-s0-r3-evidence/`, `SHA256SUMS.txt` `819ba274…53f6`) y su adenda de esta revisión (`SHA256SUMS-addendum-db25.txt`, 8 archivos, SHA-256 `5e2ccd7d2501ea97913bc17453c29bacae775fa307dd67864938113035e7ac34`; misma copia verificada en el checkout principal): sonda de confirmación por porciones con muestreo de la latencia del EDT |
-| Documentos afectados | contrato `cedg-dxf-batch-import/v1` revisión 7; ADR 0046 revisión 7; hoja de decisiones revisión 7; matriz revisión 5; prompt candidato |
+| Documentos afectados | contrato `cedg-dxf-batch-import/v1` revisión 7; ADR 0046 revisión 7; hoja de decisiones revisión 7; matriz revisión 5 (revisión 6 tras DB-33); prompt candidato |
 
 ## 1. Política del autor (literal)
 
@@ -131,7 +132,7 @@ Lectura:
 | DB-25b | alcance del límite de «Finalizando» | **superada por la política** (sin rechazo por tiempo; la única fase no cancelable es la final, breve) | cerrar como superada |
 | DB-27 | `T_COMMIT_MAX` | **superada**: lo sustituye el presupuesto técnico de porción (100 ms), que no es causa de inadmisión | cerrar como superada |
 | DB-32 | momento de la aceptación | A: tras el paso 1 con el total previsto, y nueva petición sólo si la estimación refinada tras el paso 5 supera el límite superior aceptado; B: sólo tras el paso 5 (estimación exacta de la confirmación, pero la preparación ya habrá corrido); C: siempre en ambos | **A** |
-| DB-33 | lectura de la obligación 6 | A: objetos provisionales visibles durante la confirmación, no confirmados (tras el diálogo modal, fuera del historial, sin Guardar, Exportar, Deshacer, cerrar ni API, y con oyentes y guiones suspendidos); B: nada visible (vistas desacopladas: lienzo en blanco durante la confirmación y una recarga no cancelable de todas las vistas tras el punto de linealización, de segundos en documentos grandes) | **A**; B reintroduce un bloqueo prolongado al final |
+| DB-33 | lectura de la obligación 6 | A: objetos provisionales visibles durante la confirmación, no confirmados (tras el diálogo modal, fuera del historial, sin Guardar, Exportar, Deshacer, cerrar ni API, y con oyentes y guiones suspendidos); B: nada visible (vistas desacopladas: lienzo en blanco durante la confirmación y una recarga no cancelable de todas las vistas tras el punto de linealización, de segundos en documentos grandes) | **A**; B reintroduce un bloqueo prolongado al final — **decidida por el autor el 2026-11-29: A con aislamiento estricto** (fila «Decisión posterior») |
 | DB-34 | verificación del comportamiento real de Desktop (obligación 7) | A: primera puerta de la implementación (BT-59 en una ventana real, con condición de parada); B: sonda focal previa a la aprobación | **A** |
 | DB-28 | aviso sobre el documento resultante | se integra en la estimación: latencia prevista de cada Undo/Redo posterior | integrar |
 
@@ -154,4 +155,4 @@ Con la adaptación A2-I, la arquitectura satisface la política en todos sus pun
 la evidencia disponible. La única verificación pendiente es la de la obligación 7 en una ventana
 real, prevista como primera puerta de la implementación (DB-34). La revisión 7 de los candidatos
 normativos incorpora la adaptación. Nada queda adoptado: la adopción sigue requiriendo DB-1, DB-2,
-DB-17, DB-25a, DB-32, DB-33 y DB-34.
+DB-17, DB-25a, DB-32 y DB-34 (DB-33 la decidió el autor después de esta revisión: opción A con aislamiento estricto).
