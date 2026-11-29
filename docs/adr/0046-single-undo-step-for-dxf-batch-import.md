@@ -36,7 +36,10 @@
   **Revision 10 (same day):** corrections of the re-verification (recovery archive without its
   preflight at `E_begin`, bounded single events without Cancel listed and measured, certificate by
   serializable and label-based checks, API unreachable without a `GgbAPID` subclass, detector of
-  invocation events).
+  invocation events). **Revision 11 (same day):** the recovery archive is written and verified in its
+  own event before any mutation, as the approved Insert File contract requires, with the
+  colour-index isolation around its preflight; the refresh after the linearization point joins the
+  closed list of events without Cancel.
 - Date: 2026-11-27 (revisions 6 to 8: 2026-11-29; revision 9: 2026-11-30).
 - Authorization of the design work: «GeoCeDG — PRE-G9B / GeoCeDG 1.2.3 — Encargo A» (2026-11-27);
   focal resolution of gate A (2026-11-27); «PRE-G9B-MAINT-A-DXF-BATCH-S0-R3» (2026-11-29).
@@ -92,8 +95,8 @@ rollback) is part of the same decision because it determines what the single Und
    upper bound — also the remaining-time estimate during the confirmation, which then pauses
    between two slices — asks again; no duration is a cause of refusal and the accepted duration is
    no time limit. The confirmation begins with `E_begin` (token and freshness, generation barrier
-   with the temporary baseline as rollback log, recovery archive written without its preflight load
-   (verified only on the last-resort path), suspension of
+   with the temporary baseline as rollback log, the recovery archive written and verified in its own
+   event before `E_begin`, suspension of
    kernel Undo, Construction Protocol notifications, listeners and scripts, every document operation,
    shortcut, drop, window lifecycle action and API entry point refused by the central guard), then creates
    the prepared constructions in the live document by route R2 in event-thread **slices** bounded
@@ -175,8 +178,8 @@ rollback) is part of the same decision because it determines what the single Und
    the transaction compensates exactly the consumption of that reload, inside the single
    event-thread event it owns, through the public API, only when its exclusivity is asserted (no
    nested dispatch, invocation events included, and no construction mutation off the event thread;
-   otherwise no compensation and a report); a normal batch performs no other load (the recovery
-   archive is preflighted only on the last-resort path, with the same isolation), never by restoring a value captured earlier (contract §12.12). Undo temporary files and
+   otherwise no compensation and a report); the preflight load of the recovery archive before
+   `E_begin` is isolated the same way, never by restoring a value captured earlier (contract §12.12). Undo temporary files and
    the auxiliary host (released before any terminal state, with its frame, dispatcher, listeners and
    active-instance change) leave nothing behind; benign identifiers are documented.
 

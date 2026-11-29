@@ -175,8 +175,9 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio, the spati
   the B1 protocol of contract §12.7 inside the GeoCeDG subclass only. Upstream impact: **none
   expected**; any need to change an inherited or shared Undo class is a stop condition.
 - The complete-state rollback of contract §12.8; never generic XML replay; Insert File isolation
-  only as the last resort. `GeoCeDGRecoverySnapshot` (GeoCeDG-owned) gains a deferred-verification
-  mode: the archive is written at `E_begin` and preflighted only on the last-resort path. The
+  only as the last resort. The verified recovery archive (`GeoCeDGRecoverySnapshot.capture`,
+  unchanged) is captured in its own event at the end of step 5, before any mutation, with the
+  colour-index isolation around its preflight load; a failure refuses before mutation. The
   restoration certificate reuses `Certificate.serializableDifferences` plus label-based checks, never
   `sameInstances`; the restoration restores the highest layer used (`App.restoreMaxLayerUsed`) and
   re-resolves the line-reference memory and the ISO-A border link by label. No `GgbAPID` subclass:

@@ -100,7 +100,24 @@ matriz, revisión 10 de la hoja):
 | B7 (residual) | SIGNIFICANT | el detector de despacho anidado no veía los eventos de invocación | detector que observa todo despacho, eventos de invocación incluidos; BT-64 (e) inyecta un diálogo modal y un bucle secundario de tareas |
 | B-N4 | MINOR | sin definir dónde corre el nivel W | pruebas Desktop registradas en la selección de la fase, con ventanas reales, que fallan sin pantalla: matriz §0, contrato §18.1, prompt |
 
-### 3.2 Segunda ronda
+### 3.2 Segunda ronda (candidato `7891ac3facf9df5bd4c6cf7d08ae14612c9db1bf`, árbol `810ee47d8d922b8481f1d078ecdc144395af100d`, STATIC `verification-3646655e2eac4dd39db4157f8b8ec321` aceptado)
+
+- Auditoría A: A7, A18 y A-N1 a A-N5 cerrados; condiciones 1, 2, 5, 6 y 7 se cumplen; condición 4
+  tras corregir R1.
+- Auditoría B: B3, B7 y B-N1 a B-N4 cerrados, con comprobación en el código (cola de eventos
+  empujada que ve los eventos de invocación y los bucles secundarios; `serializableDifferences`
+  utilizable sola; `restoreMaxLayerUsed` existe y puede bajar el valor; el aislamiento sólo exige que
+  la instantánea no esté liberada); condiciones 3, 5, 8 y 9 **se cumplen** para `7891ac3f`.
+
+| Id | Sev. | Hallazgo | Disposición (revisión 11 del contrato) |
+|---|---|---|---|
+| R1 | SIGNIFICANT | diferir la verificación del archivo de recuperación quitaba la garantía «verificada antes de mutar» que el contrato aprobado de Insertar archivo exige a su aislamiento | el archivo se escribe **y se verifica** en su propio suceso al final del paso 5, antes de toda mutación, con el aislamiento del índice de color alrededor del preflight; un fallo rechaza antes de mutar (`BATCH_RECOVERY_SNAPSHOT_FAILED`): contrato §11.2, §12.4, §12.5, §12.8, §12.12; BT-33, BT-64 |
+| R2 | MINOR | sin criterio de aceptación para los sucesos acotados; faltaba el refresco posterior al punto de linealización | refresco añadido a la lista cerrada; criterio: ninguno crece con el número de entidades y todo el que supere el objetivo de respuesta de una porción se informa al autor: contrato §12.9; BT-59 |
+| NB1 | MINOR | la cola de eventos empujada es un cambio global del proceso | fila G6 del inventario; BT-65 |
+| NB2 | MINOR | fallo del preflight en el último recurso y consumo de «Guardar copia» sin especificar | la verificación ya no se difiere; «Guardar copia verificada» reverifica cada copia; su consumo es una acción del usuario clasificada como O-23: §12.8, §12.12 G1; BT-64 (f) |
+| NB3 | MINOR | efectos transitorios del ayudante vivo en la lista de ventanas | §12.12 G4; BT-48 |
+
+### 3.3 Tercera ronda
 
 Registrada en el [registro de adopción condicionada](pre_g9b_maint_a_dxf_batch_n2_conditional_adoption_record.md),
 que sólo existe si las nueve condiciones se cumplen sobre el candidato final.
