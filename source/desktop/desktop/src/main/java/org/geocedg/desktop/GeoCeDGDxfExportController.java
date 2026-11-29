@@ -76,21 +76,23 @@ final class GeoCeDGDxfExportController {
 	private static final String SELECTION = "Current selection";
 	private static final String DEFAULT_TOLERANCE = "0.001";
 	private static final String DEFAULT_DXF_FILE_NAME = "geocedg-export.dxf";
-	/** PRE-G9B-MAINT-A-DXF0-EXP: the check box of {@code cedg-reference-export/v1} 11. */
-	static final String INCLUDE_REFERENCES = "Include imported DXF references";
+	/**
+	 * PRE-G9B-MAINT-A-DXF0-EXP: the check box of {@code cedg-reference-export/v1} 11. Since
+	 * PRE-G9B-MAINT-INTEROP-UX-R1 the visible texts of the reference option come from the
+	 * product profile ({@code localized_text}, EN/ES); these constants are the English ones.
+	 */
+	static final String INCLUDE_REFERENCES = english("DxfReferenceExport.Include");
 	/** Component name of the check box (tests and accessibility). */
 	static final String INCLUDE_REFERENCES_NAME = "geocedg.dxf.references.include";
 	/** Component name of the Review button. */
 	static final String REVIEW_REFERENCES_NAME = "geocedg.dxf.references.review";
 	/** Component name of the one-line summary. */
 	static final String REFERENCES_SUMMARY_NAME = "geocedg.dxf.references.summary";
-	static final String REVIEW = "Review\u2026";
-	static final String REVIEW_TITLE = "Review imported DXF references";
-	static final String NOTICE_SPLINE = "References are written as SPLINE with their "
-			+ "imported definition; they are not CeDG geometry.";
-	static final String NOTICE_SIDECAR = "A sidecar file will be created.";
-	static final String EMPTY_BOTH_POPULATIONS = "The selected export population is empty "
-			+ "and no imported DXF reference is included and writable; nothing was written.";
+	static final String REVIEW = english("DxfReferenceExport.Review");
+	static final String REVIEW_TITLE = english("DxfReferenceExport.ReviewTitle");
+	static final String NOTICE_SPLINE = english("DxfReferenceExport.NoticeSpline");
+	static final String NOTICE_SIDECAR = english("DxfReferenceExport.NoticeSidecar");
+	static final String EMPTY_BOTH_POPULATIONS = english("DxfReferenceExport.EmptyBoth");
 	private final AppD app;
 	private final GeometryExportService service;
 	private final DxfFidelityManifestWriter manifestWriter;
@@ -178,8 +180,9 @@ final class GeoCeDGDxfExportController {
 							&& references.getNotWritableCount() == 0)) {
 				// cedg-reference-export/v1 section 9.1: a references-only operation with
 				// no included writable reference ends here, stating both populations
-				showError(EMPTY_BOTH_POPULATIONS + (references == null ? ""
-						: "\n\n" + referencesText(references)));
+				showError(text(language(), "DxfReferenceExport.EmptyBoth")
+						+ (references == null ? ""
+								: "\n\n" + referencesText(references, language())));
 				return;
 			}
 			DxfExportPreflightPresentation presentation =
@@ -705,7 +708,8 @@ final class GeoCeDGDxfExportController {
 					presentation.getCompletionEvidenceText());
 		}
 		if (preflight.getReferences() != null) {
-			message.append("\n\n").append(referencesText(preflight.getReferences()));
+			message.append("\n\n").append(referencesText(preflight.getReferences(),
+					language()));
 		}
 		JOptionPane.showMessageDialog(app.getMainComponent(),
 				new DxfReportPane(message.toString(), 18, 72),
@@ -736,7 +740,7 @@ final class GeoCeDGDxfExportController {
 			if (references != null) {
 				// cedg-reference-export/v1 sections 7.3 and 11: counts, exclusions and the
 				// cause of a rejection are part of the operation report
-				details += "\n\n" + referencesText(references);
+				details += "\n\n" + referencesText(references, language());
 			}
 			Object[] content = {
 					"Preflight completed before destination selection.",
@@ -835,29 +839,41 @@ final class GeoCeDGDxfExportController {
 	 * @return plain text
 	 */
 	static String referencesText(DxfReferencePopulation references) {
-		StringBuilder text = new StringBuilder("Imported DXF references (")
-				.append(DxfReferenceExportRequest.POLICY).append("):")
-				.append("\n  included and written as SPLINE: ")
+		return referencesText(references, "en");
+	}
+
+	/**
+	 * PRE-G9B-MAINT-INTEROP-UX-R1: the same report in the product language; only the
+	 * presentation words are localized, every code, identifier, count and diagnostic message
+	 * is unchanged.
+	 *
+	 * @param references reference population of a preflight
+	 * @param language product language
+	 * @return plain text
+	 */
+	static String referencesText(DxfReferencePopulation references, String language) {
+		StringBuilder text = new StringBuilder(text(language,
+				"DxfReferenceExport.Report.Title", DxfReferenceExportRequest.POLICY))
+				.append("\n  ").append(text(language, "DxfReferenceExport.Report.Written"))
 				.append(references.getWrittenCount())
-				.append("\n  included but not writable: ")
+				.append("\n  ").append(text(language, "DxfReferenceExport.Report.NotWritable"))
 				.append(references.getNotWritableCount())
-				.append("\n  excluded as already represented by constructions: ")
+				.append("\n  ").append(text(language, "DxfReferenceExport.Report.Represented"))
 				.append(references.getExcludedRepresentedCount())
-				.append("\n  excluded by the user: ").append(references.getExcludedByUserCount())
-				.append("\n  excluded by preference: ")
+				.append("\n  ").append(text(language, "DxfReferenceExport.Report.ByUser"))
+				.append(references.getExcludedByUserCount())
+				.append("\n  ").append(text(language, "DxfReferenceExport.Report.ByPreference"))
 				.append(references.getExcludedByPreferenceCount())
-				.append("\n  outside the export area: ")
+				.append("\n  ").append(text(language, "DxfReferenceExport.Report.OutsideArea"))
 				.append(references.getOutsideExportAreaCount());
 		if (references.getSituation() == DxfReferencePopulation.Situation.REJECTED) {
-			text.append("\nREJECTED: an included reference cannot be written as SPLINE with "
-					+ "its imported definition; no DXF and no sidecar are written. Exclude "
-					+ "it in Review and export again.");
+			text.append('\n').append(text(language, "DxfReferenceExport.Report.Rejected"));
 		}
 		for (DxfReferenceExportItem item : references.getItems()) {
 			DxfReferenceResolver.Resolution resolution = item.getResolution();
 			text.append("\n- ").append(referenceName(item.getReference())).append(" [")
 					.append(item.getReferenceId()).append("]: ")
-					.append(stateLabel(resolution.getUnderlyingState()));
+					.append(stateLabel(resolution.getUnderlyingState(), language));
 			if (resolution.getSelection() != DxfReferenceResolver.Selection.DEFAULT) {
 				text.append(", ").append(resolution.getSelection());
 			}
@@ -869,7 +885,7 @@ final class GeoCeDGDxfExportController {
 				text.append(' ').append(item.getNotWritableReason());
 			}
 			if (item.isHidden()) {
-				text.append(" (hidden: 60 = 1)");
+				text.append(text(language, "DxfReferenceExport.Report.Hidden"));
 			}
 			Object cause = item.getNotWritableReason() == null
 					? DxfReferenceExportItem.NotWritableReason.EXPONENT_NOT_PORTABLE
@@ -881,7 +897,8 @@ final class GeoCeDGDxfExportController {
 			}
 			if (item.isOutsideAutoCadEnvelope()) {
 				// cedg-reference-export/v1 section 12.4 item 4: non-blocking warning
-				text.append("\n    ").append(envelopeText(item.getEnvelopeViolations()));
+				text.append("\n    ").append(envelopeText(item.getEnvelopeViolations(),
+						language));
 			}
 		}
 		for (DxfReferenceExportDiagnostic diagnostic : references.getDiagnostics()) {
@@ -902,7 +919,8 @@ final class GeoCeDGDxfExportController {
 				break;
 			}
 		}
-		text.append('\n').append(NOTICE_SPLINE).append('\n').append(NOTICE_SIDECAR);
+		text.append('\n').append(text(language, "DxfReferenceExport.NoticeSpline"))
+				.append('\n').append(text(language, "DxfReferenceExport.NoticeSidecar"));
 		return text.toString();
 	}
 
@@ -912,6 +930,20 @@ final class GeoCeDGDxfExportController {
 	 *         exceeded conditions
 	 */
 	static String envelopeText(List<DxfReferenceAutoCadEnvelope.Violation> violations) {
+		return envelopeText(violations, "en");
+	}
+
+	/**
+	 * PRE-G9B-MAINT-INTEROP-UX-R1: the warning of section 12.4 item 4 rendered in the product
+	 * language. The code and the exceeded conditions are unchanged; in English the text is
+	 * that of {@link DxfReferenceAutoCadEnvelope#message(List)}, which the sidecar keeps.
+	 *
+	 * @param violations exceeded conditions of the experimental AutoCAD envelope
+	 * @param language product language
+	 * @return the warning with the exceeded conditions
+	 */
+	static String envelopeText(List<DxfReferenceAutoCadEnvelope.Violation> violations,
+			String language) {
 		StringBuilder text = new StringBuilder(
 				DxfReferenceExportDiagnostic.Code.AUTOCAD_ENVELOPE_EXCEEDED.name()).append(" (");
 		for (int i = 0; i < violations.size(); i++) {
@@ -920,8 +952,32 @@ final class GeoCeDGDxfExportController {
 					.append(violation.getFieldKind()).append('[').append(violation.getIndex())
 					.append("] = ").append(violation.getValue());
 		}
-		return text.append("): ").append(DxfReferenceAutoCadEnvelope.message(violations))
-				.toString();
+		return text.append("): ").append(envelopeMessage(violations, language)).toString();
+	}
+
+	/**
+	 * @param violations exceeded conditions
+	 * @param language product language
+	 * @return the localized text of {@link DxfReferenceAutoCadEnvelope#message(List)}; in
+	 *         English that method itself, the single source of the text the sidecar keeps
+	 */
+	static String envelopeMessage(List<DxfReferenceAutoCadEnvelope.Violation> violations,
+			String language) {
+		if (!"es".equals(language)) {
+			return DxfReferenceAutoCadEnvelope.message(violations);
+		}
+		StringBuilder text = new StringBuilder(text(language,
+				"DxfReferenceExport.Envelope.Warning"));
+		for (DxfReferenceAutoCadEnvelope.Violation violation : violations) {
+			DxfReferenceAutoCadEnvelope.Condition condition = violation.getCondition();
+			if (condition == DxfReferenceAutoCadEnvelope.Condition.CLOSURE_GAP_BELOW_ENVELOPE
+					|| condition
+					== DxfReferenceAutoCadEnvelope.Condition.RELATIVE_SPAN_BELOW_ENVELOPE) {
+				text.append(' ').append(text(language,
+						"DxfReferenceExport.Envelope.Risk." + condition.name()));
+			}
+		}
+		return text.toString();
 	}
 
 	/**
@@ -929,19 +985,44 @@ final class GeoCeDGDxfExportController {
 	 * @return the label of section 11
 	 */
 	static String stateLabel(DxfReferenceResolver.State state) {
-		switch (state) {
-		case REPRESENTED_EXACT:
-			return "Converted";
-		case REPRESENTED_APPROXIMATION:
-			return "Approximated";
-		case RELATED_CONSTRUCTION_MODIFIED:
-			return "Related construction modified";
-		case ASSOCIATION_UNRESOLVED:
-			return "Association unresolved";
-		case NO_CEDG_REPRESENTATION:
-		default:
-			return "No CeDG representation";
+		return stateLabel(state, "en");
+	}
+
+	/**
+	 * @param state resolved state
+	 * @param language product language
+	 * @return the label of section 11, the same as the reference manager's state
+	 */
+	static String stateLabel(DxfReferenceResolver.State state, String language) {
+		// an underlying state is never USER_CHOICE; it keeps the previous default label
+		DxfReferenceResolver.State shown = state == DxfReferenceResolver.State.USER_CHOICE
+				? DxfReferenceResolver.State.NO_CEDG_REPRESENTATION : state;
+		return text(language, "DxfConversion.State." + shown.name());
+	}
+
+	/**
+	 * PRE-G9B-MAINT-INTEROP-UX-R1: a text of the product profile ({@code localized_text}) with
+	 * its {@code %0}, {@code %1}... arguments, as {@code AppGeoCeDG.layerText}.
+	 *
+	 * @param language product language; any language but Spanish reads English
+	 * @param key text key
+	 * @param arguments arguments
+	 * @return the text
+	 */
+	static String text(String language, String key, Object... arguments) {
+		String text = GeoCeDGProfile.getText(key, language);
+		for (int i = 0; i < arguments.length && i < 10; i++) {
+			text = text.replace("%" + i, String.valueOf(arguments[i]));
 		}
+		return text;
+	}
+
+	private static String english(String key) {
+		return text("en", key);
+	}
+
+	private String language() {
+		return app.getLocale().getLanguage();
 	}
 
 	/**
@@ -958,6 +1039,15 @@ final class GeoCeDGDxfExportController {
 	 *         represented and not duplicated
 	 */
 	static String referencesSummary(DxfReferenceResolver.Result resolution) {
+		return referencesSummary(resolution, "en");
+	}
+
+	/**
+	 * @param resolution resolution of every stored reference
+	 * @param language product language
+	 * @return the one line of section 11 in the product language
+	 */
+	static String referencesSummary(DxfReferenceResolver.Result resolution, String language) {
 		int included = 0;
 		int represented = 0;
 		for (DxfReferenceResolver.Resolution reference : resolution.getResolutions()) {
@@ -967,8 +1057,7 @@ final class GeoCeDGDxfExportController {
 				represented++;
 			}
 		}
-		return included + " will be included \u00b7 " + represented
-				+ " are already represented by constructions and are not duplicated";
+		return text(language, "DxfReferenceExport.Summary", included, represented);
 	}
 
 	/**
@@ -976,21 +1065,23 @@ final class GeoCeDGDxfExportController {
 	 * references; its toggles apply to the operation (decision RX-D10).
 	 */
 	private final class ReferenceOption {
-		private final JCheckBox include = new JCheckBox(INCLUDE_REFERENCES, false);
+		private final String language = language();
+		private final JCheckBox include = new JCheckBox(
+				text(language, "DxfReferenceExport.Include"), false);
 		private final JLabel summary = new JLabel();
-		private final JButton review = new JButton(REVIEW);
+		private final JButton review = new JButton(text(language, "DxfReferenceExport.Review"));
 		private final Map<DxfReferenceId, Boolean> choices = new LinkedHashMap<>();
 
 		private ReferenceOption(JPanel panel) {
 			include.setName(INCLUDE_REFERENCES_NAME);
 			summary.setName(REFERENCES_SUMMARY_NAME);
 			review.setName(REVIEW_REFERENCES_NAME);
-			panel.add(new JLabel("Imported DXF references:"));
+			panel.add(new JLabel(text(language, "DxfReferenceExport.Option")));
 			panel.add(include);
 			panel.add(summary);
 			panel.add(review);
-			JLabel spline = new JLabel(NOTICE_SPLINE);
-			JLabel sidecar = new JLabel(NOTICE_SIDECAR);
+			JLabel spline = new JLabel(text(language, "DxfReferenceExport.NoticeSpline"));
+			JLabel sidecar = new JLabel(text(language, "DxfReferenceExport.NoticeSidecar"));
 			panel.add(spline);
 			panel.add(sidecar);
 			include.addItemListener(event -> refresh(spline, sidecar));
@@ -1008,7 +1099,7 @@ final class GeoCeDGDxfExportController {
 			spline.setVisible(on);
 			sidecar.setVisible(on);
 			if (on) {
-				summary.setText(referencesSummary(resolve(choices)));
+				summary.setText(referencesSummary(resolve(choices), language));
 			}
 		}
 
@@ -1021,7 +1112,11 @@ final class GeoCeDGDxfExportController {
 		private void review(Component parent) {
 			final DxfReferenceResolver.Result defaults = resolve(null);
 			DxfReferenceResolver.Result current = resolve(choices);
-			String[] columns = {"Name", "Nature", "State", "Include", "Notes"};
+			String[] columns = new String[5];
+			String[] columnKeys = {"Name", "Nature", "State", "Include", "Notes"};
+			for (int i = 0; i < columns.length; i++) {
+				columns[i] = text(language, "DxfReferenceExport.Column." + columnKeys[i]);
+			}
 			DefaultTableModel model = new DefaultTableModel(columns, 0) {
 				private static final long serialVersionUID = 1L;
 
@@ -1040,16 +1135,16 @@ final class GeoCeDGDxfExportController {
 			for (DxfReferenceResolver.Resolution resolution : current.getResolutions()) {
 				DxfStoredReference stored = resolution.getReference();
 				String notes = resolution.getSameDataReferenceIds().isEmpty() ? ""
-						: "Same data as " + String.join(", ",
-								resolution.getSameDataReferenceIds());
+						: text(language, "DxfReferenceExport.SameData", String.join(", ",
+								resolution.getSameDataReferenceIds()));
 				List<DxfReferenceAutoCadEnvelope.Violation> violations =
 						DxfReferenceAutoCadEnvelope.check(stored.reference().data());
 				if (!violations.isEmpty()) {
 					// section 12.4 item 4: non-blocking, the Include default is unchanged
 					notes = (notes.isEmpty() ? "" : notes + "; ")
-							+ "Outside the tested AutoCAD 2026 envelope";
+							+ text(language, "DxfReferenceExport.OutsideEnvelope");
 					envelopeNotices.add(referenceName(stored) + ": "
-							+ envelopeText(violations));
+							+ envelopeText(violations, language));
 				}
 				if (resolution.getUnderlyingState()
 						== DxfReferenceResolver.State.RELATED_CONSTRUCTION_MODIFIED) {
@@ -1057,7 +1152,7 @@ final class GeoCeDGDxfExportController {
 				}
 				model.addRow(new Object[] {referenceName(stored),
 					stored.reference().nature().name(),
-					stateLabel(resolution.getUnderlyingState()), resolution.isIncluded(),
+					stateLabel(resolution.getUnderlyingState(), language), resolution.isIncluded(),
 					notes});
 			}
 			JTable table = new JTable(model);
@@ -1065,16 +1160,14 @@ final class GeoCeDGDxfExportController {
 			List<Object> content = new ArrayList<>();
 			content.add(new JScrollPane(table));
 			if (modifiedNotice) {
-				content.add("A modified construction derived from a reference marked "
-						+ "\"Related construction modified\" exists and will also be "
-						+ "exported.");
+				content.add(text(language, "DxfReferenceExport.ModifiedNotice"));
 			}
 			if (!envelopeNotices.isEmpty()) {
 				content.add(new DxfReportPane(String.join("\n", envelopeNotices), 6, 72));
 			}
-			content.add("Choices apply to this export only; the persistent preference is "
-					+ "set in the reference manager.");
-			if (JOptionPane.showConfirmDialog(parent, content.toArray(), REVIEW_TITLE,
+			content.add(text(language, "DxfReferenceExport.ChoicesNotice"));
+			if (JOptionPane.showConfirmDialog(parent, content.toArray(),
+					text(language, "DxfReferenceExport.ReviewTitle"),
 					JOptionPane.OK_CANCEL_OPTION,
 					JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
 				return;

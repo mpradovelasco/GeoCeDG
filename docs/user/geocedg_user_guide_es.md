@@ -251,7 +251,7 @@ Use la barra de menús para encontrar herramientas por tarea. Las herramientas d
 
 | Menú | Acciones disponibles |
 |---|---|
-| **[A]** **Archivo** | **[G]** Nuevo archivo y Cerrar. **[G]** Abrir reciente…. **[A]** Abrir…, Guardar y Guardar como… con la política de documento nativo. **[A]** Vista previa de impresión…, Vista gráfica como imagen…, PSTricks…, PGF/TikZ… y Asymptote… usan el área de exportación de GeoCeDG. **[N]** **[!]** Exportar geometría 2D como DXF…. **[N]** Definir área de exportación…, Mostrar área de exportación, Borrar área de exportación, Definir área de exportación ISO A… y Usar el marco ISO A seleccionado. **[A]** Usar Export_1 y Export_2 activa explícitamente el recorte entre los dos puntos. **[A]** **[!]** **Insertar** reúne la inserción certificada, la revisión experta, las imágenes del portapapeles y la transferencia de estilos (sección 4.2). **[N]** **[!]** Importar referencia DXF…, su última entrada, muestra las curvas `SPLINE` de un archivo DXF como referencias de solo lectura guardadas con el documento (sección 11.12). **[N]** **[!]** Abrir sesión de diagnóstico Classic. |
+| **[A]** **Archivo** | **[G]** Nuevo archivo y Cerrar. **[G]** Abrir reciente…. **[A]** Abrir…, Guardar y Guardar como… con la política de documento nativo. **[A]** Vista previa de impresión…, Vista gráfica como imagen…, PSTricks…, PGF/TikZ… y Asymptote… usan el área de exportación de GeoCeDG. **[N]** **[!]** Exportar geometría 2D como DXF…. **[N]** Definir área de exportación…, Mostrar área de exportación, Borrar área de exportación, Definir área de exportación ISO A… y Usar el marco ISO A seleccionado. **[A]** Usar Export_1 y Export_2 activa explícitamente el recorte entre los dos puntos. **[A]** **[!]** **Insertar** reúne la inserción certificada, la revisión experta, las imágenes del portapapeles y la transferencia de estilos (sección 4.2). **[N]** **[!]** Importar referencia DXF…, su última entrada, muestra las curvas `SPLINE` de un archivo DXF como referencias de solo lectura guardadas con el documento (sección 11.12); Gestionar referencias DXF…, justo antes, abre en cualquier momento la ventana de esas referencias sin importar ningún archivo. **[N]** **[!]** Abrir sesión de diagnóstico Classic. |
 | **[G]** **Editar** | **[G]** Deshacer, Rehacer, Mueve, Gira en torno a un punto, Seleccionar objetos, Limitar/liberar punto y Borrar. **[N]** Capa de trabajo elige la capa de los objetos nuevos de la sesión. Consulte [Menús, preferencias y atajos](#command-and-workflow-reference/16.6). |
 | **[A]** **Vista** | **[G]** **Views** activa o desactiva Álgebra, Graphics2 (segunda vista gráfica), Hoja de Cálculo, Cálculo Simbólico (CAS) y Propiedades del objeto. **[A]** **Visibilidad y estilo** incluye la orientación y la disposición de controles. **[G]** Mostrar/ocultar objeto, Mostrar/ocultar etiqueta y Copiar estilo visual. **[N]** **[!]** Mostrar indicación de orientación se aplica a resultados admitidos. **[A]** **Navegación** incluye Zoom por rectángulo, Acercar por factor, Alejar por factor y Configurar zoom de navegación…. **[G]** Desplaza Vista Gráfica, Aproximar, Alejar, Vista estándar y Mostrar todos los objetos. **[A]** **Inspección de la construcción** incluye el Protocolo de construcción con altura de filas adaptativa. **[G]** Mostrar barra de navegación de la construcción. **[N]** Inspeccionar definición… abre la definición sin cambiar el modo de Álgebra. **[A]** **Restaurar distribución de Construcción** restaura el espacio de Construcción CeDG. |
 | **[A]** **Construcción** | Los grupos de abajo incluyen las curvas semánticas y las cotas de ingeniería. |
@@ -2517,12 +2517,13 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   siguiente).
 - **Exportación DXF de referencias.** En la exportación DXF extendida
   (sección 11), cuando el documento tiene referencias, el diálogo ofrece
-  **Include imported DXF references**, desactivada por omisión; desactivada, la
-  exportación es exactamente la de siempre. Activada, una línea indica cuántas
-  referencias se incluirán y cuántas ya están representadas por construcciones
-  y no se duplican. **Review…** lista cada referencia con su naturaleza y su
-  estado (sin representación CeDG, convertida, aproximada, construcción
-  relacionada modificada, asociación no resuelta) y una casilla **Include**
+  **Incluir las referencias DXF importadas**, desactivada por omisión;
+  desactivada, la exportación es exactamente la de siempre. Activada, una línea
+  indica cuántas referencias se incluirán y cuántas ya están representadas por
+  construcciones y no se duplican. **Revisar…** lista cada referencia con su
+  naturaleza y su estado (sin representación CeDG, convertida, aproximada,
+  construcción relacionada modificada, asociación no resuelta) y una casilla
+  **Incluir**
   válida solo para esta exportación; la elección duradera es **Exportación
   DXF…** en la ventana de referencias. Las referencias incluidas se escriben
   después de la construcción, una `SPLINE` por referencia en la capa
@@ -2533,11 +2534,12 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   contener solo referencias, también con una selección vacía. Una referencia
   con un valor cuya forma decimal necesitaría un exponente de tres cifras no se
   puede escribir (`EXPONENT_NOT_PORTABLE`): la exportación se detiene sin
-  escribir ningún archivo hasta que la excluya en **Review…**. Una referencia
+  escribir ningún archivo hasta que la excluya en **Revisar…**. Una referencia
   fuera de la envolvente de interoperabilidad ensayada con AutoCAD 2026 (un
   peso menor que 1.0E-8, una coordenada mayor que 1.0E70 en valor absoluto o un
   tramo de nudos más estrecho que 1.0E-8) se escribe igualmente sin cambios,
-  pero **Review…**, el informe y el sidecar avisan de que AutoCAD puede
+  pero **Revisar…**, el informe y el sidecar (este, con su texto canónico en
+  inglés) avisan de que AutoCAD puede
   rechazar la spline o el dibujo completo, bloquearse al abrirlo o modificar
   significativamente su geometría. Dos condiciones más nombran un riesgo
   concreto: los extremos de una spline abierta a menos de 1.0E-8 (**cierre
@@ -2585,8 +2587,13 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   admitidas (capa e identificador de la entidad) con su naturaleza y avisos
   breves; **Detalles…** muestra el resumen del archivo, la versión, los
   recuentos, la transformación, los datos estructurales y la causa de cada
-  rechazo. Siempre que vuelva a ejecutar la acción con referencias presentes, la
-  ventana **Referencias DXF importadas** las lista por nombre, archivo y
+  rechazo. **Archivo → Insertar → Gestionar referencias DXF…** abre la ventana
+  **Referencias DXF importadas** en cualquier momento, sin importar ningún
+  archivo; si no hay referencias lo indica («No hay referencias DXF en este
+  documento.»), y abrirla o cerrarla no cambia la construcción, el historial de
+  Deshacer ni el estado guardado del documento. Volver a ejecutar la importación
+  con referencias presentes también la abre. La ventana lista las referencias
+  por nombre, archivo y
   naturaleza con **Detalles…** (solo lectura: primero nombre, naturaleza,
   visibilidad y preferencia de exportación; después contrato, cierre,
   continuidad estructural, procedencia con resúmenes del archivo y de los datos,
@@ -3084,7 +3091,9 @@ Estas son las limitaciones que afectan a lo que hoy puede hacer en la aplicació
 - Los archivos `.cedg` y los `.ggb` compatibles conservan internamente el código
   de aplicación heredado `classic`; no hay un formato de archivo nuevo.
 - El diálogo de exportación DXF se presenta en inglés con independencia del
-  idioma de producto.
+  idioma de producto, salvo su opción de referencias DXF importadas, la ventana
+  **Revisar…** y la parte de referencias de su informe, que siguen el idioma de
+  producto.
 - El campo de grosor del menú de estilo de línea de la barra de estilo se
   desactiva mientras otra ventana de la aplicación cubre ese menú; en ese caso
   use **Propiedades** (12.3).

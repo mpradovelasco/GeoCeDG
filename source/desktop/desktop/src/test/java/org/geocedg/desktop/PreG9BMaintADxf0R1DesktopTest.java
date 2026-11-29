@@ -245,7 +245,7 @@ class PreG9BMaintADxf0R1DesktopTest {
 		}
 		assertEquals(List.of("document.insert-file", "document.insert-expert",
 				"document.insert-clipboard-image", "document.apply-styles",
-				"import.dxf-reference"), inserted);
+				"import.dxf-reference-manager", "import.dxf-reference"), inserted);
 		// the action still imports through the registry
 		File dxf = dxfFile();
 		app.getDxfReferenceImport().setPorts(host -> dxf,

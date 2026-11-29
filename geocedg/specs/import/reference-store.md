@@ -4,6 +4,8 @@
 |---|---|
 | Status | **APPROVED — NORMATIVE CONTRACT `cedg-reference-store/v1`, REVISION R4, AUTHOR APPROVED (2026-11-26)** with ADR 0044 accepted and the group-R amendments applied ([approval record](../../../docs/validation/pre_g9b_maint_a_n2_author_approval_record.md)). The approved text is that of commit `9c7e612294a2a0521a2c21d8f9c4580cb3b34efb` (tree `7faccc1fc`). `selfApproved=false`. Approval is not implementation. `MAINT-A-DXF0-RC-S0` and `MAINT-A-DXF0-RC` are not authorized; author decision D-R4-1 places the additive import-record change of A-IMP-12 in the future scope of RC. The initial budget values stay a provisional configuration that C-4 measures again. Where the sections below call this document a candidate, proposed or ready for adoption, or speak of amendments «when accepted», that records the stage at which they were written and is superseded by this status |
 | Revision | R4 (2026-11-26, independent R3 audit I-1 and I-2): `normal` preserves the groups 210, 220 and 230 present and their presence, the effective normal is derived and never stored (§5.2 item 11, F22, A-IMP-12); the `values` counter is defined exhaustively over serialized binary64 values (§5.2 item 12); budget 1 500 000 values adopted by the author as the provisional product value. R3 (2026-11-25, pre-adoption audit M1): budget measured directly; `maxValues` 1 500 000 with an aggregate string allowance instead of the R1 value 3 000 000; streaming reader with per-attribute bounds; C-4 at the budget; Classic validation scope and string limit clarified. R1 (2026-11-25): the fixed 4 MiB cap is replaced by a measured, configurable resource policy (§5.3, D-R1-4); source and transformed data stay mandatory (D-R1-3); no derivation history (D-R1-5); atomic document transition per route (§7.1); GeoCeDG Classic preserves the entry opaquely (§7.2, D-R1-8); maturity without a novelty flag (D-R1-10). The A-N2 text is commit `874286e95` |
+| Precision A-4 | **2026-11-27 — AUTHORIZED BY THE AUTHOR INSTRUCTION «Encargo A» §6.4 (2026-11-27); text prepared by `PRE-G9B-MAINT-INTEROP-UX-R1`, PENDING AUTHOR REVIEW.** Observation A-4 of the [INTEROP-CLOSEOUT-R1 report](../../../docs/validation/pre_g9b_maint_interop_closeout_r1_report.md) §10: the closing sentence of §7.2 named only `MyXMLioJre`, while GeoCeDG Classic also drops its opaque bytes from `AppD` (`clearConstruction` for New and `openURL`, `runApiDocumentReplacement` for an API document replacement). This documentary precision changes only that sentence of §7.2 to match the audited code; no rule, route, behavior or other section changes. **Completed 2026-11-27 by D-UX-5, authorized by the author's focal resolution of gate A (§4.4):** `openURL` is reached through `GuiManagerD.openURL`, which calls `app.clearConstruction()`, and `AppD.reset()` of a document without a file also clears through it; the `AppD` row of §13 names the two drop points. Precision only: no behavior change, and `DEBT-INTEROP-CLASSIC-API-SAME-XML` stays open |
+| C-4 result (record) | **2026-11-29 — status pointer of the joint closeout of INTEROP and INTEROP-UX-R1, not an edit of §5.3 or §14; PENDING AUTHOR REVIEW.** The closeout gate C-4 of `MAINT-A-DXF0-RC` was decided by the author in AD-1 («Keep budget, relax to ½») and ratified under reading (a) in AD-5 of the [INTEROP author decisions record](../../../docs/validation/pre_g9b_maint_interop_author_decisions.md): the budget 10 000 references / 1 500 000 values is kept; the quarter-heap fraction of §5.3 (kind 5 and the `maxValues` row) and of C-4 in §14 is replaced, for acceptance, by 50 % of a 1 GiB reference heap, read as the minimum heap that completes the full Open → Save → Reopen cycle under the tested conditions; the tested corpora completed it in 512 MiB, with the six statements of AD-5 (no demonstrated peak below 512 MiB with a 1 GiB heap, no universal bound, narrow worst-case margin, dependence on JDK, collector, corpus and environment). `DEBT-INTEROP-TESS-MEM` stays open. The sentences of §5.3 and §14 that state the quarter-heap fraction or call C-4 open are R3/R4 design text, kept as written and superseded in that fraction only |
 | Contract identifier | `cedg-reference-store/v1` (the store); its records stay `dxf-spline-reference/v1` |
 | Container | one optional ZIP entry of the native document, fixed name `geocedg_references.xml` |
 | Base | `main` `a9ee803bf4be92c58ab7e120111ebacc70055487` |
@@ -404,7 +406,17 @@ that exceeds the budget or violates a safety limit makes Classic refuse to open 
 with a message, so that nothing can be lost afterwards. The bytes are dropped by New, `openURL`
 and API document replacement, like the rest of the document. Classic's own native-open capture
 carries them because it uses the same writer. Classic need not validate the content: GeoCeDG
-re-validates fail-closed on reopening. The change stays in `MyXMLioJre`, already modified by CU4.
+re-validates fail-closed on reopening. Reading, keeping and writing back the bytes stay in
+`MyXMLioJre`, already modified by CU4; the drops are made from `AppD` (upstream Desktop file,
+minimal GeoCeDG additions): `AppD.clearConstruction` drops them when it clears the document,
+which New uses, `GuiManagerD.openURL` uses (it calls `app.clearConstruction()` before asking for
+the address) and `AppD.reset()` uses for a document without a file; and
+`AppD.runApiDocumentReplacement` drops them after an API document replacement
+(`GgbAPID.setXML`). (Precision A-4, 2026-11-27, completed by D-UX-5 of the focal resolution:
+documentary only, it records where the audited code acts and changes no rule or behavior of this
+section; the detection of an API replacement by comparing the construction XML stays open as the
+independent debt `DEBT-INTEROP-CLASSIC-API-SAME-XML`, decision AD-6, which this precision does
+not resolve.)
 
 If `MAINT-A-DXF0-RC-S0` (C-3) shows that opaque preservation cannot be guaranteed without
 altering the reader or writer beyond this rule, Classic instead refuses every save route of a
@@ -500,7 +512,7 @@ references» recovery action is a separate decision, RC-D7).
 | `MyXMLioJre.writeGeoGebraFile` | writes the entry the host provides (or Classic's opaque bytes), before `geogebra.xml` | upstream file already modified |
 | store codec and policy | new, pure, in `org.geocedg.common.importer.dxf`; no `Construction`, `GeoElement` or kernel type | GeoCeDG |
 | host interface | new, GeoCeDG; implemented by `AppGeoCeDG`; the preflight app only validates | GeoCeDG |
-| `AppD` | one GeoCeDG-owned entry that sends archive-bytes routes through the native transaction; capture and restore around the API clearing `setXML` | upstream Desktop file, minimal |
+| `AppD` | one GeoCeDG-owned entry that sends archive-bytes routes through the native transaction; capture and restore around the API clearing `setXML`; GeoCeDG Classic drops its opaque store bytes in `clearConstruction` and in `runApiDocumentReplacement` (§7.2, precision A-4 / D-UX-5) | upstream Desktop file, minimal |
 | `AppGeoCeDG`, `GeoCeDGDxfReferenceSession` | ids, prepare and commit, saved state | GeoCeDG |
 | inspection and angle-mode scanners, expert worker caps | recognize the entry; budgets | GeoCeDG |
 

@@ -109,12 +109,17 @@ function Assert-GeoCeDGLiveWorkspaceProfile {
     # PRE-G9B-MAINT-A-DXF0, authorized by the author on 2026-11-24: one read-only File
     # action importing DXF SPLINE references into the document session (R-a).
     $maintADxf0ActionIds = @("import.dxf-reference")
+    # PRE-G9B-MAINT-INTEROP-UX-R1: action authorized by the author (encargo A §6.1); catalog
+    # change authorized by the author as D-UX-3 (resolución focal, 2026-11-27). One read-only
+    # File > Insert action opening the existing reference manager.
+    $interopUxR1ActionIds = @("import.dxf-reference-manager")
     $approvedIds = @($candidate.actions.id + $postG9U1A7ActionIds + $preG9BR4ActionIds +
         $preG9BR6PlusA1ActionIds + $preG9BR6PlusBActionIds + $preG9BR6PlusD1ActionIds +
         $preG9BR6PlusE2ActionIds + $preG9BR6PlusE3ActionIds + $preG9BR6PlusF1ActionIds +
         $preG9BR6PlusF3ActionIds + $cu7M08SReferenceActionIds +
         $expertInsertionActionIds + $controlLayoutActionIds +
-        $geoCeDG120ClipboardImageActionIds + $maintADxf0ActionIds | Sort-Object -CaseSensitive)
+        $geoCeDG120ClipboardImageActionIds + $maintADxf0ActionIds +
+        $interopUxR1ActionIds | Sort-Object -CaseSensitive)
     $liveIds = @($actionIds | Sort-Object -CaseSensitive)
     if (@(Compare-Object $approvedIds $liveIds -CaseSensitive).Count -ne 0) {
         throw "Live action IDs differ from the G9U1 catalog plus its approved amendments and the authorized Desktop actions."
@@ -161,6 +166,13 @@ function Assert-GeoCeDGLiveWorkspaceProfile {
         $dxfReferenceAction.target.symbol -cne "geocedg.import.dxf-reference" -or
         $dxfReferenceAction.effect_profile_id -cne "read-only") {
         throw "The DXF reference import must stay a read-only stable action without a feature flag."
+    }
+    $dxfReferenceManagerAction = $profile.actions | Where-Object id -CEQ "import.dxf-reference-manager"
+    if ($dxfReferenceManagerAction.maturity -cne "stable" -or
+        @($dxfReferenceManagerAction.feature_requirements).Count -ne 0 -or
+        $dxfReferenceManagerAction.target.symbol -cne "geocedg.import.dxf-reference-manager" -or
+        $dxfReferenceManagerAction.effect_profile_id -cne "read-only") {
+        throw "The DXF reference manager access must stay a read-only stable action without a feature flag."
     }
     if ($profile.product_policies.continuity.value -ne $false -or
         $profile.product_policies.continuity.locked -ne $true -or

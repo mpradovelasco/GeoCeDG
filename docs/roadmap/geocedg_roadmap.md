@@ -4862,3 +4862,29 @@ Referencias:
 [registro de aprobación](../validation/pre_g9b_maint_a_n2_author_approval_record.md),
 [registros de adopción](../validation/pre_g9b_maint_a_n2_adoption_records.md) y
 [registro de cierre](../validation/pre_g9b_maint_a_n2_closeout_record.md).
+
+## 2026-11-29 — Cierre conjunto PRE-G9B-MAINT INTEROP + INTEROP-UX-R1 (RC, EXP, DXF1)
+
+Registro aditivo por resolución autoral de 2026-11-29 («GeoCeDG — Resolución autoral del cierre
+conjunto INTEROP + INTEROP-UX-R1»). No altera fechas, aprobaciones ni resultados anteriores.
+
+- **`PRE-G9B-MAINT INTEROP + INTEROP-UX-R1 — PASS — AUTHOR APPROVED`**: cierre técnico conjunto
+  de `MAINT-A-DXF0-RC`, `MAINT-A-DXF0-EXP`, `MAINT-A-DXF1` e INTEROP-UX-R1 sobre el candidato
+  `03cb9be006be9c795475a2e7eaf2dd5f4d0db671` (árbol `0fae889d26684af54d0618bd2835193345cac712`).
+- **Evidencia aceptada:** verificación `CORE + FOCUSED` (`STATIC`, `PHASE` A-DXF0, RC, EXP y
+  DXF1, `INTEGRATION`); los cuatro smokes `PASS — AUTHOR REPORTED`; auditoría independiente;
+  limitaciones documentadas.
+- **Enmiendas aprobadas:** las enmiendas normativas focales y las correcciones documentales del
+  informe de cierre conjunto, incluidas D-UX-1b (el sidecar conserva el inglés canónico),
+  D-UX-4b (datos experimentales atribuidos al registro RX-A2) y la ratificación de C-4.
+- **Se conservan:** `INFRA_UNIT = REJECTED` por el defecto preexistente del pin de
+  `assets-manifest.yml`; `FINAL = NOT EXECUTED`; las deudas `DEBT-INTEROP-CLASSIC-API-SAME-XML` y
+  `DEBT-INTEROP-TESS-MEM`; las limitaciones de compatibilidad y localización; DXF-BATCH bloqueado
+  por DB-25; G9B `DESIGNED — NOT AUTHORIZED`.
+- No autoriza push, promoción a `main`, etiquetas, releases, paquetes, cambio de versión (sigue
+  `1.2.2`) ni retirada de worktrees o ramas. La publicación y la retirada de los ocho worktrees de
+  INTEROP exigen una autorización autoral separada sobre identidades exactas.
+
+Referencias:
+[informe de cierre conjunto](../validation/pre_g9b_maint_interop_joint_closeout_report.md) y
+[registro de decisiones, AD-10](../validation/pre_g9b_maint_interop_author_decisions.md).

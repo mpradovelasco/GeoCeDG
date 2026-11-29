@@ -2464,6 +2464,26 @@
       "classification_group": "file-dxf-reference"
     },
     {
+      "id": "action:import.dxf-reference-manager",
+      "kind": "action",
+      "source": "apps/geocedg/application-profile.yml:2445",
+      "label_en": "Manage DXF References…",
+      "coverage": "COVERED",
+      "anchors": {
+        "en": [
+          "interface-and-workflow/3.2",
+          "dxf-export/11.12"
+        ],
+        "es": [
+          "interface-and-workflow/3.2",
+          "dxf-export/11.12"
+        ]
+      },
+      "notes": "PRE-G9B-MAINT-INTEROP-UX-R1 (File > Insert, immediately before Import DXF Reference…): the entry is listed in section 3.2; section 11.12 says that it opens the existing reference window at any time without importing, with its empty state and its operations, and that opening it changes nothing.",
+      "label_es": "Gestionar referencias DXF…",
+      "classification_group": "file-dxf-reference"
+    },
+    {
       "id": "action:export.picture",
       "kind": "action",
       "source": "apps/geocedg/application-profile.yml:2409",
@@ -6215,7 +6235,7 @@
     }
   ],
   "totals": {
-    "COVERED": 284,
+    "COVERED": 285,
     "PARTIAL": 0,
     "MISSING": 0,
     "EXCLUDED_WITH_REASON": 12

@@ -244,7 +244,7 @@ Use the menu bar to find tools by task. The individual Construction tools are li
 
 | Menu | What you can do |
 |---|---|
-| **[A]** **File** | **[G]** New file and Close. **[G]** Open recent…. **[A]** Open…, Save and Save as… with the native document policy. **[A]** Print preview…, Graphics View as Picture…, PSTricks…, PGF/TikZ… and Asymptote… use the GeoCeDG export area. **[N]** **[!]** Export 2D geometry as DXF…. **[N]** Define export area…, Show export area, Clear export area, Define ISO A export area… and Use selected ISO A border. **[A]** Use Export_1 and Export_2 activates the two-point crop explicitly. **[A]** **[!]** **Insert** brings together certified insertion, expert review, clipboard images and style transfer (section 4.2). **[N]** **[!]** Import DXF Reference…, its last entry, shows the `SPLINE` curves of a DXF file as read-only references saved with the document (section 11.12). **[N]** **[!]** Open Classic diagnostic session. |
+| **[A]** **File** | **[G]** New file and Close. **[G]** Open recent…. **[A]** Open…, Save and Save as… with the native document policy. **[A]** Print preview…, Graphics View as Picture…, PSTricks…, PGF/TikZ… and Asymptote… use the GeoCeDG export area. **[N]** **[!]** Export 2D geometry as DXF…. **[N]** Define export area…, Show export area, Clear export area, Define ISO A export area… and Use selected ISO A border. **[A]** Use Export_1 and Export_2 activates the two-point crop explicitly. **[A]** **[!]** **Insert** brings together certified insertion, expert review, clipboard images and style transfer (section 4.2). **[N]** **[!]** Import DXF Reference…, its last entry, shows the `SPLINE` curves of a DXF file as read-only references saved with the document (section 11.12); Manage DXF References…, just before it, opens the window of those references at any time without importing a file. **[N]** **[!]** Open Classic diagnostic session. |
 | **[G]** **Edit** | **[G]** Undo, Redo, Move, Move around Point, Select Objects, Attach / Detach Point and Delete. **[N]** Working Layer selects the layer for new objects in the current session. See [Menus, preferences and shortcuts](#command-and-workflow-reference/16.6). |
 | **[A]** **View** | **[G]** **Views** toggles Algebra, Graphics 2, Spreadsheet, CAS and Object Properties. **[A]** **Visibility and style** includes orientation and control layout. **[G]** Show / Hide Object, Show / Hide Label and Copy Visual Style. **[N]** **[!]** Show orientation cue applies to eligible results. **[A]** **Navigation** includes Zoom to rectangle, Zoom Factor In, Zoom Factor Out and Configure navigation zoom…. **[G]** Move Graphics View, Zoom In, Zoom Out, Standard view and Show all objects. **[A]** **Construction inspection** includes the Construction protocol with adaptive row height. **[G]** Show construction navigation bar. **[N]** Inspect definition… opens the definition without changing Algebra display mode. **[A]** **Restore Construction layout** restores the CeDG Construction workspace. |
 | **[A]** **Construction** | The groups below include the semantic curves and engineering dimensions. |
@@ -2458,8 +2458,13 @@ curves that are not part of the construction.
 - **Inspection.** After an import, a short report names the admitted references
   (layer and handle of the entity) with their nature and brief notices;
   **Details…** shows the file digest, version, counts, transformation, structural
-  data and the cause of every rejection. Whenever you run the action again while
-  references exist, the **Imported DXF references** window lists them by name,
+  data and the cause of every rejection. **File → Insert → Manage DXF
+  References…** opens the **Imported DXF references** window at any time,
+  without importing a file; with no references it says «No DXF reference in
+  this document.», and opening or closing it changes nothing in the
+  construction, the Undo history or the saved state of the document. Running
+  the import again while references exist also opens it. The window lists the
+  references by name,
   file and nature with **Details…** (read-only: name, nature, visibility and
   export preference first; then contract, closure, structural continuity,
   provenance with file and data digests, the identifier in the document, the
@@ -2928,7 +2933,8 @@ These are the limitations that affect what you can do in the application today.
 - `.cedg` and compatible `.ggb` archives keep the inherited `classic`
   application code internally; there is no new archive format.
 - The DXF export dialog is presented in English regardless of the product
-  language.
+  language, except its imported DXF references option, the **Review…** window
+  and the reference part of its report, which follow the product language.
 - The thickness field of the style-bar line-style menu is disabled while another
   window of the application covers that menu; use **Properties** in that case
   (12.3).

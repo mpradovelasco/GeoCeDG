@@ -1013,6 +1013,14 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
 		getDxfReferenceImport().run();
 	}
 
+	/**
+	 * File -> Insert -> Manage DXF References... (import.dxf-reference-manager,
+	 * PRE-G9B-MAINT-INTEROP-UX-R1): opens the existing reference manager of this document.
+	 */
+	void manageDxfReferencesAction() {
+		getDxfReferenceImport().manage();
+	}
+
 	/** @return PRE-G9B-R6-plus-B session export-area authority */
 	ExportAreaSession getExportAreaSession() {
 		if (exportAreaSession == null) {

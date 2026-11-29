@@ -276,3 +276,231 @@ approved are not authorized by this decision.
 | Finding | `setXML(getXML())` replaces the document with an identical one and Classic keeps the opaque store bytes, whereas §7.2 says they are dropped; the effect is that references are kept, never lost |
 | Proposed fix | a positive «replacement happened» signal instead of the XML comparison, with a Classic test of the API route |
 | Status | **not implemented**; requires its own future author authorization |
+
+## AD-7 — author smokes of `RC`, `EXP` and `DXF1` (INTEROP-CLOSEOUT-R1 guides)
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-27 |
+| Decided by | the author, in the instruction «GeoCeDG — PRE-G9B / GeoCeDG 1.2.3 — Encargo A» (introduction, §3 and §6.3); relayed verbatim by the coordinating session of gate A and recorded by `PRE-G9B-MAINT-INTEROP-UX-R1` |
+| Candidate | Worktree `GeoCeDG-wt-maint-interop-closeout-r1`, confirmed by the author in decision D-UX-2 (focal resolution of gate A, 2026-11-27, below). Its technical revision is `4d5d1cefbcfa3265cc261437d293adbc0410466d` (tree `214e273f77f38a68e8f9d09c2d502690280e0e5b`, [closeout R1 report](pre_g9b_maint_interop_closeout_r1_report.md) §11) or its exclusively documentary descendant `5a14f806e29244fe68611d87353620731dac27b3`, which are technically equivalent; the build session of each smoke is not recorded (provenance below) |
+| Guides | [RC](pre_g9b_maint_a_dxf0_rc_author_smoke_guide.md), [EXP](pre_g9b_maint_a_dxf0_exp_author_smoke_guide.md), [DXF1](pre_g9b_maint_a_dxf1_author_smoke_guide.md) |
+
+### Result recorded
+
+```text
+PRE-G9B-MAINT-A-DXF0-RC   AUTHOR_SMOKE = PASS — AUTHOR REPORTED
+PRE-G9B-MAINT-A-DXF0-EXP  AUTHOR_SMOKE = PASS — AUTHOR REPORTED
+PRE-G9B-MAINT-A-DXF1      AUTHOR_SMOKE = PASS — AUTHOR REPORTED
+```
+
+The author ran the smokes and reported their result; no agent ran or verified them.
+
+### Author confirmation D-UX-2 (verbatim, focal resolution of gate A, 2026-11-27)
+
+> Los tres smokes de RC, EXP y DXF1 fueron ejecutados satisfactoriamente por el autor desde el worktree:
+> `GeoCeDG-wt-maint-interop-closeout-r1`
+> Registrar:
+> `RC AUTHOR_SMOKE = PASS — AUTHOR REPORTED`
+> `EXP AUTHOR_SMOKE = PASS — AUTHOR REPORTED`
+> `DXF1 AUTHOR_SMOKE = PASS — AUTHOR REPORTED`
+> El worktree indicado es una confirmación expresa del autor.
+
+### Reconstructed build provenance (verified by the coordinating session, 2026-11-27)
+
+| Fact | Value |
+|---|---|
+| Reflog of `GeoCeDG-wt-maint-interop-closeout-r1` | `HEAD` at `4d5d1cef` from 2026-11-27 09:59:14 to 10:29:51; at `5a14f806e` from 10:29:51 on, with no later move |
+| Last Desktop build of that worktree | `source/desktop/desktop/build/{generated/resources/geocedgProvenance,resources/main}/org/geocedg/desktop/export/geocedg-build-provenance.properties`, written 2026-11-27 12:30:07/08, both SHA-256 `7d561a4b1bc90edd954c7cb1cd5bbd984b0794bd1c4bd07ded0289af9d3e6b5b`: `application.version=1.2.2`, `repository.commit=5a14f806e29244fe68611d87353620731dac27b3`, `repository.state=CLEAN`, `resolution.source=GIT_HEAD` |
+| Technical equivalence | `git diff --stat 4d5d1cef 5a14f806e` changes only `docs/validation/pre_g9b_maint_interop_closeout_r1_report.md` (57+/3-): product sources, resources and build inputs are identical, so `4d5d1cef` ≡ `5a14f806e` technically |
+| Limitation | the provenance file records only the last build; which build session each smoke used is not recorded. Any build of that worktree came from `4d5d1cef` or `5a14f806e`, which are technically equivalent. No exact SHA is inferred from the worktree name |
+### Author's words (verbatim)
+
+> **Decisión autoral nueva:** los tres smokes de RC, EXP y DXF1 han resultado satisfactorios (`PASS — AUTHOR REPORTED`). Las observaciones están recogidas en el presente encargo.
+
+> **Smokes de RC, EXP y DXF1: PASS — AUTHOR REPORTED.**
+>
+> Observaciones:
+> - El gestor de referencias DXF existe y funciona, pero carece de acceso independiente y visible en la aplicación.
+> - La ruta 9 del smoke de Classic exige seleccionar `.ggb`, mientras que el comportamiento observado permite guardar como `.cedg`; la preservación de referencias es correcta.
+> - Se desea un procedimiento automático de importación DXF que convierta todas las entidades compatibles y aproxime opcionalmente las no convertibles, manteniendo como referencias las que no puedan aproximarse.
+
+### Where each observation is handled
+
+| Observation | Handling |
+|---|---|
+| Manager without independent, visible access | `PRE-G9B-MAINT-INTEROP-UX-R1` (Encargo A §6.1), File → Insert → Manage DXF References… |
+| Route 9 of the RC smoke asked for `.ggb` | route 9 of the RC guide corrected by `PRE-G9B-MAINT-INTEROP-UX-R1` (Encargo A §6.3); the opaque preservation it checks is unchanged |
+| Automatic DXF import procedure | a separate line of gate A (`PRE-G9B-MAINT-A-DXF-BATCH-N0/S0`), whose author decisions are recorded there, not in this entry |
+
+### Limits
+
+This entry records smoke results only. It does not mark `RC`, `EXP`, `DXF1`, any amendment
+text or the INTEROP candidate as author approved, and it authorizes no closeout, publication on
+`main`, tag, release or `FINAL`; those need an express author decision on an exact SHA and tree.
+`selfApproved=false`.
+
+## AD-8 — focal resolution of gate A: D-UX-1, D-UX-3, D-UX-4, D-UX-5 and minor corrections
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-27 |
+| Decided by | the author, in the instruction «GeoCeDG — PRE-G9B / 1.2.3. Resolución focal de la puerta A — INTEROP-UX-R1 y DXF-BATCH-N0/S0» (§1, §4); relayed verbatim by the coordinating session of gate A |
+| Applied in | candidate `ec0b9c4aa61a2ca1b0b9a77f974fa9927b3cae31` (tree `3ba8efb752f0c633711aa9baeee3f5b68553dd45`); [UX-R1 report](pre_g9b_maint_interop_ux_r1_report.md) §12 |
+| D-UX-2 | recorded in AD-7 above |
+
+### Decision on the verification tool (verbatim excerpt, D-UX-3)
+
+> AUTORIZO el cambio focal en: `tools/agent/workspace-profile-validation.ps1`
+> Su único objetivo es reconocer el identificador de la nueva acción de menú «Gestionar referencias DXF…», siguiendo la política cerrada de acciones y el precedente de A-DXF0.
+
+with the conditions of §4.1 (no general rule change, no relaxed admission, no generic exception,
+exact identity checked, focal test, independent review of the diff, recorded as an authorized
+modification of verification infrastructure); the authorization covers D-UX-3 only.
+
+### Decisions on texts and documents (summary; the instruction is the authority)
+
+| Id | Author's rule | Outcome |
+|---|---|---|
+| D-UX-1 | the export warning is identical among its representations within each language, with semantic equivalence between languages; existing localization; no change to export rules, limits or typed diagnostics | applied to «Review…» and the report; the sidecar language is left to the author as D-UX-1b (a product-language sidecar would change the sidecar contract) |
+| D-UX-4a–4e | correct only demonstrated transcription discrepancies in RX-A1, RX-A2, AX-D6 and KD-1 and their cross-references; stop any correction that needs an interpretive choice | 4a, 4c, 4d, 4e and the corpus name of 4b corrected; the AD-5 attribution of 4b left to the author |
+| D-UX-5 | documentary precision of `cedg-reference-store/v1` §7.2 naming both integration points; no behavior change; `DEBT-INTEROP-CLASSIC-API-SAME-XML` stays open | applied (§7.2, §13 row, header) |
+| minor | duplication of the export warning, UX test oracles, validator comment, profile note, A-4 wording | applied |
+
+`selfApproved=false`. This entry approves no candidate, amendment text or publication.
+
+## AD-9 — joint closeout preparation: UX-R1 smoke, D-UX-1b and D-UX-4b
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-29 |
+| Decided by | the author, in the instruction «GeoCeDG — PRE-G9B-MAINT INTEROP. Cierre conjunto de RC, EXP, DXF1 e INTEROP-UX-R1. Resolución final, consolidación y preparación para publicación» (§3, §5, §6); relayed verbatim by the coordinating session |
+| Applied in | branch `closeout/pre-g9b-maint-interop-final`, descendant of `ec0b9c4aa61a2ca1b0b9a77f974fa9927b3cae31`; [joint closeout report](pre_g9b_maint_interop_joint_closeout_report.md) |
+| Smoke guide | [UX-R1 focal guide](pre_g9b_maint_interop_ux_r1_author_smoke_guide.md) |
+
+### Smoke result recorded (§3)
+
+```text
+PRE-G9B-MAINT-INTEROP-UX-R1  AUTHOR_SMOKE = PASS — AUTHOR REPORTED
+```
+
+> El autor confirma que el smoke focal de INTEROP-UX-R1 ha resultado satisfactorio.
+> El smoke se ejecutó desde el worktree: `GeoCeDG-wt-maint-interop-ux-r1`
+> El candidato indicado al autor era `ec0b9c4a…`.
+
+The author ran the smoke and reported its result; no agent ran or verified it. The three
+earlier smokes keep their record in AD-7 (`RC`, `EXP`, `DXF1`: `PASS — AUTHOR REPORTED`, worktree
+`GeoCeDG-wt-maint-interop-closeout-r1`, technical revision `4d5d1cef` ≡ `5a14f806e`); the
+instruction confirms them again and asks not to repeat any of the four.
+
+**Reconstructed build provenance of the UX-R1 smoke** (coordinating session, 2026-11-29):
+
+| Fact | Value |
+|---|---|
+| Reflog of `GeoCeDG-wt-maint-interop-ux-r1` | `HEAD` at `ec0b9c4a` from 2026-11-27 21:14:39, then only its documentary descendants `0fa7e0bd`, `5466ef41`, `23a60000` and `f8ef8a74` (from 22:18:57); the branch switch of 2026-11-29 12:24:45 to `closeout/pre-g9b-maint-interop-final` kept `f8ef8a74` |
+| Last Desktop build of that worktree | `source/desktop/desktop/build/{generated/resources/geocedgProvenance,resources/main}/org/geocedg/desktop/export/geocedg-build-provenance.properties`, written 2026-11-29 11:37:33/34, SHA-256 `5320d2493416b734ac1479de2a68243637482cb6c87d624195f74fa0c01fb9a3`: `application.version=1.2.2`, `repository.commit=f8ef8a74bb6da15e96db3dc9c16a0297b7d66734`, `repository.state=CLEAN`, `resolution.source=GIT_HEAD`; preserved (ignored evidence) in `artifacts/agent/ux-r1-smoke-build-provenance/` (`SHA256SUMS.txt` SHA-256 `36c15aa40fce318e89e5dd75d1c2711be88ed37c576b98f9f9e5b51f91063762`) |
+| Technical equivalence | `git diff --stat ec0b9c4a f8ef8a74` changes only the decisions record, the UX-R1 report and the UX-R1 smoke guide; each descendant was classified `DOCUMENTARY_ONLY` by `documentary-descendant.ps1` (UX-R1 report §12.9), so `ec0b9c4a` ≡ `f8ef8a74` technically |
+| Limitation | the provenance file records only the last build; that the smoke used this build session is not recorded. Every revision the worktree held after 2026-11-27 21:14:39 is `ec0b9c4a` or a documentary descendant of it. No SHA is inferred from the worktree name |
+
+### D-UX-1b — language of the DXF sidecar (§5, verbatim excerpt)
+
+> DECISIÓN AUTORAL: conservar el inglés canónico en el sidecar persistido.
+> El archivo JSON asociado a la exportación DXF es una representación técnica determinista, no una interfaz localizada.
+
+with the rules of §5: persisted diagnostics, identifiers and technical texts keep their
+canonical representation whatever the product language; messages shown to the user are
+localized; the Spanish interface shows no fixed English text where an approved translation
+exists; the interface language does not change the sidecar bytes for the same geometric
+revision and export request; no change to the sidecar schema, the DXF data, the fidelity
+criteria, the pairing hashes or the numerical guarantees. Validation: a focal test exports the
+same request in English and Spanish and compares the files as written, without normalization.
+
+### D-UX-4b — provenance of the RX-A2 evidence (§6, verbatim excerpt)
+
+> Los resultados experimentales se atribuyen al registro y al informe de caracterización RX-A2.
+> AD-5 constituye la autoridad de adopción autoral de las decisiones sobre C1 y C2, no la fuente primaria de las mediciones.
+
+with the rules of §6: cite RX-A2 for the experimental data and their conditions (228
+conformant cases inside the envelope, 31 non-conformant outside it, the documented C2 false
+positives) and AD-5 for the normative ratification; C1 stays an absolute separation and C2 a
+provisional experimental criterion; no threshold, figure or tolerance changes; no extension of
+the demonstrated conformance to untested versions or corpora; traceability corrections only.
+
+**Note on AD-5.** AD-5 is the ratification authority of C1 (AR-1) and C2 (AR-2); it is not the
+source of the measurements, which are those of the [RX-A2 record](pre_g9b_maint_a_dxf0_exp_rx_a2_amendment_record.md).
+The «Precision AR-1/AR-2» wording of `cedg-reference-export/v1` §12.4 was prepared by the
+coordinating session of INTEROP-CLOSEOUT-R1; its traceability is corrected under this entry.
+
+### Limits
+
+This entry records the smoke result and the two decisions. It does not mark `RC`, `EXP`, `DXF1`,
+`INTEROP-UX-R1`, any amendment text or the closeout candidate as author approved, and it
+authorizes no publication on `main`, tag, release, version change, packaging, `FINAL` or worktree
+cleanup. `selfApproved=false`.
+
+## AD-10 — author closeout of INTEROP + INTEROP-UX-R1
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-29 |
+| Decided by | the author, in the resolution «GeoCeDG — Resolución autoral del cierre conjunto INTEROP + INTEROP-UX-R1»; relayed verbatim by the coordinating session |
+| Candidate | `03cb9be006be9c795475a2e7eaf2dd5f4d0db671` (tree `0fae889d26684af54d0618bd2835193345cac712`) |
+| Report | [joint closeout report](pre_g9b_maint_interop_joint_closeout_report.md) |
+
+### Resolution (verbatim)
+
+> APRUEBO el cierre técnico conjunto de RC, EXP, DXF1 e INTEROP-UX-R1, sobre el candidato:
+> Commit: `03cb9be006be9c795475a2e7eaf2dd5f4d0db671`
+> Tree: `0fae889d26684af54d0618bd2835193345cac712`
+>
+> Acepto la evidencia `CORE + FOCUSED`, los cuatro smokes `PASS — AUTHOR REPORTED`, la auditoría independiente y las limitaciones expresamente documentadas.
+> APRUEBO las enmiendas normativas focales y las correcciones documentales recogidas en el informe de cierre conjunto, incluidas D-UX-1b, D-UX-4b y la ratificación de C-4, dentro de sus alcances y evidencias declarados.
+> El cierre se registra como:
+> `PRE-G9B-MAINT INTEROP + INTEROP-UX-R1 — PASS — AUTHOR APPROVED`
+> Se conserva expresamente:
+> `INFRA_UNIT = REJECTED`, por defecto preexistente y no imputable a este cierre.
+> `FINAL = NOT EXECUTED`.
+> Las deudas de Classic API y teselación.
+> Las limitaciones de compatibilidad y localización descritas.
+> DXF-BATCH bloqueado por DB-25.
+> G9B `DESIGNED — NOT AUTHORIZED`.
+>
+> No ejecutar aún push, etiquetas, release, empaquetado ni limpieza.
+> La autorización de publicación y posterior retirada de los ocho worktrees de INTEROP se emitirá separadamente sobre las identidades exactas.
+
+### Recorded state
+
+```text
+PRE-G9B-MAINT INTEROP + INTEROP-UX-R1 — PASS — AUTHOR APPROVED
+CANDIDATE = 03cb9be006be9c795475a2e7eaf2dd5f4d0db671 (tree 0fae889d26684af54d0618bd2835193345cac712)
+INFRA_UNIT = REJECTED (pre-existing assets-manifest pin, not attributable to this closeout)
+FINAL = NOT EXECUTED
+```
+
+### Pre-publication checks reported to the author (2026-11-29)
+
+| Check | Result |
+|---|---|
+| Documentary head delivered with the report | `2e8b1f9f3902981c2082e519a0892945a0d0559d` (tree `e668d7ac23abf7a3d6725377683b568cd593ef56`), single parent `03cb9be0` |
+| Documentary condition | `documentary-descendant.ps1 -TechnicalCommit 03cb9be0… -DocumentCommit 2e8b1f9f…`: exit 0, `ancestry_verified=true`, only `docs/validation/pre_g9b_maint_interop_joint_closeout_report.md` added, `DOCUMENTARY_ONLY`, `rerun_required=false` |
+| Remote base | local `main`, `origin/main` and `git ls-remote origin refs/heads/main` = `9547ed7979bb91f1b4eb66a5b7122b5fb59aa35f`, an ancestor of `2e8b1f9f` |
+| Worktrees | the main checkout and the eight INTEROP worktrees are clean; every HEAD, and the UX branch `closeout/pre-g9b-maint-interop-ux-r1` (`f8ef8a74`), is an ancestor of `2e8b1f9f` |
+
+At the author's choice («Commit documental previo»), this entry is added in a documentary commit
+descending from `2e8b1f9f` before publication. The identity proposed for publication becomes that
+commit; a file cannot carry its own SHA, so the identity is reported to the author outside it.
+
+### Scope and limits
+
+- The approval covers the candidate and the normative amendments and documentary corrections
+  listed in the joint closeout report (§5, §6, §16), within their declared scope and evidence.
+  Status lines in those texts that still read `PENDING AUTHOR REVIEW` are resolved by this entry;
+  they are not edited in place here, so that this commit stays documentary only.
+- Kept as stated: `INFRA_UNIT = REJECTED`, `FINAL = NOT EXECUTED`,
+  `DEBT-INTEROP-CLASSIC-API-SAME-XML`, `DEBT-INTEROP-TESS-MEM`, the compatibility and
+  localization limits, DXF-BATCH blocked on DB-25, G9B `DESIGNED — NOT AUTHORIZED`.
+- Not authorized by this entry: push, promotion of `main`, tag, release, version change
+  (`application.version` stays `1.2.2`), packaging, `FINAL`, removal of worktrees or branches.
+  Publication and the removal of the eight INTEROP worktrees await a separate author
+  authorization on exact identities.
+- The approval is the author's; the coordinating session only records it.

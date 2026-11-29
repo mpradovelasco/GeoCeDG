@@ -96,11 +96,11 @@ class PreG9BR6PlusF3SurfaceAndStylesTest {
 		assertEquals(List.of("document.insert-file", "document.insert-expert",
 				"document.insert-clipboard-image", "document.apply-styles",
 				// PRE-G9B-MAINT-A-DXF0-R1: the DXF reference import is the last Insert entry
-				"import.dxf-reference"), actionIds(insert));
+				"import.dxf-reference-manager", "import.dxf-reference"), actionIds(insert));
 		for (Component child : insert.getMenuComponents()) {
 			assertNull(((JMenuItem) child).getAccelerator(), "no accelerator");
 		}
-		assertEquals(138, GeoCeDGProfile.getActions().size());
+		assertEquals(139, GeoCeDGProfile.getActions().size());
 	}
 
 	@Test
