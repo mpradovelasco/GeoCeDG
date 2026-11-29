@@ -437,3 +437,70 @@ This entry records the smoke result and the two decisions. It does not mark `RC`
 `INTEROP-UX-R1`, any amendment text or the closeout candidate as author approved, and it
 authorizes no publication on `main`, tag, release, version change, packaging, `FINAL` or worktree
 cleanup. `selfApproved=false`.
+
+## AD-10 — author closeout of INTEROP + INTEROP-UX-R1
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-29 |
+| Decided by | the author, in the resolution «GeoCeDG — Resolución autoral del cierre conjunto INTEROP + INTEROP-UX-R1»; relayed verbatim by the coordinating session |
+| Candidate | `03cb9be006be9c795475a2e7eaf2dd5f4d0db671` (tree `0fae889d26684af54d0618bd2835193345cac712`) |
+| Report | [joint closeout report](pre_g9b_maint_interop_joint_closeout_report.md) |
+
+### Resolution (verbatim)
+
+> APRUEBO el cierre técnico conjunto de RC, EXP, DXF1 e INTEROP-UX-R1, sobre el candidato:
+> Commit: `03cb9be006be9c795475a2e7eaf2dd5f4d0db671`
+> Tree: `0fae889d26684af54d0618bd2835193345cac712`
+>
+> Acepto la evidencia `CORE + FOCUSED`, los cuatro smokes `PASS — AUTHOR REPORTED`, la auditoría independiente y las limitaciones expresamente documentadas.
+> APRUEBO las enmiendas normativas focales y las correcciones documentales recogidas en el informe de cierre conjunto, incluidas D-UX-1b, D-UX-4b y la ratificación de C-4, dentro de sus alcances y evidencias declarados.
+> El cierre se registra como:
+> `PRE-G9B-MAINT INTEROP + INTEROP-UX-R1 — PASS — AUTHOR APPROVED`
+> Se conserva expresamente:
+> `INFRA_UNIT = REJECTED`, por defecto preexistente y no imputable a este cierre.
+> `FINAL = NOT EXECUTED`.
+> Las deudas de Classic API y teselación.
+> Las limitaciones de compatibilidad y localización descritas.
+> DXF-BATCH bloqueado por DB-25.
+> G9B `DESIGNED — NOT AUTHORIZED`.
+>
+> No ejecutar aún push, etiquetas, release, empaquetado ni limpieza.
+> La autorización de publicación y posterior retirada de los ocho worktrees de INTEROP se emitirá separadamente sobre las identidades exactas.
+
+### Recorded state
+
+```text
+PRE-G9B-MAINT INTEROP + INTEROP-UX-R1 — PASS — AUTHOR APPROVED
+CANDIDATE = 03cb9be006be9c795475a2e7eaf2dd5f4d0db671 (tree 0fae889d26684af54d0618bd2835193345cac712)
+INFRA_UNIT = REJECTED (pre-existing assets-manifest pin, not attributable to this closeout)
+FINAL = NOT EXECUTED
+```
+
+### Pre-publication checks reported to the author (2026-11-29)
+
+| Check | Result |
+|---|---|
+| Documentary head delivered with the report | `2e8b1f9f3902981c2082e519a0892945a0d0559d` (tree `e668d7ac23abf7a3d6725377683b568cd593ef56`), single parent `03cb9be0` |
+| Documentary condition | `documentary-descendant.ps1 -TechnicalCommit 03cb9be0… -DocumentCommit 2e8b1f9f…`: exit 0, `ancestry_verified=true`, only `docs/validation/pre_g9b_maint_interop_joint_closeout_report.md` added, `DOCUMENTARY_ONLY`, `rerun_required=false` |
+| Remote base | local `main`, `origin/main` and `git ls-remote origin refs/heads/main` = `9547ed7979bb91f1b4eb66a5b7122b5fb59aa35f`, an ancestor of `2e8b1f9f` |
+| Worktrees | the main checkout and the eight INTEROP worktrees are clean; every HEAD, and the UX branch `closeout/pre-g9b-maint-interop-ux-r1` (`f8ef8a74`), is an ancestor of `2e8b1f9f` |
+
+At the author's choice («Commit documental previo»), this entry is added in a documentary commit
+descending from `2e8b1f9f` before publication. The identity proposed for publication becomes that
+commit; a file cannot carry its own SHA, so the identity is reported to the author outside it.
+
+### Scope and limits
+
+- The approval covers the candidate and the normative amendments and documentary corrections
+  listed in the joint closeout report (§5, §6, §16), within their declared scope and evidence.
+  Status lines in those texts that still read `PENDING AUTHOR REVIEW` are resolved by this entry;
+  they are not edited in place here, so that this commit stays documentary only.
+- Kept as stated: `INFRA_UNIT = REJECTED`, `FINAL = NOT EXECUTED`,
+  `DEBT-INTEROP-CLASSIC-API-SAME-XML`, `DEBT-INTEROP-TESS-MEM`, the compatibility and
+  localization limits, DXF-BATCH blocked on DB-25, G9B `DESIGNED — NOT AUTHORIZED`.
+- Not authorized by this entry: push, promotion of `main`, tag, release, version change
+  (`application.version` stays `1.2.2`), packaging, `FINAL`, removal of worktrees or branches.
+  Publication and the removal of the eight INTEROP worktrees await a separate author
+  authorization on exact identities.
+- The approval is the author's; the coordinating session only records it.

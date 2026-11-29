@@ -3,10 +3,11 @@
 | Campo | Valor |
 |---|---|
 | Operación | «GeoCeDG — PRE-G9B-MAINT INTEROP. Cierre conjunto de RC, EXP, DXF1 e INTEROP-UX-R1. Resolución final, consolidación y preparación para publicación», autorizada por el autor el 2026-11-29 |
-| Estado | `PRE-G9B-MAINT INTEROP + INTEROP-UX-R1 — FINAL TECHNICAL CANDIDATE — PENDING AUTHOR CLOSEOUT AND PUBLICATION AUTHORIZATION`. `selfApproved=false`. La aceptación técnica no es aprobación autoral |
+| Estado de entrega | `PRE-G9B-MAINT INTEROP + INTEROP-UX-R1 — FINAL TECHNICAL CANDIDATE — PENDING AUTHOR CLOSEOUT AND PUBLICATION AUTHORIZATION`. `selfApproved=false`. La aceptación técnica no es aprobación autoral |
+| Resolución autoral | 2026-11-29: `PRE-G9B-MAINT INTEROP + INTEROP-UX-R1 — PASS — AUTHOR APPROVED` sobre `03cb9be0` ([AD-10](pre_g9b_maint_interop_author_decisions.md#ad-10--author-closeout-of-interop--interop-ux-r1); adenda al final). Publicación y retirada de worktrees pendientes de autorización separada |
 | Candidato técnico final | `03cb9be006be9c795475a2e7eaf2dd5f4d0db671` (árbol `0fae889d26684af54d0618bd2835193345cac712`) |
 | Rama y worktree | `closeout/pre-g9b-maint-interop-final`, worktree `GeoCeDG-wt-maint-interop-ux-r1` |
-| Registro de decisiones | [`pre_g9b_maint_interop_author_decisions.md`](pre_g9b_maint_interop_author_decisions.md), AD-1 a AD-9 |
+| Registro de decisiones | [`pre_g9b_maint_interop_author_decisions.md`](pre_g9b_maint_interop_author_decisions.md), AD-1 a AD-10 |
 | Clase de verificación | `INTEGRATED_PHASE` (`STATIC` + `PHASE` A-DXF0, RC, EXP y DXF1 + `INTEGRATION`, nivel `CORE + FOCUSED`) más evidencia operacional focal de la prueba de la herramienta del perfil (`OPERATIONAL_VERIFICATION_INFRASTRUCTURE`, `verification-levels.md` §12.8). `FINAL` no autorizado ni ejecutado |
 | `GUIDE_IMPACT` | `UPDATED`: `docs/user/geocedg_user_guide_es.md` (opción de referencias de la exportación DXF: nombres españoles de la interfaz; el sidecar conserva su texto canónico en inglés) |
 | Impacto de bootstrap | `BOOTSTRAP IMPACT — NO CHANGE REQUIRED`: no cambian requisitos de la estación, toolchain, entradas de verificación ni supuestos del bootstrap de Windows |
@@ -350,3 +351,30 @@ selfApproved = false
 
 No se ha hecho push, promoción de `main`, etiqueta, release, cambio de versión, empaquetado,
 `FINAL` ni limpieza de worktrees o ramas.
+
+## Adenda — resolución autoral de 2026-11-29
+
+El autor aprueba el cierre técnico conjunto sobre `03cb9be0` (texto literal en
+[AD-10](pre_g9b_maint_interop_author_decisions.md#ad-10--author-closeout-of-interop--interop-ux-r1)).
+Acepta la evidencia `CORE + FOCUSED`, los cuatro smokes, la auditoría independiente y las
+limitaciones documentadas. Aprueba las enmiendas normativas focales y las correcciones
+documentales de este informe, incluidas D-UX-1b, D-UX-4b y la ratificación de C-4, dentro de sus
+alcances y evidencias. Las líneas `PENDING AUTHOR REVIEW` de esos textos quedan resueltas por AD-10
+y no se editan en su sitio, para que esta adenda siga siendo exclusivamente documental.
+
+Antes de preparar la publicación se comunicaron al autor la cabeza documental `2e8b1f9f39…`
+(árbol `e668d7ac…`, `DOCUMENTARY_ONLY` respecto de `03cb9be0`), la base remota `9547ed79` y el
+estado limpio y la ascendencia de los worktrees. Por decisión del autor, la aprobación se registra
+en un commit documental descendiente de `2e8b1f9f` antes de publicar; la identidad propuesta para
+la publicación (§15) pasa a ser ese commit y se comunica al autor fuera de este archivo.
+
+```text
+PRE-G9B-MAINT INTEROP + INTEROP-UX-R1 — PASS — AUTHOR APPROVED
+CANDIDATE = 03cb9be006be9c795475a2e7eaf2dd5f4d0db671 (tree 0fae889d26684af54d0618bd2835193345cac712)
+AUTHOR_SMOKE = RC, EXP, DXF1, INTEROP-UX-R1: PASS — AUTHOR REPORTED
+INFRA_UNIT = REJECTED (preexistente)   FINAL = NOT EXECUTED
+PUBLICATION, WORKTREE CLEANUP = PENDING SEPARATE AUTHOR AUTHORIZATION
+```
+
+Se conservan `DEBT-INTEROP-CLASSIC-API-SAME-XML`, `DEBT-INTEROP-TESS-MEM`, las limitaciones de
+compatibilidad y localización, DXF-BATCH bloqueado por DB-25 y G9B `DESIGNED — NOT AUTHORIZED`.
