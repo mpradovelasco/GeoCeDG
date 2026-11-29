@@ -1,41 +1,57 @@
 # GeoCeDG — PRE-G9B-MAINT-A-DXF-BATCH: automatic DXF batch import with conversion and optional approximation
 
-**CANDIDATE TASK PROMPT — PENDING AUTHOR REVIEW — IMPLEMENTATION NOT AUTHORIZED.** Written by
+**TASK PROMPT — CONDITIONALLY AUTHORIZED, NOT YET EFFECTIVE.** The author instruction «GeoCeDG —
+PRE-G9B-MAINT-A-DXF-BATCH — Consolidación normativa, adopción condicionada, prueba vertical e
+implementación» (2026-11-29; verbatim in the
+[N1 decision record](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n1_decision_record.md),
+annex A) authorizes, conditionally and in sequence, N1 (consolidation), N2 (independent audit and
+conditional adoption), I0 (vertical pilot in a real Desktop window) and I1 (complete
+implementation). This prompt becomes effective for I0 only once the N2 conditional adoption record
+exists and names the exact adopted SHA, and for I1 only once the I0 → I1 gate of the contract §18.1
+is documented as passed. It is an authorization of execution, not an approval of results. Written by
 `PRE-G9B-MAINT-A-DXF-BATCH-N0` (author instruction «GeoCeDG — PRE-G9B / GeoCeDG 1.2.3 — Encargo
 A», 2026-11-27, §9 and §13 A-2) and revised by `PRE-G9B-MAINT-A-DXF-BATCH-S0-R3` (author
 authorization of 2026-11-29, §12), then aligned with the author decision DB-33 of 2026-11-29
 («Decisión autoral DB-33», which authorizes its incorporation into this future prompt and does not
-by itself authorize the implementation). It becomes executable only after **two separate author acts**:
-(1) the normative adoption of `cedg-dxf-batch-import/v1`, ADR 0046 and the amendments of the
-contract's Annex A (decisions DB-1, DB-2, DB-17, DB-25a, DB-32, DB-34 of the
-[decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md);
-DB-33 is already decided);
-and (2) an implementation authorization that names an **exact base commit and tree**
-(decision DB-20). Until both exist, nothing in this file authorizes code, tests, registry
-changes or commits. Where this prompt and the adopted contracts disagree, the contracts and the
-author's instruction prevail.
+by itself authorize the implementation), and aligned in N1 with the decisions DB-25a, DB-32, DB-34
+and DB-35 and the ratification of DB-33. The two acts it used to wait for are now covered by that
+instruction: (1) the normative adoption of `cedg-dxf-batch-import/v1`, ADR 0046 and the focal
+amendments of the contract's Annex A (DB-1, DB-2, DB-17 of the
+[decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md)),
+authorized only conditionally and recorded in N2 if the nine conditions of §4.1 of the instruction
+hold; and (2) the implementation authorization (DB-20), whose exact base is the SHA adopted in N2.
+Until the N2 record exists, nothing in this file authorizes code, tests, registry changes or
+commits. Where this prompt and the adopted contracts disagree, the contracts and the author's
+instruction prevail.
 
 ```text
-selfApproved = false; authorApproved = false; implementationAuthorized = false
+selfApproved = false; authorApproved = false
+implementationAuthorized = CONDITIONAL (author instruction of 2026-11-29: I0 after the N2 record,
+               I1 after the documented I0 -> I1 gate; never an approval of results)
 PHASE_KIND   = PRODUCT INCREMENT — ORCHESTRATION OUTSIDE THE KERNEL (import adapter, Desktop, GeoCeDG Undo companion)
-DEPENDS_ON   = cedg-dxf-batch-import/v1 ADOPTED (revision 7 or later, with DB-33); ADR 0046 ACCEPTED; Annex A
+DEPENDS_ON   = cedg-dxf-batch-import/v1 ADOPTED UNDER EXPRESS CONDITIONAL AUTHOR AUTHORIZATION
+               (revision 8 or later, N2 record); ADR 0046 ACCEPTED in the same record; Annex A
                amendments APPLIED (incl. cedg-reference-store/v1 §7.3 and the revised B-AX-1);
                S0 REVIEWED (evidence artifacts/agent/dxf-batch-s0-evidence/, SHA256SUMS.txt
                a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764), S0-R2 REVIEWED
                (artifacts/agent/dxf-batch-s0-r2-evidence/, SHA256SUMS.txt
                58b005612d8f9239307cde666894c28f77abda38d1776d51f727792d9cc1b550) and S0-R3 REVIEWED
                (artifacts/agent/dxf-batch-s0-r3-evidence/, manifest in the S0-R3 report §20);
-               DB-25a, DB-32 and DB-34 decided (DB-33 decided 2026-11-29; DB-25b and DB-27 superseded by
-               the author's policy of 2026-11-29); the joint DB-25 review REVIEWED; RC, EXP, DXF1 and
-               INTEROP-UX-R1 in the base
+               DB-25a, DB-32, DB-34 and DB-35 decided and DB-33 ratified in N1 (2026-11-29); DB-25b and
+               DB-27 superseded by the author's policy of 2026-11-29; the joint DB-25 review and the
+               N2 audit REVIEWED; RC, EXP, DXF1 and INTEROP-UX-R1 in the base
 AUTHOR_DECIDED = DB-10 (2026-11-27): cancellation with complete rollback stays available while the
                import is shown as in progress; policy of 2026-11-29: estimate with uncertainty and
                explicit acceptance, no duration-based refusal, R-c budgets and family preconditions unchanged;
-               DB-33 (2026-11-29): option A, progressive display of provisional constructions under strict
-               transactional isolation, demonstrated route by route (contract §1.6, §12.11)
-RESERVED     = the memory ceiling and the estimate calibration margin (DB-12) are fixed only by the
-               author; the slice budget is a technical parameter (100 ms), never a refusal criterion;
-               bspline-param-lsq-constants/v1 not edited
+               DB-33 (2026-11-29, ratified in N1): option A, progressive display of provisional
+               constructions under strict transactional and semantic isolation, demonstrated route by
+               route (contract §1.6, §1.7, §12.11); N1 (2026-11-29): DB-25a A2-I conditioned on the
+               isolation, DB-32 estimate and acceptance, DB-34 real-window vertical pilot first, DB-35
+               no undue effect outside the document (contract §1.7, §12.12, §18.1)
+RESERVED     = memory ceiling = the approved C-4 reading (a), with coefficients measured in the product
+               (DB-12 resolved by derivation); no numeric object limit; the slice budget is an
+               experimental target calibrated in the product, never a refusal criterion or a universal
+               bound; bspline-param-lsq-constants/v1 not edited; FINAL not authorized
 ```
 
 <!-- geocedg-field: objective -->
@@ -75,7 +91,10 @@ existing `DxfConversionOffer`; exact conversion and optional approximation throu
 service and pure library with the per-reference tolerance of §6.3; per-entity atomicity and
 continuation (§11.1); global refusal (§11.2); the `BatchStoreDelta` companion and the crossing
 rule of §12.6, with minting against ids retained for Redo (§7); dialog, progress, cancel and
-result (§16), localized EN/ES; cases `BT-1` to `BT-63` of the
+result (§16), localized EN/ES; no undue effect outside the document (§12.12: prevention, isolation
+of the restoration's colour-index consumption inside its own event, Undo temporary files and the
+auxiliary host left behind by no exit); the implementation gates of §18.1 (I0 vertical pilot in a
+real window first, then I1); cases `BT-1` to `BT-66` of the
 [validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md),
 including the applicable S0, S0-R2 and S0-R3 probes turned into registered tests; the real-window
 smoke `SMK-9` run with a real Desktop window harness; the smoke guide for `SMK-1` to `SMK-9`. The
@@ -97,10 +116,11 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio, the spati
 ## Implementation base
 
 - Repository `mpradovelasco/GeoCeDG`.
-- **Exact commit and tree: to be named by the author's implementation authorization (DB-20).**
-  That base must contain the adopted contract, the accepted ADR 0046, the applied Annex A
-  amendments, the S0 report with its S0-R2 revision, the S0-R3 report and the INTEROP increments
-  (RC, EXP, DXF1, INTEROP-UX-R1). The S0-R3 characterization base
+- **Exact commit and tree: the consolidated normative candidate adopted in N2, as named by the N2
+  conditional adoption record (DB-20).** The implementation branch descends from it and keeps its
+  history and the published code. That base contains the adopted contract, the accepted ADR 0046,
+  the applied Annex A amendments, the S0 report with its S0-R2 revision, the S0-R3 report, the N1
+  record and the INTEROP increments (RC, EXP, DXF1, INTEROP-UX-R1). The S0-R3 characterization base
   `a494e1286d2d83bf16ca3c724ac30522abf94f0f` (tree `83f74bdecd4e1125b4254503a368addb34c93007`) and
   the N0 design base `5a14f806e29244fe68611d87353620731dac27b3` are context only, not the
   implementation identity.
@@ -144,6 +164,11 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio, the spati
   expected**; any need to change an inherited or shared Undo class is a stop condition.
 - The complete-state rollback of contract §12.8; never generic XML replay; Insert File isolation
   only as the last resort.
+- The control of effects outside the document (contract §12.12, DB-35) in GeoCeDG-owned code: the
+  isolation of the colour-index consumption of the restoration's native reload through the public
+  `AutoColor` API inside that single event (never a blind restore, never outside a critical section
+  the transaction owns), the deletion of the temporary Undo files, the disposal of the auxiliary
+  host with its frames and without preference writes, and the inventory of any comparable effect.
 - Calls (not modifications) of existing public switches during the confirmation:
   `setNotifyConstructionProtocolViewAboutAddRemoveActive`, `EventDispatcher.disableListeners`,
   script blocking, `Kernel.setUndoActive` (never `App.setUndoActive`), and the session-restoration
@@ -161,7 +186,7 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio, the spati
   inventory** (route, code location, control, test) as a deliverable. A route whose control would
   require modifying an inherited or upstream class is controlled through an existing hook or
   public switch; if none exists, stop and file a `VERIFICATION_ESCALATION_REQUEST`.
-- Tests (unit and Desktop) for `BT-1` to `BT-63`, with the negative regressions of S0-R2 and S0-R3
+- Tests (unit and Desktop) for `BT-1` to `BT-66`, with the negative regressions of S0-R2 and S0-R3
   (no closing baseline, no stale-event guard, no quiescence re-check at the linearization point,
   rollback restoring the current state, whole reload on a control-layout document, fragment
   import, Construction Protocol notified) and of the isolation (central guard disabled: a
@@ -203,9 +228,9 @@ The only Undo change is the companion and the synchronous batch store inside the
 ## Required design/specification
 
 `cedg-dxf-batch-import/v1` adopted; ADR 0046 accepted; Annex A applied; S0, S0-R2 and S0-R3
-reviewed, and the joint DB-25 review; the author's values of the memory ceiling and calibration
-margin (DB-12), the answers to DB-25a, DB-29, DB-32 and DB-34, and the author decision DB-33 of
-2026-11-29 with its conditions (contract §1.6, §12.11).
+reviewed, the joint DB-25 review and the N2 audit; the N1 decisions DB-25a, DB-32, DB-34 and
+DB-35, the ratified DB-33 (contract §1.6, §1.7, §12.11, §12.12, §18.1) and the derivations of the
+remaining decisions (N1 decision record §3).
 
 ## Geometric invariants and degeneracies
 
@@ -222,9 +247,11 @@ references-only import keeps its current behavior.
 <!-- geocedg-field: required_checks -->
 ## Required tests and commands
 
-Focused development: the batch unit and Desktop suites, then the RC, EXP, DXF1, F3 and CU7
-Undo-manager suites. Desktop Undo assertions wait for quiescence (stored-listener latch). On the
-frozen, clean candidate, in this order, each once:
+Stage I0 (vertical pilot, contract §18.1, matrix §4): the focused transactional tests of the pilot
+scenarios, the real-window technical smoke, the applicable verification and an independent review
+of the pilot before I1. Stage I1: focused development with the batch unit and Desktop suites, then
+the RC, EXP, DXF1, F3 and CU7 Undo-manager suites. Desktop Undo assertions wait for quiescence
+(stored-listener latch). On the frozen, clean candidate, in this order, each once:
 
 ```powershell
 git diff --check <base> HEAD
@@ -248,16 +275,22 @@ end-to-end exactness and the estimate against the measured duration, on nearly e
 product configuration, with the cost split, maximum heap and Undo-state size (BT-35), recorded
 with JVM, heap and workstation, with no complexity claim; thread confinement of the preparation
 (BT-48); freshness (BT-49); complete-state restoration in **documents with control layouts,
-native point-on-path states and other metadata** (BT-36, BT-46). `FINAL` is not authorized.
+native point-on-path states and other metadata** (BT-36, BT-46); the effects outside the document
+(BT-64, BT-65) and the estimate contents (BT-66). `FINAL` is not authorized. The pre-existing
+`INFRA_UNIT` rejection on the `assets-manifest.yml` pin stays visible as a debt: it is neither fixed
+out of scope nor waived.
 
 <!-- geocedg-field: authorization_boundary -->
 ## Authorization boundary
 
-None today: `implementationAuthorized = false`. After the author's normative adoption and a
-separate implementation authorization naming the exact base, the implementation of the adopted
-contract only, on its own branch, with local commits; the memory ceiling and the calibration
-margin stay the author's values. Silence, general agreement, a technical PASS or a
-merged characterization are not authorization.
+Conditional (author instruction of 2026-11-29): I0 only after the N2 conditional adoption record
+names the adopted SHA; I1 only after the I0 → I1 gate of contract §18.1 is documented as passed;
+the implementation of the adopted contract only, on its own branch descending from the adopted SHA,
+with local commits. The agent may delegate, implement, test and correct focal defects within the
+approved design; it may not adopt new scientific decisions, promote undemonstrated guarantees,
+replace an author policy with a simpler one, change the architecture after a failed gate or
+approve its own results. Silence, general agreement, a technical PASS or a merged characterization
+are not authorization.
 
 <!-- geocedg-field: publication_boundary -->
 ## Publication boundary
@@ -267,7 +300,11 @@ or packaging. Promotion only by a later author instruction naming the exact SHA 
 
 ## Acceptance and closeout
 
-Final state at most `IMPLEMENTED — VERIFIED CANDIDATE — PENDING AUTHOR SMOKE`.
+Exit states of the author instruction (§13): after I0, at most
+`DXF-BATCH-I0 — VERTICAL PILOT VERIFIED — IMPLEMENTATION CONTINUATION AUTHORIZED`; after I1, at most
+`DXF-BATCH — IMPLEMENTED AND VERIFIED CANDIDATE — PENDING AUTHOR SMOKE AND APPROVAL`; on a blocker,
+`DXF-BATCH — BLOCKED ON DEMONSTRATED TECHNICAL OR NORMATIVE CONDITION`. Never
+`PASS — AUTHOR APPROVED` for the implementation.
 
 ```text
 TECHNICAL_CANDIDATE_STATE = FROZEN
@@ -277,7 +314,9 @@ AUTHOR_DECISION           = NOT_RECORDED_IN_THIS_ARTIFACT
 ## Required artifacts
 
 Technical commits; registry entry and regenerated inventory; verification identities and
-receipts; candidate report with the per-case evidence of `BT-1` to `BT-63`, the isolation route
+receipts; the I0 pilot report (scenarios, real-window technical smoke, independent review, gate
+outcome); candidate report with the per-case evidence of `BT-1` to `BT-66`, the inventory of effects
+outside the document, the isolation route
 inventory, the `SMK-9` real-window record, the resource table,
 the admission calibration and the bootstrap-impact outcome (expected `NO_CHANGE`, with
 rationale); infrastructure-impact assessment; smoke guide for `SMK-1` to `SMK-9`;
@@ -299,7 +338,13 @@ mutation possible during the confirmation; an inventoried route without control 
 an isolation that cannot be demonstrated (stop and present the author an alternative display that
 exposes no partially confirmed geometric state — never degrade the guarantee silently); a
 cancellation or failure declared complete before the restoration finished and was verified; a
-partially confirmed document saved or exported by any route; the real-window gate BT-59 failing; a commit route that leaves any curve undefined or is not exact;
+partially confirmed document saved or exported by any route; the real-window gate BT-59 failing;
+an undue global mutation left by a cancelled or failed batch, a compensation of a shared global
+counter outside a critical section owned by the transaction, or an effect outside the document that
+cannot be prevented or isolated without changing an inherited class; a memory or persistence error
+reported as a cancellation; an I0 → I1 condition not met (correct within the approved design, or
+stop and raise the decision to the author when the correction would change the architecture, the
+Undo semantics or the isolation policy); a commit route that leaves any curve undefined or is not exact;
 a worker event without the transaction token; a confirmation that is not exactly one verified
 Undo command; any batch-owned asynchronous task able to publish after a cancellation or
 rollback; a rollback that restores the current state instead of the temporary baseline, or that

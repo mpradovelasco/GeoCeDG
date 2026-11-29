@@ -543,7 +543,7 @@ posterior.
 | R7 | riesgo leído en el código | la carga nativa fuerza la vista de Gráficos (`UndoManagerD:281`) y reactiva los oyentes (`loadUndoInfo`): el contrato exige restaurar la vista y resuspender los oyentes |
 | R8 | riesgo hipotético | almacén caduco cuyo `createUndoState` falla tras el rollback: `degraded` hasta la siguiente línea base (rechaza lotes e Insertar archivo en la sesión), oyentes notificados tarde y posible marca «modificado» (BT-51) |
 | R9 | riesgo hipotético | guiones u oyentes que actúan durante `E_commit` (suspendidos; BT-32) |
-| R10 | riesgo hipotético | confinamiento de hilos de la preparación y estado global de la JVM (índice de color automático avanzado por la preparación; BT-48) |
+| R10 | riesgo hipotético | confinamiento de hilos de la preparación y estado global de la JVM (índice de color automático avanzado por la preparación; BT-48). **Corregido por la medición N1** ([registro N1](pre_g9b_maint_a_dxf_batch_n1_decision_record.md) §2): la preparación y la ruta R2 no avanzan el índice; lo avanza la recarga nativa de la restauración (contrato §12.12) |
 | R11 | consecuencia | cada Undo/Redo posterior de un documento grande cuesta una recarga completa (8,4 s a 16 000 objetos), independiente del lote |
 | R12 | consecuencia | la preparación crece más que linealmente (minutos por encima de ≈ 1 500 referencias en una copia completa), cancelable |
 

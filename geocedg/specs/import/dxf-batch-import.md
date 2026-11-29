@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| Status | **NORMATIVE CANDIDATE — READY FOR AUTHOR ADOPTION** (revision 7, 2026-11-29, after the author's policy of estimate and explicit acceptance, §1.5, and the [joint review of DB-25a and DB-25b](../../../docs/validation/pre_g9b_maint_a_dxf_batch_db25_policy_review.md)). `selfApproved=false`. Nothing here is adopted, approved or authorized. The policy removes the time-based refusal that revision 6 needed; A2 is adapted focally: the confirmation runs in time-bounded slices with Cancel between them and the complete rollback of §12.8 (A2-I, §12.5, §12.9). DB-33 is **decided by the author** (2026-11-29, §1.6): progressive display of provisional constructions with strict transactional isolation (§12.11). Adoption needs the author decisions DB-1, DB-2, DB-17, DB-25a, DB-32 and DB-34 (verification in a real Desktop window as the first gate of the implementation) (§20); DB-33 by itself authorizes neither the implementation nor the adoption. The contract contradicts the approved `cedg-reference-store/v1` (§0, §7, §13, §16) on purpose, to meet author decision 3; it cannot be implemented before the author adopts it with the amendments of Annex A. The implementing increment `PRE-G9B-MAINT-A-DXF-BATCH` is not authorized |
+| Status | **NORMATIVE CANDIDATE — CONSOLIDATED FOR CONDITIONAL ADOPTION** (revision 8, 2026-11-29, stage N1 of the author instruction «Consolidación normativa, adopción condicionada, prueba vertical e implementación», §1.7). `selfApproved=false`. The author decided DB-25a (A2-I, conditioned on demonstrating the transactional isolation), DB-32 (estimate and acceptance), DB-34 (real-window vertical pilot as the first implementation gate) and the rule on effects outside the document (DB-35), and ratified DB-33; every other decision of the sheet is resolved by derivation from an author text or an approved contract (§20). Adoption is **conditional**: it is recorded in stage N2 only if the nine conditions of §4.1 of the instruction hold after an independent full audit, bound to the exact SHA of the consolidated candidate; until that record exists nothing here is adopted, approved or authorized. The contract contradicts the approved `cedg-reference-store/v1` (§0, §7, §13, §16) on purpose, to meet author decision 3, through the focal amendments of Annex A |
 | Contract identifier | `cedg-dxf-batch-import/v1` |
 | Base | `a494e1286d2d83bf16ca3c724ac30522abf94f0f` (tree `83f74bdecd4e1125b4254503a368addb34c93007`): local, unpublished merge of the published `main` `a59f1faf12f900405c64209f719496c33b41dae1` into the DXF-BATCH-N0/S0 candidate `b8d969bab5eafbf88b11efb0e335d4e7eb6b82d7`; the product code is that of `main` |
 | Architectural layer | Orchestration outside the geometric kernel (AGENTS §4: «orchestration, batch analysis, validation, or reporting»; «an import/export adapter»): a pure batch model in the importer packages, an additive batch-creation mode of the conversion service, a Desktop controller, and one GeoCeDG-owned Undo companion (§12.6) |
-| Decision | [ADR 0046](../../../docs/adr/0046-single-undo-step-for-dxf-batch-import.md) (proposed, revision 6) |
-| Companion documents | [S0-R3 characterization report](../../../docs/validation/pre_g9b_maint_a_dxf_batch_s0_r3_characterization_report.md); [S0 characterization report](../../../docs/validation/pre_g9b_maint_a_dxf_batch_s0_characterization_report.md) (revisions 1 and R2); [validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md); [author decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md); [candidate implementation prompt](../../../.github/prompts/tasks/pre-g9b-maint-a-dxf-batch-implementation.prompt.md) |
+| Decision | [ADR 0046](../../../docs/adr/0046-single-undo-step-for-dxf-batch-import.md) (proposed, revision 8) |
+| Companion documents | [S0-R3 characterization report](../../../docs/validation/pre_g9b_maint_a_dxf_batch_s0_r3_characterization_report.md); [S0 characterization report](../../../docs/validation/pre_g9b_maint_a_dxf_batch_s0_characterization_report.md) (revisions 1 and R2); [validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md); [author decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md); [candidate implementation prompt](../../../.github/prompts/tasks/pre-g9b-maint-a-dxf-batch-implementation.prompt.md); [N1 decision record](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n1_decision_record.md) (author instruction of 2026-11-29, verbatim) |
 | Contracts it composes | [`dxf-spline-reference/v1`](dxf-spline-reference.md); [`cedg-reference-store/v1`](reference-store.md); [`dxf-spline-approximation/v1`](dxf-spline-approximation.md) with amendments AX-D6, D-INT-1, KD-1; [`bspline-2d/v1`](../curves/bspline-2d.md); interplay with [`cedg-reference-export/v1`](../export/dxf-reference-export.md) |
 | Proposed amendments | Annex A (text proposed here; no approved specification is edited by this increment) |
-| History | Revision 1 (N0 draft): chunked cancellable creation. Revision 2: one non-cancellable creation block (rejected by the author). Revision 3: eight-step composite transaction after the author's focal resolution (§1.3). Revisions 4–5: S0-R2 evidence; blocked on DB-25 because the exact commit route was timed only for one reference. **Revision 6**: S0-R3 measured every commit route with defined curves at 1 to 2 400 references, on simple, preexisting and control-layout documents; the whole-construction reload of an auxiliary copy (the route of revisions 3–5) is withdrawn (§12.10); the commit creates the prepared constructions directly in the live document inside one event-thread event, bounded by an admission policy and a commit deadline (§12, §15). **Revision 7** (same day): the author's policy of estimate and explicit acceptance (§1.5) replaces the time-based refusal; the confirmation runs in time-bounded slices with Cancel between them (A2-I); the deadline, `T_COMMIT_MAX` and DB-25b are withdrawn. Same day, the author decision DB-33 (§1.6) is incorporated: provisional objects with strict isolation (§12.11) |
-| Evidence | S0: `artifacts/agent/dxf-batch-s0-evidence/` (`SHA256SUMS.txt` `a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764` + `SHA256SUMS-addendum.txt` `57f6290930470b3c1338cd0b9f4e0fee4597df8828cec67c3bb986114ce91df3`); S0-R2: `artifacts/agent/dxf-batch-s0-r2-evidence/` (`SHA256SUMS.txt` `58b005612d8f9239307cde666894c28f77abda38d1776d51f727792d9cc1b550`); **S0-R3**: `artifacts/agent/dxf-batch-s0-r3-evidence/` (manifest and hashes in the [S0-R3 report](../../../docs/validation/pre_g9b_maint_a_dxf_batch_s0_r3_characterization_report.md) §20). All figures come from one workstation (24 logical processors, 32 GiB) and a Desktop test JVM (Java 17, G1, explicit heap); «demonstrated» means «observed in the cited probe, on a probe model, at the cited size», never a product guarantee |
+| History | Revision 1 (N0 draft): chunked cancellable creation. Revision 2: one non-cancellable creation block (rejected by the author). Revision 3: eight-step composite transaction after the author's focal resolution (§1.3). Revisions 4–5: S0-R2 evidence; blocked on DB-25 because the exact commit route was timed only for one reference. **Revision 6**: S0-R3 measured every commit route with defined curves at 1 to 2 400 references, on simple, preexisting and control-layout documents; the whole-construction reload of an auxiliary copy (the route of revisions 3–5) is withdrawn (§12.10); the commit creates the prepared constructions directly in the live document inside one event-thread event, bounded by an admission policy and a commit deadline (§12, §15). **Revision 7** (same day): the author's policy of estimate and explicit acceptance (§1.5) replaces the time-based refusal; the confirmation runs in time-bounded slices with Cancel between them (A2-I); the deadline, `T_COMMIT_MAX` and DB-25b are withdrawn. Same day, the author decision DB-33 (§1.6) is incorporated: provisional objects with strict isolation (§12.11). **Revision 8** (N1 of the author instruction of 2026-11-29, §1.7): DB-25a, DB-32, DB-34 and the rule on effects outside the document decided, DB-33 ratified; the protected route classes aligned with the author's list; new §12.12 (effects outside the document, with the N1 characterization of the automatic colour index), §18.1 (implementation gates I0 and I1); the remaining sheet decisions resolved by derivation (§20) |
+| Evidence | S0: `artifacts/agent/dxf-batch-s0-evidence/` (`SHA256SUMS.txt` `a1c3094edfa43b818c214d9130a70206be88169758fb7405a247048e104c7764` + `SHA256SUMS-addendum.txt` `57f6290930470b3c1338cd0b9f4e0fee4597df8828cec67c3bb986114ce91df3`); S0-R2: `artifacts/agent/dxf-batch-s0-r2-evidence/` (`SHA256SUMS.txt` `58b005612d8f9239307cde666894c28f77abda38d1776d51f727792d9cc1b550`); **S0-R3**: `artifacts/agent/dxf-batch-s0-r3-evidence/` (manifest and hashes in the [S0-R3 report](../../../docs/validation/pre_g9b_maint_a_dxf_batch_s0_r3_characterization_report.md) §20). All figures come from one workstation (24 logical processors, 32 GiB) and a Desktop test JVM (Java 17, G1, explicit heap); «demonstrated» means «observed in the cited probe, on a probe model, at the cited size», never a product guarantee. **N1**: `artifacts/agent/dxf-batch-n1-evidence/` (`SHA256SUMS.txt` `a095fd934455a55ea77a664de35256b5ee9da7a052e88b9f84659966970f3922`): colour-index probe on `87b00f3c` |
 
 ## 0. Status and boundary
 
@@ -106,8 +106,10 @@ Author instruction «GeoCeDG — PRE-G9B-MAINT-A-DXF-BATCH-S0-R3», 2026-11-29, 
 >
 > Una vez completadas las pruebas, preparar una revisión candidata de: `cedg-dxf-batch-import/v1`. ADR 0046. Informe S0/S0-R3. Matriz de validación. Hoja DB-1 a DB-25 y decisiones adicionales justificadas. Prompt futuro de implementación.
 
-Where this contract needs a choice those texts do not fix, it is an open decision of the
-[author decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md) (`DB-n`).
+Where this contract needed a choice those texts do not fix, it was an open decision of the
+[author decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md) (`DB-n`); since N1
+(§1.7) each is decided by the author or resolved by derivation from an author text or an approved
+contract (§20).
 
 ### 1.5 Admission and duration policy of 2026-11-29 (verbatim excerpts)
 
@@ -162,6 +164,58 @@ Author instruction «GeoCeDG — Decisión autoral DB-33», 2026-11-29:
 
 Its conditions are normative in §5.1, §5.3, §12.8, §12.11, §13 and §16.
 
+### 1.7 Author decisions of stage N1, 2026-11-29 (verbatim excerpts)
+
+Author instruction «GeoCeDG — PRE-G9B-MAINT-A-DXF-BATCH — Consolidación normativa, adopción
+condicionada, prueba vertical e implementación», 2026-11-29, §3 (full text in the
+[N1 decision record](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n1_decision_record.md), annex A):
+
+> **DB-25a — Arquitectura.** Se adopta A2-I como arquitectura candidata autorizada para implementación, condicionada a demostrar el aislamiento transaccional.
+> Sus propiedades obligatorias son: 1. Preparación fuera del documento activo. 2. Estimación previa y aceptación del usuario. 3. Confirmación por porciones, con oportunidad efectiva de cancelar entre ellas. 4. Un único resultado documental confirmado. 5. Un único paso Undo/Redo para el lote completo. 6. Rollback íntegro ante cancelación o fallo global. 7. Continuación ante fallos individuales recuperables. 8. Referencias DXF fuera del DAG. 9. Identidades asignadas y conservadas por las autoridades existentes.
+> No imponer un límite temporal arbitrario a la importación.
+> Las porciones deberán mantener la capacidad de respuesta de Desktop. El objetivo temporal experimental debe calibrarse en el producto, sin presentarlo como una cota universal demostrada.
+> La sección crítica final debe ser mínima, con un punto de linealización explícito.
+>
+> **DB-32 — Estimación y aceptación.** Se aprueba solicitar aceptación después de leer y clasificar el DXF y antes de modificar el documento.
+> El usuario verá: Referencias admitidas y no admitidas. Conversiones exactas previstas. Aproximaciones previstas. Entidades que permanecerán solo como referencias. Número estimado de objetos CeDG. Complejidad relevante. Duración estimada, con incertidumbre. Advertencias de memoria y recursos. Garantías de cancelación y Undo.
+> La estimación utilizará las mediciones disponibles y deberá recalibrarse con Desktop real.
+> Si una estimación posterior supera el límite superior previamente aceptado, solicitar una nueva aceptación antes de continuar.
+> Si no existe una predicción fiable, comunicar expresamente la incertidumbre y no inventar una duración.
+> Una duración elevada no será por sí misma causa de rechazo.
+> Se mantienen las precondiciones geométricas y los presupuestos de seguridad vigentes.
+>
+> **DB-33 — Provisionalidad visible y aislamiento.** Se ratifica la decisión ya registrada: Mostrar progresivamente las construcciones provisionales, sin permitir que sean consumidas como resultados confirmados.
+> El aislamiento será transaccional y semántico, no solo visual.
+> La operación deberá proteger: Herramientas y selección. Scripts y API. CAS y consumidores internos pertinentes. Atajos de teclado. Drag and drop. Apertura, sustitución y cierre documental. Guardado y exportación. Undo/Redo. Observadores y callbacks. Temporizadores y tareas asíncronas. Operaciones externas con efectos duraderos.
+> La garantía debe ser válida también cuando los objetos provisionales ya se encuentran en "Construction".
+> Si la implementación demuestra que no puede garantizarla con esa representación, detener la promoción de la prueba vertical y presentar las alternativas F-1/F-2. No escoger otra semántica silenciosamente.
+>
+> **Efectos globales fuera del documento.** La caracterización ha detectado un efecto sobre el índice global de color de la JVM.
+> Una importación cancelada no debe dejar mutaciones globales indebidas que afecten a operaciones posteriores.
+> Caracterizar y definir una solución mínima para estos efectos.
+> Preferir prevenir la mutación global durante la fase provisional o aislar su consumo dentro de la transacción.
+> No restaurar ciegamente un contador global compartido si ello puede revertir operaciones legítimas de otros documentos o procesos.
+> La solución deberá cubrir cancelación, fallo y confirmación satisfactoria.
+> Si aparecen otros efectos externos comparables, incorporarlos al inventario y a las pruebas.
+>
+> **DB-34 — Primera puerta de Desktop real.** Se adopta como condición obligatoria de la implementación la ejecución temprana de una prueba vertical en una ventana real de Desktop.
+> No bastan las sondas headless.
+> La prueba debe demostrar: Interfaz responsive durante la confirmación. Cancelación efectiva. Visualización provisional. Aislamiento de operaciones externas. Undo único. Redo. Restauración integral. Ausencia de efectos globales indebidos. Persistencia y reapertura coherentes.
+> La ventana real debe probarse antes de ampliar significativamente el tamaño de los lotes o completar la interfaz definitiva.
+
+The same instruction (§6) also states, for the implementation: «La duración aceptada no actúa como
+límite temporal de ejecución.»; «No introducir un máximo arbitrario de tamaño de lote adicional a
+los presupuestos de seguridad demostrados y a las precondiciones ya aprobadas.»; «La excepción de
+Undo del lote no convierte R-c en parte del Undo ordinario de todas las operaciones.»; «Utilizar
+controles preventivos fundamentados, sin extrapolar límites numéricos desde corpus
+insuficientes.»; «Ante recursos insuficientes, fallar de forma segura antes de mutar cuando sea
+posible; si el fallo surge durante la transacción, restaurar el estado anterior.»; «No ocultar
+errores de memoria o de persistencia bajo una cancelación aparentemente satisfactoria.»; and for
+the approximation: «Tolerancia propuesta AX-D6, editable y expresada en unidades del modelo.»;
+«No prometer cotas certificadas que A-DXF1 no calcula.». The rule on effects outside the document
+is identified as **DB-35** in the sheet. Its conditions are normative in §5.3, §11.3, §12.5,
+§12.9, §12.11, §12.12, §15.2, §16, §18.1, §19 and §20.
+
 ## 2. Authority
 
 AGENTS §1 (1, 3, 7, 8, 10), §4, §5, §9, §13, §16, §17. `dxf-spline-reference/v1` §1 to §9,
@@ -195,6 +249,7 @@ code.
 | B12 | A strict fragment import **silently redefined** a user object created meanwhile with a label the fragment used [S0-R2 h2] | the commit never imports XML elements by label; it creates new objects with labels minted at the commit (§7) |
 | B14 | Restoring the construction from an Undo baseline through the **native Undo reader** restores the complete document state, control layout and native point-on-path inputs included [S0-R2 L1–L3; S0-R3 state probe, M08–M11] | complete-state rollback route (§12.8) |
 | B15 | Direct creation in the live document of a control-layout document with a native point-on-path chain keeps the preexisting native states, the layout and the selection exact through commit, Undo, Redo and rollback; the batch state is a `NativeFileAppState` [S0-R3 state probe] | the commit route works in the document classes where the whole reload cannot (§12.10) |
+| B16 | `AutoColor` keeps one private index per scheme for the whole JVM, without reset; `GeoElement.setColorVisualStyle` advances it whenever an object whose default has automatic colour receives its visual style, outside silent mode and redefinition. Route R2 creates no such object (free points, lists, the degree number and a `GeoLocusV2` curve with the V2 prototypes); a **native reload** of a document advances it once per automatic-colour object of that document (functions, classic parametric curves) [N1 colour probe] | the batch itself consumes no colour; the restoration (a native reload) does: §12.12 |
 
 ## 4. Scope
 
@@ -260,7 +315,7 @@ unvalidated linear extrapolation, never a limit (§15).
 | UI state | Shown to the user | Cancel | Transition |
 |---|---|---|---|
 | `PROCESSING` (step 1) | «Reading…» | enabled | classified → `AWAITING_ACCEPTANCE` |
-| `AWAITING_ACCEPTANCE` (step 1b; again after step 5 only under DB-32) | the estimate (§12.9): admitted references, exact conversions, predicted approximations, resulting objects, receiving document, predicted duration **as a range**, stated as an estimate and not a guarantee; predicted Undo/Redo latency of the resulting document | «Cancel» / «Import» | Import → `PROCESSING` (steps 2–5); Cancel → `CANCELLED` |
+| `AWAITING_ACCEPTANCE` (step 1b; again after step 5 only under DB-32) | the estimate (§12.9): admitted and not admitted references, predicted exact conversions, predicted approximations, entities that will stay references only, estimated number of CeDG objects, relevant complexity (receiving document size and composition, predicted Undo/Redo latency of the resulting document), estimated duration **as a range with its uncertainty** — or, when no reliable prediction exists, an explicit statement of the uncertainty and **no** invented figure —, memory and resource warnings, and the guarantees of cancellation and Undo; always stated as an estimate, never as a guarantee | «Cancel» / «Import» | Import → `PROCESSING` (steps 2–5); Cancel → `CANCELLED` |
 | `PROCESSING` (steps 2–5) | «Preparing… n / N entities» | enabled | worker done → `CONFIRMING` (posted); Cancel → `CANCELLED` at once (nothing was published) |
 | `CONFIRMING` (step 6 slices) | «Importación en curso — cambios provisionales» / «Import in progress — provisional changes», progress «k / N», remaining-time estimate and **Cancel**; the provisional objects visibly distinguished (§12.11) | **enabled** | last slice done → `FINALIZING`; Cancel or failure → `RESTORING` |
 | `RESTORING` | «Recuperando el documento…» / «Recovering the document…» (repainted before the restoration starts); the document is not declared available | removed (already requested) | restoration done **and verified** (§12.11) → `CANCELLED` or `ROLLED_BACK` |
@@ -269,10 +324,13 @@ unvalidated linear extrapolation, never a limit (§15).
 | `CANCELLED` | «Import cancelled; the document is unchanged» | removed | — |
 | `ROLLED_BACK` / `REFUSED` | cause, «the document is unchanged» | removed | — |
 
-**Acceptance.** No step that can change the document runs before the user accepts the estimate;
-a high estimated duration is never a cause of refusal (§15.2). Under DB-32 option A, the estimate
-after step 1 covers preparation, confirmation and final phase; when the refined estimate after
-step 5 exceeds the accepted upper bound, the dialog asks again before step 6.
+**Acceptance (DB-32, decided).** The acceptance is asked after reading and classifying the DXF
+(step 1) and before any change to the document; no step that can change the document runs before
+the user accepts. A high estimated duration is never a cause of refusal (§15.2); the geometric
+preconditions and the safety budgets stay in force. The estimate after step 1 covers preparation,
+confirmation and final phase; when a later estimate (refined after step 3 or step 5) exceeds the
+accepted upper bound, the dialog asks again before continuing. The accepted duration is never an
+execution time limit.
 
 **Transaction token.** Each batch receives, on the event thread at its start, a new value of a
 per-document **transaction generation**. Every event the worker or the confirmation posts
@@ -439,8 +497,11 @@ user at the acceptance dialog is `CANCELLED`.
 | `BATCH_INTERNAL_ERROR` | any unexpected `RuntimeException` or `Error` in step 6, or in step 4 (there it is global, not per-entity `CONSTRUCTION_REJECTED`, DB-24) | step 4: `REFUSED`-like discard; step 6: §12.8 |
 
 A `VirtualMachineError` is not a control path (`cedg-reference-store/v1` §5.3 kind 5): the
-memory policy of §15 exists to prevent it; if one occurs the orchestration attempts the rollback
-and reports, and no guarantee is claimed.
+memory policy of §15 exists to prevent it and refuses before any mutation when it can. If one
+occurs during the transaction, the orchestration attempts the rollback and ends `ROLLED_BACK` with
+`BATCH_RESOURCE_EXHAUSTED` (or the persistence cause), shown to the user as an error; it is **never**
+reported as `CANCELLED` or as an apparently successful cancellation, and no guarantee is claimed
+for its outcome.
 
 ## 12. Transaction
 
@@ -517,12 +578,15 @@ The confirmation is a sequence of event-thread events carrying the transaction t
    (§7) — and verify each created curve: defined, `APPLICABLE`, definition digest and data equal to
    the prepared ones bit for bit, block equal to the prepared block, and the persistence self-check
    of `dxf-spline-approximation/v1` §12.3 on the **live** objects. A slice stops creating once its
-   elapsed time reaches the **slice budget** (technical parameter, 100 ms; S0-R3 slice probe: longest
-   slice 114–160 ms, event-thread latency p99 ≤ 152 ms during confirmations of up to 32 s), checks
+   elapsed time reaches the **slice budget** — an experimental target (initially 100 ms) calibrated in
+   the product in a real window (BT-54, BT-59), never presented as a demonstrated universal bound and
+   never a cause of refusal (S0-R3 slice probe: longest slice 114–160 ms, event-thread latency p99
+   ≤ 152 ms during confirmations of up to 32 s) —, checks
    freshness (§5.3) and posts the next slice; a pending Cancel is processed between slices. A failed
    verification is global (`BATCH_INTEGRITY_FAILED`, §12.8): it is unexpected after the preparation
    passed.
-3. **`E_final`** (after the last slice; «Finalizing», repainted first): (a) store the batch state
+3. **`E_final`** (after the last slice; «Finalizing», repainted first), kept **minimal** (DB-25a): (a)
+   give every provisional object its definitive appearance (§12.11) and store the batch state
    **synchronously** as one command into the temporary history and verify that the temporary
    history is exactly `[temporary baseline, batch command]`; (a′) under the monitor, re-check
    `isQuiescent()` immediately before the LP and roll back (§12.8) if a store is pending —
@@ -685,7 +749,11 @@ reference workstation (BT-35): preparation (auxiliary host), confirmation
 phase, and the predicted Undo/Redo latency of the resulting document. The estimate is presented as a
 range covering at least the observed out-of-sample spread, wider for unknown approximations, and
 labelled as an estimate, never as a guarantee. A remaining-time estimate is updated during
-`CONFIRMING`.
+`CONFIRMING`. **DB-32:** the model uses the available measurements and is **recalibrated in the
+product with a real Desktop window** (BT-35, BT-59) before its figures are shown in the definitive
+interface; where no reliable prediction exists (for example approximations whose cost the model
+does not cover, or an environment outside the calibration), the dialog states the uncertainty
+explicitly and shows no invented duration.
 
 ### 12.10 Alternatives measured and not adopted
 
@@ -720,16 +788,16 @@ real Desktop window (SMK-9). The inventory covers at least:
 
 | Route class | Known entry points at the base (to be completed by the inventory) | Required control while the batch is open |
 |---|---|---|
-| user input and tools | canvas, toolbar, menus, style bar, context menus, Algebra input | blocked by the application-modal progress dialog; verified in a real window |
+| user input, tools and selection | canvas, toolbar, menus, style bar, context menus, Algebra input, selection (including selection listeners and selection-driven panels) | blocked by the application-modal progress dialog; selection of provisional objects impossible; verified in a real window |
 | keyboard shortcuts | `AppD` is a global `KeyEventDispatcher` (`AppD:250`, `dispatchKeyEvent` `AppD:4026`) feeding `GlobalKeyDispatcherD` (save, undo, redo, copy, print, delete, select-all …) | no shortcut acts on the construction or the document: verified per shortcut |
 | drag and drop | `FileDropTargetListener`, transfer handlers of the views and the input bar | refused |
-| document operations | New, Open, Insert File, Save, Save As, export (image, PDF, SVG, DXF, reference DXF), print, clipboard copy, the reference manager | refused at a **central guard** of the GeoCeDG application (not only menu state), with a visible reason |
+| document operations: opening, replacement and closing of documents, saving and export | New, Open, open-recent, Insert File, Save, Save As, export (image, PDF, SVG, DXF, reference DXF), print, clipboard copy, the reference manager, any path that replaces the document of the window | refused at a **central guard** of the GeoCeDG application (not only menu state), with a visible reason |
 | window lifecycle | `windowClosing` (`AppD:605`), `AppD.exit` (`AppD:3096`), session end | the document is never saved in a provisional state: close and exit are refused or first cancel and restore |
-| scripts and API | update and click scripts, global scripts, JavaScript listeners, `GgbAPI` mutation and read paths, the CAS | scripts blocked and listeners suspended (renewed after every native load, §12.7); API calls that would read or change the construction refused or deferred |
-| observers of the construction | every `View` attached to the kernel (Graphics, Algebra, Construction Protocol, spreadsheet, properties, the event dispatcher), GeoCeDG observers (expert review, control-layout workspace, line memory, reference manager) | display-only views may show the provisional objects with their provisional style; every other observer suspended or proven inert |
-| timers and background work | animations, Construction Protocol playback, animated zoom (stores Undo), input-bar preview, expert inspection worker and timer | stopped or deferred during the confirmation |
+| scripts, API, CAS and internal consumers | update and click scripts, global scripts, JavaScript listeners, `GgbAPI` mutation and read paths, the CAS (asynchronous evaluation included) and every internal consumer of the construction that can derive data from it (expert review, inspection, export models) | scripts blocked and listeners suspended (renewed after every native load, §12.7); API calls that would read or change the construction refused or deferred; internal consumers suspended or proven inert |
+| observers and callbacks | every `View` attached to the kernel (Graphics, Algebra, Construction Protocol, spreadsheet, properties, the event dispatcher), GeoCeDG observers (expert review, control-layout workspace, line memory, reference manager), update and repaint callbacks | display-only views may show the provisional objects with their provisional style; every other observer or callback suspended or proven inert |
+| timers and asynchronous tasks | animations, Construction Protocol playback, animated zoom (stores Undo), input-bar preview, expert inspection worker and timer, asynchronous CAS, Undo store threads | stopped or deferred during the confirmation; Undo stores governed by §12.7 |
 | Undo and Redo | Undo/Redo actions and shortcuts | inert: kernel Undo inactive, temporary history only (§12.7) |
-| state outside the document | the JVM-global automatic colour index (`AutoColor.CURVES`, private and without reset: creating curves advances it); retired spatial tokens; Undo temporary files | classified in the inventory: no effect on preexisting objects or on the document; an effect that survives a cancellation is reported, and avoided where the family allows it (explicit colour before labelling) |
+| external operations with durable effects and state outside the document | file writes (save, export, autosave, temporary files), printing, clipboard, user preferences, the JVM-global automatic colour index and other process state | refused while the batch is open, or classified and handled by §12.12 |
 
 **Visual distinction.** During the slices the provisional curves carry a provisional appearance (for
 example a distinct line style or opacity) or another marker that the views render. Before the batch
@@ -752,6 +820,31 @@ geometric state, for the author's decision, for example: (F-1) the provisional o
 hidden from every view and API, and the progress is drawn by a preview overlay computed from the
 prepared data (step 4), which is not part of the construction; (F-2) nothing is displayed during the
 slices (views detached, §12.10).
+
+### 12.12 Effects outside the document (DB-35, decided 2026-11-29)
+
+**Rule.** A batch leaves **no undue global mutation** that affects later operations: after a
+cancellation or a failure, every process-wide state the transaction touched is as it was before
+the batch, except effects classified below as benign; after a satisfactory confirmation, the batch
+has changed no process-wide state beyond the document it confirmed. The preferred solution is to
+**prevent** the mutation; otherwise its **consumption is isolated inside the transaction**. A shared
+global counter is **never restored blindly**: a compensation may undo only the consumption of a
+critical section that the transaction owns exclusively, and never an operation of another document
+or process.
+
+**Inventory** (N1 characterization, [N1 decision record](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n1_decision_record.md) §2; to be completed by the implementation):
+
+| Id | Effect | Source | Rule |
+|---|---|---|---|
+| G1 | JVM-global automatic colour index (`AutoColor`, B16) | the native reload of the restoration (§12.8); ordinary Undo/Redo | **prevention**: the batch objects consume no colour (route R2, measured; regression test); **isolation** of the restoration's consumption: the reload runs inside one event-thread event owned by the transaction, with the document's listeners, scripts and timers suspended and no other document able to run code on the event thread meanwhile; before the reload the transaction reads the next colour of each scheme without advancing it (`getNext(false)`) and, after the reload, advances the scheme through the public API until that colour is next again (at most one cycle); if the colour does not reappear within one cycle, it leaves the index alone and reports. Undo and Redo of a confirmed batch keep the inherited behaviour of every Undo and Redo (debt O-23), unchanged by DXF-BATCH |
+| G2 | global source sequence of spatial-token sources; Locus slice scopes; per-document creation ids | creation in the auxiliary host and in the live document | benign: opaque or unique identifiers whose gaps are not observable; documented, not compensated |
+| G3 | Undo temporary files of the temporary history | barrier, synchronous record, restoration | deleted at the linearization point and at the restoration; none survives the batch |
+| G4 | auxiliary host: registered frames, application instances, user preferences, process-wide application state | step 4 | the host is disposed with its frames on every exit (success, Cancel, failure); it writes no user preference; no frame or instance survives the batch |
+| G5 | last directory of the file chooser; diagnostic log | choice of the file, before the transaction; logging | existing behaviour of the import, outside the transaction; unchanged |
+
+Any comparable effect found by the implementation is added to this inventory with its rule and its
+test (BT-64, BT-65). An effect that cannot be prevented or isolated without changing an inherited
+class is a stop condition (§19).
 
 ## 13. Persistence and provenance
 
@@ -810,7 +903,7 @@ counted with `N_A`) and in step 5 with the exact count.
 | file size, entity count | hard | `dxf-spline-reference/v1` §4.1 |
 | family preconditions | hard | `bspline-2d/v1`, `dxf-spline-approximation/v1`, unchanged |
 | history capacity | hard | one batch = one Undo step; prefix pruned at 100 like any step |
-| predicted peak memory `M̂` | empirical, environment-dependent | refuse (`BATCH_MEMORY_LIMIT_EXCEEDED`) when `M̂` exceeds the ceiling (DB-12; proposal: the reading of C-4, 50 % of the maximum heap). `M̂` models the **transient peak**: the document retains ≈ 4.5 KiB per object, a native reload of it (every later Undo or Redo, and the rollback) needs more; the heap-pool peaks depend on the configured heap (up to 9× the retained heap with 8 GiB), so the calibrated quantity is the minimum heap at which the operations complete: with a 1 GiB heap every route completed up to 32 000 objects, with reload peaks of 3.6–3.8× the retained heap (§15.3) |
+| predicted peak memory `M̂` | empirical, environment-dependent | refuse (`BATCH_MEMORY_LIMIT_EXCEEDED`) before any mutation when `M̂` exceeds the ceiling: the approved reading (a) of C-4, 50 % of the maximum heap (DB-12, resolved by derivation), with coefficients measured in the product configuration (BT-35) and never a numeric object limit extrapolated from an insufficient corpus; a memory warning is shown in the estimate (DB-32). `M̂` models the **transient peak**: the document retains ≈ 4.5 KiB per object, a native reload of it (every later Undo or Redo, and the rollback) needs more; the heap-pool peaks depend on the configured heap (up to 9× the retained heap with 8 GiB), so the calibrated quantity is the minimum heap at which the operations complete: with a 1 GiB heap every route completed up to 32 000 objects, with reload peaks of 3.6–3.8× the retained heap (§15.3) |
 | predicted duration | **never a cause of refusal** | shown as an estimate with its uncertainty (§12.9) for the user's acceptance |
 
 A batch above a hard or memory limit is refused as a whole, with the counts and the offer
@@ -845,8 +938,12 @@ log-log slopes of the commit time against the resulting object count rise from 1
 - **Entry:** the existing «Import DXF reference…» flow gains, after the units and transformation
   dialog, a mode choice with `REFERENCES_ONLY` preselected (DB-13).
 - **Dialog:** mode; approximation on/off; `q`; `N_A`; tolerance mode with `f` (showing that
-  `10^-5` is the AX-D6 proposal) or `ε_abs`; hide converted references; a preview of counts and
-  of the resource policy use. Invalid values are refused in the dialog with the typed cause.
+  `10^-5` is the AX-D6 proposal and that the resulting `ε_r` are in model units) or `ε_abs` (model
+  units); hide converted references; a preview of counts and of the resource policy use. Invalid
+  values are refused in the dialog with the typed cause.
+- **Estimate and acceptance (DB-32):** the contents of the `AWAITING_ACCEPTANCE` state of §5.3,
+  including the guarantees of cancellation and Undo in plain words and, when no reliable
+  prediction exists, the explicit uncertainty without a duration figure.
 - **Progress:** application-modal, non-blocking for the event thread; the state machine of §5.3:
   the estimate and acceptance dialog; Cancel enabled during the whole of `PROCESSING` and
   `CONFIRMING`, which states «Importación en curso — cambios provisionales» with the progress and
@@ -875,6 +972,7 @@ at the cited size; it is never a product guarantee until the matrix case passes 
 | identities | owners in §7 | labels and tokens minted live: E2L/E2X Undo/Redo XML equality, persistence of `E2L:MIX:200` (same labels, digests, `referenceId`), state probe; token retirement and reference-id Redo (companion) read from code and S0 P02, not re-probed; UUID restored by every rollback (compared field) |
 | memory | §15.3; ceilings in the S0-R3 report §11 | measured on the test JVM; product configuration re-measured by BT-35 |
 | thread confinement of the preparation | no failure observed | **pending** (BT-48) |
+| effects outside the document (DB-35, §12.12) | N1 colour probe: route R2 and the pure preparation advance no colour index; a native reload advances it once per automatic-colour object | prevention measured on the probe model; the isolation of the restoration's consumption, the temporary files and the auxiliary host **pending** (BT-64, BT-65) |
 | store companion | S0 P02, S0-R2 S4 (not re-probed in S0-R3) | demonstrated on the S0 prototype; product tests BT-12 to BT-15 |
 
 **Residual risks.** R1 environment dependence of the commit cost and of the memory figures (the
@@ -884,16 +982,42 @@ Redo command exists; R6 composition of the companion and the synchronous store w
 the confirmation (suspended; BT-32); R8 thread confinement of the preparation (BT-48); R9 the
 preparation time grows faster than linearly (minutes beyond about 1 500 references in a full copy;
 cancellable); R10 the stale-store exception path (§12.7, BT-51); R11 every later Undo or Redo of a
-large document costs one reload of that document, independently of the batch.
+large document costs one reload of that document, independently of the batch; R12 the compensation
+of G1 (§12.12) relies on the restoration being one event-thread event without nested event
+dispatch, which the implementation must assert.
 
 ## 18. Tests and smokes
 
-Cases `BT-1` to `BT-63` and the author smoke script `SMK-1` to `SMK-9` of the
+Cases `BT-1` to `BT-66` and the author smoke script `SMK-1` to `SMK-9` of the
 [validation matrix](../../../docs/validation/pre_g9b_maint_a_dxf_batch_validation_matrix.md);
 the applicable S0, S0-R2 and S0-R3 probes become registered Desktop tests (the negative
 regressions — no closing baseline, no stale-event guard, no quiescence re-check at the LP, whole
 reload on a control-layout document, fragment import, Protocol notified — stay as tests). Non-regression: A-DXF0, RC, EXP, DXF1, F3,
 CU7 and control-layout Undo suites; the manual procedure.
+
+### 18.1 Implementation gates (DB-34)
+
+**I0 — vertical pilot in a real Desktop window**, before significantly enlarging the batch sizes or
+completing the definitive interface: a small batch through the whole A2-I protocol — reading,
+classification, exact conversion, one admitted rational approximation, one recoverable per-entity
+failure, a basic estimate and acceptance, sliced confirmation with provisional display, Cancel with
+complete rollback, the single Undo record and Redo, save and reopen, the transaction guard of the
+relevant external routes and the control of the effects outside the document (§12.12) —, with
+defined objects and references of real provenance, on the scenarios of the matrix §4, plus an
+instrumented technical smoke in a real window (responsiveness and repaint, Cancel, isolation of
+input routes, provisional display, recovery after Cancel, coherence of the final state). Headless
+probes do not satisfy this gate. The technical smoke is the implementation's own; it never replaces
+the author's smoke.
+
+**I0 → I1.** I1 may start only when: no isolation defect is demonstrated; no partial state is
+persisted or consumable; Undo/Redo and identities are coherent; a cancellation restores the prior
+state verifiably; late tasks cannot change it after the rollback; the effects outside the document
+are resolved; the real interface is usable and cancellable; no approved contract outside this scope
+had to change; the upstream impact stays within the audited design; the focused tests and the
+applicable verification pass; and an independent review confirms that the pilot demonstrates the
+protocol. A failed condition is corrected only within the approved design; a correction that
+changes the architecture, the Undo semantics or the isolation policy stops I1 for an author
+decision (F-1/F-2 for the isolation).
 
 ## 19. Stop conditions
 
@@ -924,20 +1048,29 @@ a rollback that cannot restore the complete prior state in some document class w
 construction mode is offered there (DB-23); a partial publication during steps 1 to 5; a success
 declared before the state is stable; a Redo that cannot restore references and constructions
 together; a loss of persistence or traceability; a change to the fitting method or its
-constants. The contradiction with the approved `cedg-reference-store/v1` is itself a stop
+constants; an undue global mutation left by a cancelled or failed batch (§12.12), a compensation
+of a shared global counter outside a critical section owned by the transaction, or an effect
+outside the document that cannot be prevented or isolated without changing an inherited class; a
+memory or persistence error reported as a cancellation (§11.3). The contradiction with the approved `cedg-reference-store/v1` is itself a stop
 condition until the author adopts Annex A (DB-2).
 
 ## 20. Decisions
 
-Open decisions, with options, recommendations and evidence, are in the
-[author decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md)
-(revision 7). DB-10 records the author decision of 2026-11-27. The author's policy of 2026-11-29
-(§1.5) supersedes DB-25b and DB-27. **DB-33 is decided** (§1.6): option A with strict isolation (§12.11).
-DB-25a carries the recommendation A2-I (A2 with the confirmation in time-bounded slices, Cancel
-between them, estimate and acceptance); DB-32 (moment of the acceptance) and DB-34 (real-window
-verification as the first implementation gate) are open; DB-12 (memory ceiling and model calibration) and DB-29
-(deferral on a pending store) stay open; DB-28 is folded into the estimate. None is fixed by this
-candidate.
+The [author decision sheet](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n0_author_decision_sheet.md)
+(revision 8) and the [N1 decision record](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n1_decision_record.md)
+hold every decision with its source:
+
+| Decision | State | Source |
+|---|---|---|
+| DB-10 | decided by the author (2026-11-27) | §1.3 |
+| DB-33 | decided (2026-11-29) and ratified in N1 | §1.6, §1.7 |
+| DB-25a, DB-32, DB-34, DB-35 | decided by the author in N1 (2026-11-29) | §1.7 |
+| DB-25b, DB-27 | superseded | §1.5 |
+| DB-1, DB-2, DB-17 | conditional adoption authorized; recorded only in N2 if the nine conditions hold | author instruction §4.1 |
+| DB-20 | conditional implementation authorization (I0, I1) on a branch descending from the adopted SHA | author instruction §5, §6, §14 |
+| DB-4, DB-6, DB-8, DB-12, DB-13, DB-14, DB-15, DB-16, DB-18, DB-19, DB-23, DB-28, DB-29 | resolved by derivation from an author text or an approved contract; the derivations are checked by the N2 audit | N1 decision record §3 |
+
+No architectural decision indispensable to the implementation is open in this revision.
 
 ## Annex A — Proposed amendments (text proposed here; not applied)
 
