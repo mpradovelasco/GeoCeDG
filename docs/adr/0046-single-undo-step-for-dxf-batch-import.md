@@ -33,6 +33,10 @@
   ([N2 audit report](../validation/pre_g9b_maint_a_dxf_batch_n2_audit_report.md)) in decisions 1, 2,
   2a, 5, 6 and 9 (helper on the event thread, re-acceptance, one monitor hold at the linearization
   point, restoration certificate and recovery snapshot, key guard, colour-index exclusivity).
+  **Revision 10 (same day):** corrections of the re-verification (recovery archive without its
+  preflight at `E_begin`, bounded single events without Cancel listed and measured, certificate by
+  serializable and label-based checks, API unreachable without a `GgbAPID` subclass, detector of
+  invocation events).
 - Date: 2026-11-27 (revisions 6 to 8: 2026-11-29; revision 9: 2026-11-30).
 - Authorization of the design work: «GeoCeDG — PRE-G9B / GeoCeDG 1.2.3 — Encargo A» (2026-11-27);
   focal resolution of gate A (2026-11-27); «PRE-G9B-MAINT-A-DXF-BATCH-S0-R3» (2026-11-29).
@@ -88,7 +92,8 @@ rollback) is part of the same decision because it determines what the single Und
    upper bound — also the remaining-time estimate during the confirmation, which then pauses
    between two slices — asks again; no duration is a cause of refusal and the accepted duration is
    no time limit. The confirmation begins with `E_begin` (token and freshness, generation barrier
-   with the temporary baseline as rollback log, recovery snapshot for the last resort, suspension of
+   with the temporary baseline as rollback log, recovery archive written without its preflight load
+   (verified only on the last-resort path), suspension of
    kernel Undo, Construction Protocol notifications, listeners and scripts, every document operation,
    shortcut, drop, window lifecycle action and API entry point refused by the central guard), then creates
    the prepared constructions in the live document by route R2 in event-thread **slices** bounded
@@ -121,7 +126,8 @@ rollback) is part of the same decision because it determines what the single Und
    store, the Undo history and the session state, contract §12.8). A partially confirmed document is
    never saved or exported by any route. The isolation is demonstrated through choke points (a
    central guard, a JVM-wide key guard that also turns every dismissal of the progress dialog into a
-   Cancel, the application's API object) and a reproducible runtime enumeration of the routes, with
+   Cancel, and the suspension of every script and listener, which makes the application's API
+   unreachable without any `GgbAPID` subclass) and a reproducible runtime enumeration of the routes, with
    real-window tests. If the isolation cannot be demonstrated, the guarantee is not degraded
    silently and no other semantics is chosen: the promotion of the vertical pilot stops and the
    alternatives F-1 (a preview overlay computed from the prepared data) and F-2 (nothing displayed
@@ -150,7 +156,8 @@ rollback) is part of the same decision because it determines what the single Und
    reader, listeners suspended again after the load, a **closing baseline**, `attach()` of the
    original history, then the active view, session state and saved flag (contract §12.7).
 6. **Complete rollback** through the native Undo reader on the temporary baseline; generic XML
-   replay is never used; declared only once its certificate holds; any failed sub-step leads to the
+   replay is never used; declared only once its certificate (serializable checks and label-based
+   checks; highest layer used and line-reference memory restored) holds; any failed sub-step leads to the
    Insert File isolation with the recovery snapshot of `E_begin` and a reported serious error, never
    to a cancellation (contract §12.8).
 7. **References-only stays outside Undo.** The existing import, and every other store operation,
@@ -167,8 +174,9 @@ rollback) is part of the same decision because it determines what the single Und
    colour index is advanced not by the batch objects but by the native reload of the restoration;
    the transaction compensates exactly the consumption of that reload, inside the single
    event-thread event it owns, through the public API, only when its exclusivity is asserted (no
-   nested dispatch, no construction mutation off the event thread; otherwise no compensation and a
-   report), never by restoring a value captured earlier (contract §12.12). Undo temporary files and
+   nested dispatch, invocation events included, and no construction mutation off the event thread;
+   otherwise no compensation and a report); a normal batch performs no other load (the recovery
+   archive is preflighted only on the last-resort path, with the same isolation), never by restoring a value captured earlier (contract §12.12). Undo temporary files and
    the auxiliary host (released before any terminal state, with its frame, dispatcher, listeners and
    active-instance change) leave nothing behind; benign identifiers are documented.
 

@@ -5,7 +5,7 @@
 | Estado | **INFORME DE AUDITORÍA INDEPENDIENTE (N2).** `selfApproved=false`. Registra la auditoría integral que la instrucción autoral del 2026-11-29 exige antes de la adopción condicionada (§4 y §4.1; texto literal en el anexo A del [registro N1](pre_g9b_maint_a_dxf_batch_n1_decision_record.md)), la disposición de cada hallazgo y la reverificación. No adopta ni aprueba nada |
 | Candidato auditado | `02a321e926c232dafc46416ed19566bc70a8e50f` (árbol `51e324a7bce7c90b6e598105f5a27e0c3ff266cc`, STATIC `verification-ea219baad2064d19a51b7b0ee7db72e2` aceptado), rama `phase/pre-g9b-maint-a-dxf-batch-s0-r3` |
 | Método | dos auditores independientes con contexto nuevo, sólo lectura, sin las conclusiones del coordinador: **A** (semántica geométrica, trazabilidad de cada regla a decisiones autorales o contratos aprobados, coincidencia literal de DB-25a/32/33/34/35, decisiones abiertas, garantías no demostradas, enmiendas a R-c, compatibilidad, upstream, coherencia) y **B** (transacción, aislamiento, efectos fuera del documento, recursos, interfaz, validación y discriminación de las pruebas); ambos leyeron el texto íntegro del contrato, la ADR, la hoja, la matriz y el prompt, los contratos compuestos y el código real (`UndoManagerD`, `GeoCeDGUndoManager`, `GeoCeDGDocumentInsertion`, `AppD`, `AppGeoCeDG`, `GgbAPI`, `FileDropTargetListener`, `AutoColor`, `GeoElement`, `DxfReferenceConversionService`, `GeoCeDGDxfReferenceSession`) |
-| Resultado | **ningún hallazgo MATERIAL** en ninguno de los dos alcances; 22 hallazgos SIGNIFICANT y 12 MINOR, todos corregibles dentro de las decisiones autorales existentes; corregidos en la revisión 9 del contrato, la revisión 9 de la ADR y de la hoja, la revisión 8 de la matriz, el registro N1 y el prompt |
+| Resultado | **ningún hallazgo MATERIAL** en ninguna ronda; primera auditoría: 22 hallazgos SIGNIFICANT y 12 MINOR, corregidos en la revisión 9; primera reverificación: 2 residuales parciales por auditor y hallazgos nuevos introducidos por las correcciones, corregidos en la revisión 10 (§3); todos dentro de las decisiones autorales existentes |
 
 ## 1. Hallazgos y disposición
 
@@ -73,6 +73,34 @@ las decisiones existentes; MINOR = editorial.
 
 ## 3. Reverificación
 
-La reverificación independiente de las correcciones sobre el candidato corregido y su STATIC se
-registran en el [registro de adopción condicionada](pre_g9b_maint_a_dxf_batch_n2_conditional_adoption_record.md),
-que sólo existe si las nueve condiciones se cumplen.
+### 3.1 Primera ronda (candidato `b742146947447f721a1ee45739bb4564b94080b5`, árbol `121f4e0750957324e507c86b359bb94cd02d44c2`, STATIC `verification-f3eb28c7587b4d77ab2875b0d79c2a24` aceptado)
+
+Los mismos dos auditores comprobaron cada disposición contra el texto nuevo y el código, y
+buscaron problemas introducidos por las correcciones. **Ningún hallazgo MATERIAL.**
+
+- Auditoría A: A1–A6, A8–A17 y A19 cerrados; A7 y A18 parcialmente cerrados.
+- Auditoría B: B1, B2, B4–B6 y B8–B15 cerrados, con comprobación en el código de B1 (registro
+  síncrono dentro del monitor sin interbloqueo), B2 (`handleUndoLoadFailure` sobrescribible,
+  `loadUndoInfo` protegido final), B4 (toda instancia es `AppGeoCeDG`) y B6 (`releaseInsertionHelper`
+  retira el despachador y el oyente de acoplamiento); B3 y B7 parcialmente cerrados.
+
+Hallazgos nuevos o residuales y su disposición en la revisión 10 del contrato (revisión 9 de la
+matriz, revisión 10 de la hoja):
+
+| Id | Sev. | Hallazgo | Disposición |
+|---|---|---|---|
+| A7 (residual) | SIGNIFICANT | los valores de frescura se tomaban al empezar el lote, antes de suspender la animación | resumen, historial y almacén tomados en la aceptación tras la suspensión; unidad y permiso Locus V2 del paso 1: contrato §5.3 |
+| A18 (residual) | MINOR | la fila DB-18 de la hoja citaba la parte archivada | corregida |
+| A-N1 / B-N1 | SIGNIFICANT | la instantánea verificada en `E_begin` hace una carga de preflight que consume el índice de color también en el éxito | el archivo de recuperación se escribe sin preflight; el preflight sólo en el último recurso, con el aislamiento G1: contrato §12.5, §12.8, §12.12; BT-64 (a), (f) |
+| A-N2 / B-N2 | SIGNIFICANT | `E_begin` y la creación del ayudante eran bloqueos sin Cancel no contabilizados, contra §12.9 y §19 | lista cerrada de sucesos acotados sin Cancel (cada porción, creación y liberación del ayudante, `E_begin` sin carga), mostrados, contados en la estimación y en `M̂`, medidos en ventana real; §12.4, §12.9, §15.2, §19 alineados; BT-59 |
+| A-N3 | SIGNIFICANT | el punto de estrangulamiento «objeto API» no puede ser una subclase de `GgbAPID` (el sandbox sólo admite esa clase) | la API queda inalcanzable al bloquear todos los guiones y suspender todos los oyentes; ninguna subclase; un cambio del sandbox o de `GgbAPID` es upstream para el autor: contrato §12.11 |
+| A-N4 | MINOR | la ausencia de mutaciones fuera del hilo de eventos se afirmaba como hecho | premisa que la implementación establece por su inventario: §12.12 G1 |
+| A-N5 | MINOR | el ayudante vive entre eventos con su marco, despachador y oyente registrados | instancia activa devuelta al documento vivo al crearlo; neutralizados por modalidad y guarda de teclado; BT-48, BT-70 |
+| B3 (residual) / B-N3 | SIGNIFICANT | el certificado usaba `sameInstances`, que no puede cumplirse tras una recarga; la capa más alta usada y la memoria de líneas no se restauraban | comprobaciones serializables y por etiqueta; `restoreMaxLayerUsed` y re-resolución por etiqueta en §12.7 paso 4; §12.11 remite al certificado; BT-63 con capa más alta |
+| B7 (residual) | SIGNIFICANT | el detector de despacho anidado no veía los eventos de invocación | detector que observa todo despacho, eventos de invocación incluidos; BT-64 (e) inyecta un diálogo modal y un bucle secundario de tareas |
+| B-N4 | MINOR | sin definir dónde corre el nivel W | pruebas Desktop registradas en la selección de la fase, con ventanas reales, que fallan sin pantalla: matriz §0, contrato §18.1, prompt |
+
+### 3.2 Segunda ronda
+
+Registrada en el [registro de adopción condicionada](pre_g9b_maint_a_dxf_batch_n2_conditional_adoption_record.md),
+que sólo existe si las nueve condiciones se cumplen sobre el candidato final.

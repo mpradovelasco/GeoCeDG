@@ -175,7 +175,12 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio, the spati
   the B1 protocol of contract §12.7 inside the GeoCeDG subclass only. Upstream impact: **none
   expected**; any need to change an inherited or shared Undo class is a stop condition.
 - The complete-state rollback of contract §12.8; never generic XML replay; Insert File isolation
-  only as the last resort.
+  only as the last resort. `GeoCeDGRecoverySnapshot` (GeoCeDG-owned) gains a deferred-verification
+  mode: the archive is written at `E_begin` and preflighted only on the last-resort path. The
+  restoration certificate reuses `Certificate.serializableDifferences` plus label-based checks, never
+  `sameInstances`; the restoration restores the highest layer used (`App.restoreMaxLayerUsed`) and
+  re-resolves the line-reference memory and the ISO-A border link by label. No `GgbAPID` subclass:
+  the API is made unreachable by blocking every script and suspending every listener.
 - The control of effects outside the document (contract §12.12, DB-35) in GeoCeDG-owned code: the
   isolation of the colour-index consumption of the restoration's native reload through the public
   `AutoColor` API inside that single event (never a blind restore, never outside a critical section
@@ -198,7 +203,8 @@ ESCALATION = any need to touch inherited/shared Undo classes, MyXMLio, the spati
   inventory** (route, code location, control, test) as a deliverable. A route whose control would
   require modifying an inherited or upstream class is controlled through an existing hook or
   public switch; if none exists, stop and file a `VERIFICATION_ESCALATION_REQUEST`.
-- Tests (unit, Desktop and real-window level W) for `BT-1` to `BT-70`, with the negative regressions of S0-R2 and S0-R3
+- Tests (unit, Desktop and real-window level W — registered Desktop tests of the phase selection
+  that open real windows and fail, never skip, without a display) for `BT-1` to `BT-70`, with the negative regressions of S0-R2 and S0-R3
   (no closing baseline, no stale-event guard, no quiescence re-check at the linearization point,
   rollback restoring the current state, whole reload on a control-layout document, fragment
   import, Construction Protocol notified) and of the isolation (central guard disabled: a
