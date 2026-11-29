@@ -16,6 +16,19 @@ REVISION                  = 2 (focal resolution of the author, 2026-11-27); see 
 > La sección **R2** (al final) responde con sondas nuevas. El texto de la revisión 1 se conserva
 > como historia; las afirmaciones que R2 **supera** llevan la marca «[SUPERADO EN R2]». Donde haya
 > conflicto, prevalece R2.
+>
+> **Nota R3 (2026-11-29).** `PRE-G9B-MAINT-A-DXF-BATCH-S0-R3` caracterizó a escala, sobre el
+> código de `main` `a59f1faf`, todas las rutas de confirmación con curvas definidas, la
+> cancelación y las tareas tardías: [informe S0-R3](pre_g9b_maint_a_dxf_batch_s0_r3_characterization_report.md).
+> Donde haya conflicto, prevalece S0-R3. En particular quedan superadas: la recarga de la
+> construcción completa de una copia auxiliar como ruta de confirmación (R2.3, R2.5, R2.9 punto 2:
+> imposible con disposición de controles, cuesta lo que el documento entero); la acuñación de
+> etiquetas e identidades en la copia (R2.5: se acuñan en el documento vivo dentro de la
+> confirmación); las cifras de R2.6 como base de la política de recursos (ahora medidas con curvas
+> definidas); y el planteamiento de R2.9 punto 1 (DB-25 es ahora decidible con la recomendación
+> A2 + C; queda la subdecisión autoral DB-25b sobre el alcance del límite de la fase
+> «Finalizando»). Siguen vigentes como evidencia las sondas de B1 (R2.2), del estado completo (R2.4) y del
+> mecanismo del coste (R2.7).
 
 | Campo | Valor |
 |---|---|
