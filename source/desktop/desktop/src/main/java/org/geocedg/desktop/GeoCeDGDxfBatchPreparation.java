@@ -144,7 +144,7 @@ final class GeoCeDGDxfBatchPreparation {
 		// is waited for within this bounded event, so that the file is gone before the
 		// terminal state (G3); the timer below is only the fallback of that bound
 		long until = System.nanoTime() + UNDO_WAIT_NANOS;
-		while (!undo.isQuiescent() && System.nanoTime() < until) {
+		while (undo.getPendingStores() != 0 && System.nanoTime() < until) {
 			try {
 				Thread.sleep(5);
 			} catch (InterruptedException interrupted) {
@@ -152,7 +152,7 @@ final class GeoCeDGDxfBatchPreparation {
 				break;
 			}
 		}
-		if (undo.isQuiescent()) {
+		if (undo.getPendingStores() == 0) {
 			deleteCommands(undo);
 			return;
 		}
@@ -160,7 +160,7 @@ final class GeoCeDGDxfBatchPreparation {
 		int[] attempts = {0};
 		Timer retry = new Timer(UNDO_RETRY_MS, null);
 		retry.addActionListener(event -> {
-			if (undo.isQuiescent() || ++attempts[0] >= UNDO_RETRIES) {
+			if (undo.getPendingStores() == 0 || ++attempts[0] >= UNDO_RETRIES) {
 				retry.stop();
 				deleteCommands(undo);
 			}

@@ -206,6 +206,7 @@ final class GeoCeDGDxfBatchTransaction {
 	private String parallelLabel;
 	private String perpendicularLabel;
 	private boolean begun;
+	private boolean rollbackEntered;
 	private int begunObjects;
 	private boolean linearized;
 	private boolean companionRegistered;
@@ -436,6 +437,11 @@ final class GeoCeDGDxfBatchTransaction {
 		undoWasActive = app.getKernel().isUndoActive();
 		protocolNotifications = app.getKernel()
 				.isNotifyConstructionProtocolViewAboutAddRemoveActive();
+	}
+
+	/** @return whether the restoration of a begun transaction was entered */
+	boolean isRollbackEntered() {
+		return rollbackEntered;
 	}
 
 	/** @return whether {@code E_begin} detached the history (a rollback is then required) */
@@ -833,6 +839,7 @@ final class GeoCeDGDxfBatchTransaction {
 			releaseRecovery();
 			return;
 		}
+		rollbackEntered = true;
 		try {
 			faults.beforeRestoration();
 			faults.beforeRestorationStep("load");

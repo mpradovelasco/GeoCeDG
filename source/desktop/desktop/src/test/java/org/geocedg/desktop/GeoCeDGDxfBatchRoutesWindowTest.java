@@ -369,18 +369,12 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 			volatile int createSleep;
 			volatile int cancelAtCreate = -1;
 			volatile boolean cancelBeforeRecord;
-			/** Dismiss the progress dialog (its close route) instead of clicking Cancel. */
-			volatile boolean closeInsteadOfClick;
 			volatile JButton cancelButton;
 			volatile JDialog progressDialog;
 			volatile Boolean cancelEnabledInFinal;
 
 			private void cancelNow() {
-				if (closeInsteadOfClick && progressDialog != null) {
-					// the window close button of the progress dialog: a Cancel request
-					Toolkit.getDefaultToolkit().getSystemEventQueue().postEvent(
-							new WindowEvent(progressDialog, WindowEvent.WINDOW_CLOSING));
-				} else if (cancelButton != null) {
+				if (cancelButton != null) {
 					// a real mouse click on the Cancel button
 					postClick(cancelButton);
 				}

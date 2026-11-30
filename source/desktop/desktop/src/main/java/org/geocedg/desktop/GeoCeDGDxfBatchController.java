@@ -803,21 +803,34 @@ final class GeoCeDGDxfBatchController {
 
 	private void restore(DxfBatchCause why, @CheckForNull String text) {
 		state = State.RESTORING;
-		progress.show(State.RESTORING, 0, 0);
-		// repainted before the restoration starts
-		post(token, () -> {
-			long start = System.nanoTime();
-			try {
-				transaction.rollback();
-				timed("E_rollback", start);
-				finish(why == DxfBatchCause.CANCELLED ? State.CANCELLED : State.ROLLED_BACK, why,
-						text);
-			} catch (GeoCeDGDxfBatchTransaction.BatchFailure failure) {
-				timed("E_rollback", start);
-				finish(State.ROLLED_BACK, DxfBatchCause.BATCH_RESTORATION_FAILED,
-						failure.getMessage());
-			}
-		});
+		// once RESTORING is set the certified restoration always runs (review of the gate,
+		// R1): a failure of the presentation does not stop it, and when its event cannot be
+		// posted it runs at once
+		try {
+			// repainted before the restoration starts
+			progress.show(State.RESTORING, 0, 0);
+		} catch (RuntimeException | Error display) {
+			Log.error("DXF batch: the restoring state was not shown: " + display);
+		}
+		Runnable restoration = () -> runRestoration(why, text);
+		try {
+			post(token, restoration);
+		} catch (RuntimeException | Error notPosted) {
+			Log.error("DXF batch: the restoration runs at once: " + notPosted);
+			restoration.run();
+		}
+	}
+
+	private void runRestoration(DxfBatchCause why, @CheckForNull String text) {
+		long start = System.nanoTime();
+		try {
+			transaction.rollback();
+			timed("E_rollback", start);
+			finish(why == DxfBatchCause.CANCELLED ? State.CANCELLED : State.ROLLED_BACK, why, text);
+		} catch (GeoCeDGDxfBatchTransaction.BatchFailure failure) {
+			timed("E_rollback", start);
+			finish(State.ROLLED_BACK, DxfBatchCause.BATCH_RESTORATION_FAILED, failure.getMessage());
+		}
 	}
 
 	// ------------------------------------------------ cancellation, token, terminal
@@ -904,6 +917,13 @@ final class GeoCeDGDxfBatchController {
 			return;
 		}
 		if (state == State.RESTORING) {
+			if (transaction != null && transaction.isBegun()
+					&& !transaction.isRollbackEntered()) {
+				// RESTORING was set but its restoration never started: it runs now, so that
+				// the end is always the certified restoration or the last resort (R1)
+				runRestoration(why, String.valueOf(failure));
+				return;
+			}
 			// a failure of the restoration itself (an error that escaped its last resort): the
 			// document is never declared unchanged and the recovery archive is kept (section
 			// 12.8; second review of the gate, N2)

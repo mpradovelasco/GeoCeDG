@@ -272,6 +272,37 @@ class GeoCeDGDxfBatchGateTest {
 	}
 
 	/**
+	 * Follow-up of the second review, R1: a failure of the presentation when RESTORING is
+	 * shown never stops the restoration: the batch still ends with the certified restoration
+	 * (here CANCELLED, the complete prior state), never with the guard released over an
+	 * unrestored document.
+	 */
+	@Test
+	void aFailureShowingTheRestorationStillRestores() throws Exception {
+		AppGeoCeDG app = GeoCeDGDxfBatchI0Test.live("A=(1,1)");
+		GeoCeDGDxfBatchI0Test.State before = GeoCeDGDxfBatchI0Test.State.of(app);
+		GeoCeDGDxfBatchI0Test.RecordingUi ui = new GeoCeDGDxfBatchI0Test.RecordingUi();
+		AtomicInteger thrown = new AtomicInteger();
+		ui.onShow = (state, done) -> {
+			if (state == GeoCeDGDxfBatchController.State.CONFIRMING && done == 2) {
+				ui.controller.requestCancel();
+			}
+			if (state == GeoCeDGDxfBatchController.State.RESTORING
+					&& thrown.getAndIncrement() == 0) {
+				throw new OutOfMemoryError("injected while showing the restoration");
+			}
+		};
+		GeoCeDGDxfBatchController controller = run(app, SMALL, "RS", ui,
+				GeoCeDGDxfBatchTransaction.Faults.NONE);
+		assertEquals(1, thrown.get(), "the presentation failed once");
+		assertEquals(GeoCeDGDxfBatchController.State.CANCELLED, controller.state(),
+				String.valueOf(controller.log()));
+		GeoCeDGDxfBatchI0Test.State after = GeoCeDGDxfBatchI0Test.State.of(app);
+		GeoCeDGDxfBatchI0Test.assertCompleteRestoration(before, after, controller);
+		GeoCeDGDxfBatchI0Test.assertNoProcessResidue(before, after);
+	}
+
+	/**
 	 * Second review of the gate, N2: an error while the last resort is entered (here the
 	 * isolation's presentation fails with a resource error) never ends the batch as a refusal
 	 * that would declare the document unchanged: ROLLED_BACK with BATCH_RESTORATION_FAILED.
