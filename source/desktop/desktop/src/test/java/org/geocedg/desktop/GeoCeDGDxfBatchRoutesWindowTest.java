@@ -10,10 +10,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.AWTEvent;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
 import java.awt.GraphicsEnvironment;
+import java.awt.KeyEventDispatcher;
+import java.awt.KeyboardFocusManager;
+import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.datatransfer.DataFlavor;
@@ -30,6 +34,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,8 +74,12 @@ import org.junit.jupiter.api.io.TempDir;
  * exitFrame, drops on the Graphics view and on the frame); Cancel is clicked at the start,
  * during the confirmation, at the last slice and during the final phase; after a completion,
  * Undo and Redo run through their menu items, Save through its menu item, and the saved file
- * is reopened through the Open menu item in a second real window. The test fails, and never
- * skips, without a display.
+ * is reopened through the Open menu item in a second real window. During the confirmation the
+ * progress dialog is dismissed by its window close button and by Escape typed in the main
+ * window (BT-70: a Cancel; the dialog shows until the certified restoration ends), and the main
+ * window is moved and resized (SMK-9, second review N8: the event thread responds, the batch
+ * completes, one Undo step, the reopened construction is the committed one). The test fails,
+ * and never skips, without a display.
  */
 @ExtendWith({G9U1TestApp.Lifecycle.class,
 		PreG9BR6PlusD1DocumentUnitsTest.EmptyUnitPreferences.class,
@@ -372,6 +381,38 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 			volatile JButton cancelButton;
 			volatile JDialog progressDialog;
 			volatile Boolean cancelEnabledInFinal;
+			/**
+			 * BT-70: what each restoration step saw on the event thread: the step, the batch
+			 * state, whether the progress dialog was showing and whether Cancel was enabled.
+			 */
+			final List<String> restoration = Collections.synchronizedList(new ArrayList<>());
+			/** BT-70: the progress text shown at each observed restoration step. */
+			final List<String> restorationTexts = Collections.synchronizedList(new ArrayList<>());
+
+			private void observeRestoration(String step) {
+				GeoCeDGDxfBatchController batch = current;
+				JDialog shown = progressDialog;
+				JButton cancel = cancelButton;
+				restoration.add(step + ":" + (batch == null ? "none" : batch.state()) + ":"
+						+ (shown != null && shown.isShowing()) + ":"
+						+ (cancel != null && cancel.isEnabled()));
+				if (shown != null) {
+					restorationTexts.add(find(shown.getContentPane(), javax.swing.JLabel.class,
+							any -> true).getText());
+				}
+			}
+
+			@Override
+			public void beforeRestoration() {
+				// the first step of the restoration
+				observeRestoration("load");
+			}
+
+			@Override
+			public void beforeCertificate() {
+				// the last step of the restoration, before its certificate and the terminal state
+				observeRestoration("certificate");
+			}
 
 			private void cancelNow() {
 				if (cancelButton != null) {
@@ -509,7 +550,7 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 					{KeyEvent.VK_C, KeyEvent.CTRL_DOWN_MASK}, {KeyEvent.VK_DELETE, 0}};
 			// (Escape is not posted here: the focus manager retargets key events to the focus
 			// owner, the modal progress dialog, where Escape is the Cancel of the batch;
-			// that route is asserted by GeoCeDGDxfBatchWindowTest)
+			// that route is asserted by GeoCeDGDxfBatchWindowTest and by scenario H below)
 			for (GeoGebraFrame target : List.of(frame, other)) {
 				for (int[] key : keys) {
 					queue.postEvent(new KeyEvent(target.getRootPane(), KeyEvent.KEY_PRESSED,
@@ -610,6 +651,240 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 						+ dismisser.count() - dialogsBefore));
 			}
 			return lines;
+		}
+
+		/** @return whether a dialog with this title shows (call on the event thread) */
+		static boolean dialogShowing(String title) {
+			for (Window window : Window.getWindows()) {
+				if (window instanceof JDialog dialog && dialog.isShowing()
+						&& title.equals(dialog.getTitle())) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/** @return the number of DB-32 acceptances asked again during the confirmation */
+		static long askedAgain(GeoCeDGDxfBatchController batch) {
+			return batch.log().stream().filter(line -> line.startsWith("remaining-time estimate"))
+					.count();
+		}
+
+		/**
+		 * The user works in the document's window before a batch: it is the active instance.
+		 *
+		 * @return the prior state of the document and of the process
+		 */
+		static GeoCeDGDxfBatchI0Test.State priorState(GeoGebraFrame window, AppGeoCeDG app)
+				throws Exception {
+			edt(() -> {
+				window.toFront();
+				window.windowGainedFocus(null);
+				return null;
+			});
+			PreG9BR6PlusF3Fixtures.awaitQuiescent(app);
+			Thread.sleep(300);
+			return GeoCeDGDxfBatchI0Test.State.of(app);
+		}
+
+		/**
+		 * Brings a confirmation to a steady phase (BT-70, SMK-9). While the projected duration
+		 * of the confirmation grows, the acceptance is asked again between two slices (DB-32);
+		 * that modal dialog blocks the progress dialog, and the modality drops a window event
+		 * posted to the blocked dialog meanwhile. From the fourth provisional entity on, every
+		 * entity is faster than the mean so far, so that the projection only decreases; this
+		 * returns once two slices ran without a new question and none is shown.
+		 */
+		static void steadyConfirmation(GeoCeDGDxfBatchController batch, AppGeoCeDG app,
+				Faults faults) throws Exception {
+			awaitState(batch, GeoCeDGDxfBatchController.State.CONFIRMING, 4);
+			faults.createSleep = 100;
+			String estimate = app.layerText("DxfBatch.Estimate.Title");
+			long asked = askedAgain(batch);
+			int from = batch.transaction().created();
+			long until = System.currentTimeMillis() + WAIT_MS;
+			while (System.currentTimeMillis() < until) {
+				long now = askedAgain(batch);
+				if (now != asked) {
+					asked = now;
+					from = batch.transaction().created();
+				} else if (batch.transaction().created() >= from + 2
+						&& batch.state() == GeoCeDGDxfBatchController.State.CONFIRMING
+						&& !edt(() -> dialogShowing(estimate))) {
+					return;
+				}
+				Thread.sleep(10);
+			}
+			report("error", "no steady confirmation: " + diagnostics());
+			Runtime.getRuntime().halt(8);
+		}
+
+		/**
+		 * BT-70: posts the dismissal events to the system event queue from the event thread,
+		 * between two slices, and checks in the next event (posted right after them, so that no
+		 * slice runs in between) that the progress dialog still shows and that the dismissal was
+		 * taken as a Cancel.
+		 */
+		static void dismissal(String tag, GeoCeDGDxfBatchController batch, AppGeoCeDG app,
+				JDialog dialog, AWTEvent... events) throws Exception {
+			String estimate = app.layerText("DxfBatch.Estimate.Title");
+			AtomicReference<String> next = new AtomicReference<>();
+			CountDownLatch checked = new CountDownLatch(1);
+			report(tag + ".atDismissal", edt(() -> {
+				report(tag + ".provisionalAtDismissal", batch.transaction().created());
+				String at = batch.state() + " " + batch.transaction().created() + "/"
+						+ batch.transaction().total() + " estimateShown="
+						+ dialogShowing(estimate) + " focusedWindowIsProgress="
+						+ (KeyboardFocusManager.getCurrentKeyboardFocusManager()
+								.getFocusedWindow() == dialog);
+				EventQueue queue = Toolkit.getDefaultToolkit().getSystemEventQueue();
+				for (AWTEvent event : events) {
+					queue.postEvent(event);
+				}
+				SwingUtilities.invokeLater(() -> {
+					next.set("showing=" + dialog.isShowing() + " state=" + batch.state()
+							+ " cancelRequested=" + batch.log().stream()
+									.anyMatch(line -> line.startsWith("cancel requested")));
+					checked.countDown();
+				});
+				return at;
+			}));
+			if (!checked.await(120, TimeUnit.SECONDS)) {
+				report("error", "no event after the dismissal: " + diagnostics());
+				Runtime.getRuntime().halt(4);
+			}
+			report(tag + ".afterDismissal", next.get());
+		}
+
+		/** Waits until the batch's result dialog has been shown and closed (Close). */
+		static void awaitResult(AppGeoCeDG app, Dismisser dismisser, int from) throws Exception {
+			String title = app.layerText("DxfBatch.Title");
+			String estimate = app.layerText("DxfBatch.Estimate.Title");
+			long until = System.currentTimeMillis() + WAIT_MS;
+			while (System.currentTimeMillis() < until) {
+				boolean closed;
+				synchronized (dismisser.dismissed) {
+					closed = dismisser.dismissed.subList(from, dismisser.dismissed.size()).stream()
+							.anyMatch(line -> line.startsWith(title + ": "));
+				}
+				if (closed && !edt(() -> dialogShowing(title) || dialogShowing(estimate))) {
+					return;
+				}
+				Thread.sleep(30);
+			}
+			report("error", "no result dialog closed: " + diagnostics());
+			Runtime.getRuntime().halt(6);
+		}
+
+		/** @return "none", or the first process residue (BT-65) */
+		static String residue(GeoCeDGDxfBatchI0Test.State before,
+				GeoCeDGDxfBatchI0Test.State after) {
+			try {
+				GeoCeDGDxfBatchI0Test.assertNoProcessResidue(before, after);
+				return "none";
+			} catch (AssertionError found) {
+				return String.valueOf(found.getMessage()).replace('\n', ' ');
+			}
+		}
+
+		/**
+		 * BT-70: the end of a dismissed batch: a Cancel through the restoration, the dialog
+		 * shown until the restoration ends, the prior state and no process residue.
+		 */
+		static void cancelled(String tag, GeoCeDGDxfBatchController batch, AppGeoCeDG app,
+				Dismisser dismisser, int dismissedBefore, GeoCeDGDxfBatchI0Test.State before,
+				Faults faults) throws Exception {
+			report(tag + ".terminal", batch.awaitTerminal(120));
+			report(tag + ".state", batch.state() + "/" + batch.cause());
+			report(tag + ".log", batch.log().stream().filter(line -> line.startsWith("terminal")
+					|| line.startsWith("cancel")).toList());
+			report(tag + ".restoration", new ArrayList<>(faults.restoration));
+			List<String> texts = new ArrayList<>(faults.restorationTexts);
+			String restoring = app.layerText("DxfBatch.Restoring");
+			report(tag + ".restoringText", !texts.isEmpty() && texts.stream()
+					.allMatch(restoring::equals));
+			awaitResult(app, dismisser, dismissedBefore);
+			report(tag + ".dialogClosed", progressDialog(app) == null);
+			PreG9BR6PlusF3Fixtures.awaitQuiescent(app);
+			Thread.sleep(300);
+			GeoCeDGDxfBatchI0Test.State after = GeoCeDGDxfBatchI0Test.State.of(app);
+			report(tag + ".diff", before.diff(after));
+			report(tag + ".residue", residue(before, after));
+		}
+
+		/**
+		 * The user types in this application: waits until the modal progress dialog is the
+		 * focused window (brought to the front once if needed).
+		 *
+		 * @return what was observed
+		 */
+		static String awaitFocus(JDialog dialog) throws Exception {
+			long until = System.currentTimeMillis() + 5000;
+			boolean raised = false;
+			while (System.currentTimeMillis() < until) {
+				if (edt(() -> KeyboardFocusManager.getCurrentKeyboardFocusManager()
+						.getFocusedWindow() == dialog)) {
+					return raised ? "focused after toFront" : "focused";
+				}
+				if (!raised && System.currentTimeMillis() > until - 3000) {
+					raised = true;
+					edt(() -> {
+						dialog.toFront();
+						return null;
+					});
+				}
+				Thread.sleep(50);
+			}
+			return "not focused: " + edt(() -> String.valueOf(KeyboardFocusManager
+					.getCurrentKeyboardFocusManager().getFocusedWindow()));
+		}
+
+		/**
+		 * BT-70: observes, without consuming it, where the focus manager delivers an Escape
+		 * press (after its retargeting to the focus owner).
+		 */
+		static KeyEventDispatcher escapeRecorder(AtomicReference<String> delivered,
+				JDialog progress, Window main) {
+			return event -> {
+				if (event.getID() == KeyEvent.KEY_PRESSED
+						&& event.getKeyCode() == KeyEvent.VK_ESCAPE) {
+					Component to = event.getComponent();
+					Window owner = to instanceof Window shown ? shown
+							: to == null ? null : SwingUtilities.getWindowAncestor(to);
+					delivered.set(owner == progress ? "progressDialog"
+							: owner == main ? "mainWindow" : String.valueOf(owner));
+				}
+				return false;
+			};
+		}
+
+		/**
+		 * Opens a file through the real Open menu item and file chooser of a window.
+		 *
+		 * @return the application that shows the file, or null
+		 */
+		static AppGeoCeDG openViaMenu(GeoGebraFrame via, File file) throws Exception {
+			click(menuItem(via, "document.open"));
+			JDialog chooserDialog = dialog("open chooser", d -> has(d, JFileChooser.class));
+			edt(() -> {
+				JFileChooser chooser = find(chooserDialog.getContentPane(), JFileChooser.class,
+						any -> true);
+				chooser.setSelectedFiles(new File[] {file});
+				chooser.approveSelection();
+				return null;
+			});
+			long deadline = System.currentTimeMillis() + 60000;
+			while (System.currentTimeMillis() < deadline) {
+				for (GeoGebraFrame candidate : GeoGebraFrame.getInstances()) {
+					if (candidate.getApplication() != null
+							&& file.equals(candidate.getApplication().getCurrentFile())
+							&& !candidate.getApplication().isIniting()) {
+						return (AppGeoCeDG) candidate.getApplication();
+					}
+				}
+				Thread.sleep(100);
+			}
+			return null;
 		}
 
 		/**
@@ -904,6 +1179,122 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 			JComponent graphics = edt(() -> app.getEuclidianView1().getJPanel());
 			report("f.canImportWithoutBatch", edt(() -> graphics.getTransferHandler().canImport(
 					graphics, new DataFlavor[] {DataFlavor.stringFlavor})));
+
+			// ---- G (BT-70, section 5.3): the window close button of the progress dialog during
+			// the confirmation, a WINDOW_CLOSING through the dialog's event queue, on a document
+			// with prior constructions (the batch completed in D)
+			faults.createSleep = 400;
+			final GeoCeDGDxfBatchI0Test.State beforeG = priorState(window, app);
+			final int dismissedG = dismisser.count();
+			faults.restoration.clear();
+			faults.restorationTexts.clear();
+			GeoCeDGDxfBatchController closing = startViaMenu(window, app, dxf, faults, dismisser);
+			steadyConfirmation(closing, app, faults);
+			JDialog closingDialog = faults.progressDialog;
+			dismissal("g", closing, app, closingDialog,
+					new WindowEvent(closingDialog, WindowEvent.WINDOW_CLOSING));
+			cancelled("g", closing, app, dismisser, dismissedG, beforeG, faults);
+
+			// ---- H (BT-70): Escape typed in the main window, not in the progress dialog, during
+			// the confirmation: the focus manager retargets it to the focus owner, in the modal
+			// progress dialog, where it is a Cancel and never a hide
+			faults.createSleep = 400;
+			final GeoCeDGDxfBatchI0Test.State beforeH = priorState(window, app);
+			final int dismissedH = dismisser.count();
+			faults.restoration.clear();
+			faults.restorationTexts.clear();
+			GeoCeDGDxfBatchController escaping = startViaMenu(window, app, dxf, faults, dismisser);
+			JDialog escapingDialog = faults.progressDialog;
+			report("h.focus", awaitFocus(escapingDialog));
+			steadyConfirmation(escaping, app, faults);
+			AtomicReference<String> delivered = new AtomicReference<>("none");
+			KeyEventDispatcher recorder = escapeRecorder(delivered, escapingDialog, window);
+			KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(recorder);
+			Component typedIn = edt(() -> window.getMostRecentFocusOwner() != null
+					? window.getMostRecentFocusOwner() : window.getRootPane());
+			report("h.target", typedIn.getClass().getSimpleName() + " inMainWindow="
+					+ (SwingUtilities.getWindowAncestor(typedIn) == window));
+			long typed = System.currentTimeMillis();
+			dismissal("h", escaping, app, escapingDialog,
+					new KeyEvent(typedIn, KeyEvent.KEY_PRESSED, typed, 0, KeyEvent.VK_ESCAPE,
+							(char) KeyEvent.VK_ESCAPE),
+					new KeyEvent(typedIn, KeyEvent.KEY_RELEASED, typed, 0, KeyEvent.VK_ESCAPE,
+							(char) KeyEvent.VK_ESCAPE));
+			cancelled("h", escaping, app, dismisser, dismissedH, beforeH, faults);
+			KeyboardFocusManager.getCurrentKeyboardFocusManager()
+					.removeKeyEventDispatcher(recorder);
+			report("h.escapeDeliveredTo", delivered.get());
+
+			// ---- I (SMK-9, second review N8): the main window moved and resized on the event
+			// thread while provisional objects exist: the event thread responds, the batch
+			// continues and completes with one Undo step, and the reopened construction is the
+			// committed one
+			faults.createSleep = 400;
+			final GeoCeDGDxfBatchI0Test.State beforeI = priorState(window, app);
+			final int dismissedI = dismisser.count();
+			final int referencesBeforeI = app.getDxfReferenceSession().size();
+			GeoCeDGDxfBatchController moving = startViaMenu(window, app, dxf, faults, dismisser);
+			steadyConfirmation(moving, app, faults);
+			Rectangle startBounds = edt(window::getBounds);
+			Rectangle movedBounds = new Rectangle(startBounds.x + 40, startBounds.y + 30,
+					startBounds.width + 40, startBounds.height + 30);
+			synchronized (sampler.samples) {
+				sampler.samples.clear();
+			}
+			report("i.atMove", edt(() -> {
+				report("i.provisionalAtMove", moving.transaction().created());
+				String at = moving.state() + " " + moving.transaction().created() + "/"
+						+ moving.transaction().total() + " extendedState="
+						+ window.getExtendedState();
+				window.setLocation(movedBounds.x, movedBounds.y);
+				window.setSize(movedBounds.width, movedBounds.height);
+				window.validate();
+				return at;
+			}));
+			// short round trips through the event thread right after the move
+			long roundTripMax = 0;
+			for (int k = 0; k < 10; k++) {
+				long posted = System.nanoTime();
+				edt(() -> null);
+				roundTripMax = Math.max(roundTripMax, (System.nanoTime() - posted) / 1_000_000);
+				Thread.sleep(50);
+			}
+			report("i.roundTripMax", roundTripMax);
+			report("i.latency", sampler.summary());
+			report("i.stateAfterRoundTrips", moving.state());
+			report("i.moved", edt(() -> movedBounds.equals(window.getBounds())) + " "
+					+ startBounds + " -> " + edt(window::getBounds));
+			report("i.terminal", moving.awaitTerminal(120));
+			report("i.state", moving.state() + "/" + moving.cause());
+			report("i.log", moving.log().stream().filter(line -> line.startsWith("terminal")
+					|| line.startsWith("cancel")).toList());
+			awaitResult(app, dismisser, dismissedI);
+			PreG9BR6PlusF3Fixtures.awaitQuiescent(app);
+			Thread.sleep(300);
+			GeoCeDGDxfBatchI0Test.State committedI = GeoCeDGDxfBatchI0Test.State.of(app);
+			report("i.oneUndoStep", committedI.commandCount() == beforeI.commandCount() + 1);
+			report("i.references", app.getDxfReferenceSession().size() - referencesBeforeI);
+			report("i.residue", residue(beforeI, committedI));
+			faults.createSleep = 0;
+			final String committedDigest = digest(app);
+			// Save through its menu item; the saved file reopened through the Open menu item of
+			// the second window
+			JMenuItem saveI = menuItem(window, "document.save");
+			edt(() -> {
+				saveI.doClick(0);
+				return null;
+			});
+			PreG9BR6PlusF3Fixtures.awaitQuiescent(app);
+			report("i.savedFlag", edt(app::isSaved));
+			File reopenI = new File(work, "reopen-i.cedg");
+			Files.copy(saved.toPath(), reopenI.toPath(), StandardCopyOption.REPLACE_EXISTING);
+			AppGeoCeDG loadedI = openViaMenu(second, reopenI);
+			report("i.reopened", loadedI != null && loadedI != app);
+			if (loadedI != null) {
+				report("i.reopenedConstructionEqual", committedDigest.equals(digest(loadedI)));
+				report("i.reopenedReferences", loadedI.getDxfReferenceSession().size());
+			}
+			report("i.referencesTotal", app.getDxfReferenceSession().size());
 			sampler.stop.set(true);
 			dismisser.stop = true;
 			report("done", true);
@@ -1047,5 +1438,51 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 		assertEquals("true", r.get("e.reopenedConstructionEqual"), "reopened = confirmed");
 		// negative control: the guarded drop route accepts a text outside a batch
 		assertEquals("true", r.get("f.canImportWithoutBatch"));
+		// BT-70 (section 5.3): the progress dialog dismissed during the confirmation by its
+		// window close button (g) and by Escape typed in the main window (h), which the focus
+		// manager delivers to the modal progress dialog: a Cancel; the dialog shows «Recovering
+		// the document...», with Cancel removed, until the restoration ends (RESTORING, then
+		// CANCELLED); the prior state, native archive included, and no process residue
+		assertTrue(r.get("h.target").endsWith("inMainWindow=true"), r.get("h.target"));
+		assertEquals("progressDialog", r.get("h.escapeDeliveredTo"),
+				"Escape typed in the main window; focus: " + r.get("h.focus"));
+		assertTrue(r.get("g.afterDismissal").endsWith("cancelRequested=true"),
+				r.get("g.afterDismissal"));
+		for (String tag : List.of("g", "h")) {
+			assertTrue(r.get(tag + ".atDismissal").startsWith("CONFIRMING ")
+					&& r.get(tag + ".atDismissal").contains(" estimateShown=false "),
+					tag + ": " + r.get(tag + ".atDismissal"));
+			assertTrue(Integer.parseInt(r.get(tag + ".provisionalAtDismissal")) > 0,
+					tag + ": provisional objects exist");
+			assertTrue(r.get(tag + ".afterDismissal").startsWith("showing=true state=CONFIRMING"),
+					tag + ": never a hide: " + r.get(tag + ".afterDismissal"));
+			assertTrue(r.get(tag + ".log").contains("cancel requested in CONFIRMING"),
+					tag + ": a Cancel: " + r.get(tag + ".log"));
+			assertEquals("[load:RESTORING:true:false, certificate:RESTORING:true:false]",
+					r.get(tag + ".restoration"), tag + ": shown until the restoration ends");
+			assertEquals("true", r.get(tag + ".restoringText"), tag + ": recovering text");
+			assertEquals("CANCELLED/CANCELLED", r.get(tag + ".state"), r.get(tag + ".log"));
+			assertEquals("true", r.get(tag + ".dialogClosed"), tag + ": closed at the end");
+			assertEquals("[]", r.get(tag + ".diff"), tag + ": complete prior state");
+			assertEquals("none", r.get(tag + ".residue"), tag + ": no process residue");
+		}
+		// SMK-9 (second review N8): the main window moved and resized during the confirmation,
+		// with provisional objects: the event thread responds; the batch continues and
+		// completes with one Undo step; the reopened construction is the committed one
+		assertTrue(r.get("i.atMove").startsWith("CONFIRMING "), r.get("i.atMove"));
+		assertTrue(Integer.parseInt(r.get("i.provisionalAtMove")) > 0, "provisional objects");
+		assertTrue(r.get("i.moved").startsWith("true"), r.get("i.moved"));
+		assertTrue(Long.parseLong(r.get("i.roundTripMax")) < 1000,
+				"event thread round trip after the move: " + r.get("i.roundTripMax") + " ms");
+		assertTrue(field(r.get("i.latency"), 0) > 20, r.get("i.latency"));
+		assertTrue(field(r.get("i.latency"), 2) < 1000, r.get("i.latency"));
+		assertEquals("COMPLETED/null", r.get("i.state"), r.get("i.log"));
+		assertEquals("true", r.get("i.oneUndoStep"));
+		assertEquals(String.valueOf(Driver.ENTITIES), r.get("i.references"));
+		assertEquals("none", r.get("i.residue"));
+		assertEquals("true", r.get("i.savedFlag"));
+		assertEquals("true", r.get("i.reopened"), "reopened in a real window");
+		assertEquals("true", r.get("i.reopenedConstructionEqual"), "reopened = committed");
+		assertEquals(r.get("i.referencesTotal"), r.get("i.reopenedReferences"));
 	}
 }
