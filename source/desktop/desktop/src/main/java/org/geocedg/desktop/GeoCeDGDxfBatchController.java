@@ -152,6 +152,8 @@ final class GeoCeDGDxfBatchController {
 	private volatile Thread verificationWorker;
 	/** Whether the result of the recovery verification was handled (event thread). */
 	private boolean recoveryHandled;
+	/** Whether the verification thread posted its result. */
+	private final AtomicBoolean recoveryPosted = new AtomicBoolean();
 	private String unit;
 	private boolean locusAllowed;
 	private long confirmationStart;
@@ -526,8 +528,10 @@ final class GeoCeDGDxfBatchController {
 			try {
 				GeoCeDGRecoveryVerifier.Outcome outcome = transaction.verifyRecovery(archive,
 						cancel::get);
-				// the digest of the bytes is checked again off the event thread
-				String digest = GeoCeDGExpertWorker.sha256(archive.bytes());
+				// the digest of the bytes is checked again off the event thread (only an
+				// accepted archive needs it: a Cancel is not delayed by it)
+				String digest = outcome.valid() ? GeoCeDGExpertWorker.sha256(archive.bytes())
+						: "";
 				next = () -> recoveryVerified(archive, outcome, digest, verification);
 			} catch (RuntimeException failure) {
 				// every verification failure is an outcome: anything else failed the launch
@@ -555,6 +559,7 @@ final class GeoCeDGDxfBatchController {
 		for (int attempt = 1; attempt <= DELIVERY_ATTEMPTS; attempt++) {
 			try {
 				post(myToken, body);
+				recoveryPosted.set(true);
 				return;
 			} catch (RuntimeException | Error failure) {
 				Log.error("DXF batch: the recovery verification result was not posted: "
@@ -790,12 +795,29 @@ final class GeoCeDGDxfBatchController {
 		}
 		cancel.set(true);
 		log.add("cancel requested in " + state);
+		if (verificationWorker != null && !recoveryHandled) {
+			endIfVerificationLost(true);
+		}
+	}
+
+	/**
+	 * O1-B: after a Cancel during the recovery verification, if the verification thread ended
+	 * without posting its result (lack of memory), nothing else would read the Cancel: the
+	 * batch ends as cancelled. Nothing was mutated. While the thread lives, this is checked
+	 * again until a result is handled or the thread is gone.
+	 */
+	private void endIfVerificationLost(boolean first) {
+		if (recoveryHandled || state.isTerminal()) {
+			return;
+		}
 		Thread worker = verificationWorker;
-		if (worker != null && !worker.isAlive() && !recoveryHandled) {
-			// O1-B: the verification thread ended without a result it could post (lack of
-			// memory); nothing else would read the Cancel. Nothing was mutated.
+		if (!worker.isAlive() && !recoveryPosted.get()) {
 			finish(State.CANCELLED, DxfBatchCause.CANCELLED,
 					"the recovery verification ended without a result");
+		} else if (worker.isAlive() || first) {
+			Timer again = new Timer(250, event -> endIfVerificationLost(false));
+			again.setRepeats(false);
+			again.start();
 		}
 	}
 

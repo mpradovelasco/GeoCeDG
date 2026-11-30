@@ -223,10 +223,20 @@ public final class GeoCeDGRecoveryVerifierFakes {
 		}
 	}
 
-	/** Watches its owner and its host as the verifier does, then never answers. */
+	/**
+	 * Watches its owner and its host as the verifier does, then never answers. With
+	 * {@code geocedg.test.watchDelay} it writes its pid first and waits that long before
+	 * watching (its host may end meanwhile).
+	 */
 	public static final class WatchingHang {
 		/** @param args the private directory */
 		public static void main(String[] args) throws Exception {
+			String delay = System.getProperty("geocedg.test.watchDelay");
+			if (delay != null) {
+				Files.writeString(Path.of(System.getProperty("geocedg.test.pidfile")),
+						Long.toString(ProcessHandle.current().pid()));
+				Thread.sleep(Long.parseLong(delay));
+			}
 			GeoCeDGRecoveryVerifier.watch(Path.of(args[0]), request(args[0]));
 			Hang.main(args);
 		}
@@ -235,7 +245,8 @@ public final class GeoCeDGRecoveryVerifierFakes {
 	/**
 	 * Hosts the verifier in a child process and never answers, as the packaged launcher hosts
 	 * its JVM in a second process. The hosted entry point is {@link Hang}, or the class named
-	 * by {@code geocedg.test.grandchild}.
+	 * by {@code geocedg.test.grandchild}; with {@code geocedg.test.hostExits} the host ends as
+	 * soon as it started the hosted JVM.
 	 */
 	public static final class Spawner {
 		/** @param args the private directory */
@@ -246,12 +257,17 @@ public final class GeoCeDGRecoveryVerifierFakes {
 			Path argumentFile = Path.of(args[0], "grandchild.args");
 			Files.write(argumentFile, List.of(
 					quote("-Dgeocedg.test.pidfile=" + System.getProperty("geocedg.test.pidfile")),
+					quote("-Dgeocedg.test.watchDelay="
+							+ System.getProperty("geocedg.test.watchDelay", "0")),
 					"-cp", quote(System.getProperty("java.class.path")),
 					System.getProperty("geocedg.test.grandchild", Hang.class.getName()),
 					quote(args[0])));
 			new ProcessBuilder(List.of(java.toString(), "@" + argumentFile))
 					.redirectOutput(ProcessBuilder.Redirect.DISCARD)
 					.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+			if (Boolean.getBoolean("geocedg.test.hostExits")) {
+				System.exit(0);
+			}
 			Thread.sleep(Long.MAX_VALUE);
 		}
 

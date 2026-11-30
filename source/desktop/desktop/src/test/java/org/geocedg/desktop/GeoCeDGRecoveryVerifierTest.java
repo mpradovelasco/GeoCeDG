@@ -188,7 +188,11 @@ class GeoCeDGRecoveryVerifierTest {
 		assertEquals(0, mklink.exitValue(), "junction " + link);
 	}
 
-	/** A private directory prepared as the live process prepares it. */
+	/**
+	 * A private directory with the content the live process prepares, under a name that
+	 * names no process, so that no concurrent sweep removes it during the test (the product
+	 * naming is checked in {@link #theSeparateJvmVerifiesTheExactArchiveAndLeavesThisJvmUntouched}).
+	 */
 	private static Path privateDirectory(byte[] archive, GeoCeDGRecoveryVerifier.Request request)
 			throws IOException {
 		Path directory = Files.createTempDirectory(GeoCeDGRecoveryVerifier.DIRECTORY_PREFIX);
@@ -234,9 +238,17 @@ class GeoCeDGRecoveryVerifierTest {
 		byte[] archive = archive(app);
 		Set<String> directories = recoveryDirectories();
 		Map<String, String> before = globalState();
+		List<String> names = new CopyOnWriteArrayList<>();
 		GeoCeDGRecoveryVerifier.Outcome outcome = GeoCeDGRecoveryVerifier.verify(archive,
-				request(app, archive), () -> false, GeoCeDGRecoveryVerifier.PRODUCT);
+				request(app, archive), () -> false, (directory, heap) -> {
+					names.add(directory.getFileName().toString());
+					return GeoCeDGRecoveryVerifier.PRODUCT.start(directory, heap);
+				});
 		assertEquals(GeoCeDGRecoveryVerifier.Kind.VALID, outcome.kind(), outcome.toString());
+		assertEquals(1, names.size());
+		assertTrue(names.get(0).startsWith(GeoCeDGRecoveryVerifier.directoryPrefix(
+				ProcessHandle.current().pid(), start(ProcessHandle.current()))),
+				"the private directory names this process: " + names);
 		assertEquals(app.getUniqueId(), outcome.documentId());
 		assertTrue(outcome.startupMillis() >= 0 && outcome.verifyMillis() >= 0
 				&& outcome.heapPeakBytes() > 0, outcome.toString());
@@ -489,7 +501,8 @@ class GeoCeDGRecoveryVerifierTest {
 	 * product removes the private directory, which nobody else would remove, and ends without
 	 * answering. (b) The live process ends during the verification: the same. (c) The host
 	 * ends, as the packaged launcher would if it were ended alone: the hosted verifier ends by
-	 * itself and leaves the directory to the live process.
+	 * itself and leaves the directory to the live process. (d) The host had already ended when
+	 * the hosted verifier starts watching: it ends by itself.
 	 */
 	@Test
 	void theVerifierNeverOutlivesTheLiveProcessOrItsHost(@TempDir Path dir) throws Exception {
@@ -535,6 +548,18 @@ class GeoCeDGRecoveryVerifierTest {
 		assertTrue(ends(hosted, 30), "(c) the hosted verifier ended with its host");
 		assertTrue(Files.exists(privateC), "(c) the live process removes its own directory");
 		assertTrue(GeoCeDGRecoveryVerifier.deleteDirectory(privateC, 5));
+		// (d) the host already ended when the hosted verifier starts watching
+		Path privateD = privateDirectory(archive, request);
+		Path lostPid = dir.resolve("hosted-d.pid");
+		Process quickHost = fake(GeoCeDGRecoveryVerifierFakes.Spawner.class,
+				List.of("-Dgeocedg.test.pidfile=" + lostPid, "-Dgeocedg.test.hostExits=true",
+						"-Dgeocedg.test.watchDelay=2000", "-Dgeocedg.test.grandchild="
+								+ GeoCeDGRecoveryVerifierFakes.WatchingHang.class.getName()))
+				.start(privateD, 0);
+		assertTrue(quickHost.waitFor(30, TimeUnit.SECONDS), "(d) the host ended");
+		long lost = awaitPid(lostPid);
+		assertTrue(ends(lost, 30), "(d) a verifier whose host already ended ends by itself");
+		assertTrue(GeoCeDGRecoveryVerifier.deleteDirectory(privateD, 5));
 	}
 
 	/**
@@ -612,9 +637,10 @@ class GeoCeDGRecoveryVerifierTest {
 
 	/**
 	 * Item 5: the sweep of abandoned private directories removes only plain directories of an
-	 * ended live process (named by its process id and start) and plain directories without a
-	 * named process older than a day; it keeps the directories of a live process (this one or
-	 * another), files and junctions; removing a directory never enters a junction in it.
+	 * ended live process (named by its process id and start), plain directories of this
+	 * process no longer in use, and plain directories without a named process older than a
+	 * day; it keeps the directories of another live process, the directory of a verification
+	 * in progress, files and junctions; removing a directory never enters a junction in it.
 	 */
 	@Test
 	void theSweepRemovesOnlyAbandonedDirectories(@TempDir Path dir) throws Exception {
@@ -653,7 +679,7 @@ class GeoCeDGRecoveryVerifierTest {
 			assertFalse(Files.exists(endedDirectory, LinkOption.NOFOLLOW_LINKS),
 					"the directory of an ended process is removed");
 			assertTrue(Files.isDirectory(otherDirectory), "another live process keeps it");
-			assertTrue(Files.isDirectory(ownDirectory), "this live process keeps it");
+			assertFalse(Files.exists(ownDirectory), "a leftover of this process is removed");
 			assertTrue(Files.isDirectory(unownedFresh), "a recent unowned directory is kept");
 			assertFalse(Files.exists(unownedOld), "an unowned directory older than a day goes");
 			assertTrue(Files.isRegularFile(file), "a file is never swept");
@@ -664,6 +690,7 @@ class GeoCeDGRecoveryVerifierTest {
 			}
 		} finally {
 			other.destroyForcibly();
+			other.waitFor(10, TimeUnit.SECONDS);
 			for (Path kept : List.of(endedDirectory, otherDirectory, ownDirectory, unownedFresh,
 					unownedOld)) {
 				GeoCeDGRecoveryVerifier.deleteDirectory(kept, 5);
@@ -675,6 +702,27 @@ class GeoCeDGRecoveryVerifierTest {
 			}
 		}
 		assertTrue(Files.isRegularFile(sentinel), "removing the junctions kept their target");
+		// the directory of a verification in progress in this process is kept
+		AppGeoCeDG app = document();
+		byte[] archive = archive(app);
+		Path pidFile = dir.resolve("in-use.pid");
+		AtomicBoolean cancel = new AtomicBoolean();
+		AtomicReference<GeoCeDGRecoveryVerifier.Outcome> outcome = new AtomicReference<>();
+		AtomicReference<Path> inUse = new AtomicReference<>();
+		Thread verification = new Thread(() -> outcome.set(GeoCeDGRecoveryVerifier.verify(
+				archive, request(app, archive), cancel::get, (directory, heap) -> {
+					inUse.set(directory);
+					return fake(GeoCeDGRecoveryVerifierFakes.Hang.class,
+							List.of("-Dgeocedg.test.pidfile=" + pidFile)).start(directory, heap);
+				})));
+		verification.start();
+		awaitPid(pidFile);
+		GeoCeDGRecoveryVerifier.sweepAbandoned();
+		assertTrue(Files.isDirectory(inUse.get()), "a directory in use is never swept");
+		cancel.set(true);
+		verification.join(30000);
+		assertEquals(GeoCeDGRecoveryVerifier.Kind.CANCELLED, outcome.get().kind());
+		assertFalse(Files.exists(inUse.get()), "and it is removed with its verification");
 	}
 
 	/**

@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
@@ -108,6 +109,11 @@ final class GeoCeDGRecoveryVerifier {
 			"heapPeakBytes");
 	/** The JSON null of a strictly read message. */
 	private static final Object JSON_NULL = new Object();
+	/**
+	 * Names of the private directories of this process in use by a verification; created and
+	 * registered under its lock, so that a sweep never removes one in use and removes every other.
+	 */
+	private static final Set<String> IN_USE = ConcurrentHashMap.newKeySet();
 
 	private GeoCeDGRecoveryVerifier() {
 	}
@@ -298,15 +304,23 @@ final class GeoCeDGRecoveryVerifier {
 				List.of(launcher.toString(), DISPATCH, directory.toString()));
 		clearJavaEnvironment(builder);
 		String heap = heapOption(heapBytes);
-		builder.environment().put("JAVA_TOOL_OPTIONS", (heap == null ? "" : heap + " ")
-				+ "\"-Djava.io.tmpdir=" + directory + "\" \"" + errorFileOption(directory)
-				+ "\"");
+		StringBuilder options = new StringBuilder(heap == null ? "" : heap);
+		options.append(" \"-Djava.io.tmpdir=").append(directory).append('"');
+		for (String option : crashOptions(directory)) {
+			options.append(" \"").append(option).append('"');
+		}
+		builder.environment().put("JAVA_TOOL_OPTIONS", options.toString().trim());
 		return builder.start();
 	};
 
-	/** A crash log of the separate JVM stays in its private directory. */
-	private static String errorFileOption(Path directory) {
-		return "-XX:ErrorFile=" + directory.resolve("hs_err_%p.log");
+	/**
+	 * Crash output of the separate JVM stays in its private directory (removed with it): no
+	 * core dump, which would hold the document, and the crash and replay logs there.
+	 */
+	private static List<String> crashOptions(Path directory) {
+		return List.of("-XX:-CreateCoredumpOnCrash",
+				"-XX:ErrorFile=" + directory.resolve("hs_err_%p.log"),
+				"-XX:ReplayDataFile=" + directory.resolve("replay_%p.log"));
 	}
 
 	/**
@@ -330,7 +344,7 @@ final class GeoCeDGRecoveryVerifier {
 				arguments.add(heap);
 			}
 			arguments.add("-Djava.io.tmpdir=" + directory);
-			arguments.add(errorFileOption(directory));
+			arguments.addAll(crashOptions(directory));
 			arguments.addAll(extraOptions);
 			arguments.addAll(GeoCeDGClassicDiagnosticLaunch.moduleAccessOptions(
 					ManagementFactory.getRuntimeMXBean().getInputArguments()));
@@ -403,8 +417,11 @@ final class GeoCeDGRecoveryVerifier {
 		sweepAbandonedInBackground();
 		Path directory;
 		try {
-			directory = Files.createTempDirectory(
-					directoryPrefix(Owner.PID, Owner.START_MILLIS));
+			synchronized (IN_USE) {
+				directory = Files.createTempDirectory(
+						directoryPrefix(Owner.PID, Owner.START_MILLIS));
+				IN_USE.add(directory.getFileName().toString());
+			}
 		} catch (IOException failure) {
 			return Outcome.of(Kind.LAUNCH_FAILED, "private directory: " + failure, -1, 0);
 		}
@@ -439,9 +456,9 @@ final class GeoCeDGRecoveryVerifier {
 				endTree(process);
 			}
 			if (process != null && process.isAlive()) {
-				process.onExit().thenRun(() -> deleteDirectory(directory, DELETE_ATTEMPTS));
+				process.onExit().thenRun(() -> release(directory));
 			} else {
-				deleteDirectory(directory, DELETE_ATTEMPTS);
+				release(directory);
 			}
 			if (interrupted) {
 				Thread.currentThread().interrupt();
@@ -504,6 +521,15 @@ final class GeoCeDGRecoveryVerifier {
 		}
 	}
 
+	/**
+	 * Removes the private directory of a finished verification; if it cannot be removed now
+	 * (a scanner holds a file), it is no longer in use and a later sweep removes it.
+	 */
+	private static void release(Path directory) {
+		deleteDirectory(directory, DELETE_ATTEMPTS);
+		IN_USE.remove(directory.getFileName().toString());
+	}
+
 	/** Runs {@link #sweepAbandoned} on a daemon thread (at start-up, before a verification). */
 	static void sweepAbandonedInBackground() {
 		Thread sweep = new Thread(GeoCeDGRecoveryVerifier::sweepAbandoned,
@@ -515,10 +541,11 @@ final class GeoCeDGRecoveryVerifier {
 
 	/**
 	 * Removes the private directories of earlier verifications whose live process ended (it
-	 * died before removing them): plain directories whose name names a process that is no
-	 * longer alive, and plain directories whose name names no process, after
+	 * died before removing them) or that could not be removed at the time: plain directories
+	 * whose name names a process that is no longer alive, plain directories of this process
+	 * no longer in use, and plain directories whose name names no process, after
 	 * {@link #UNOWNED_STALE_MILLIS}. Links, junctions and files are never touched, and the
-	 * directories of a live GeoCeDG, whatever its version, are kept.
+	 * directories of another live GeoCeDG, whatever its version, are kept.
 	 */
 	static void sweepAbandoned() {
 		List<Path> abandoned = new ArrayList<>();
@@ -540,14 +567,20 @@ final class GeoCeDGRecoveryVerifier {
 		} catch (IOException | RuntimeException failure) {
 			Log.debug("recovery verifier: sweep: " + failure);
 		}
-		abandoned.forEach(directory -> deleteDirectory(directory, 1));
+		abandoned.forEach(directory -> deleteDirectory(directory, DELETE_ATTEMPTS));
 	}
 
 	private static boolean abandoned(Path directory, BasicFileAttributes attributes) {
 		Matcher owner = OWNED_DIRECTORY.matcher(directory.getFileName().toString());
 		if (owner.matches()) {
-			return process(Long.parseLong(owner.group(1)), Long.parseLong(owner.group(2)))
-					.isEmpty();
+			long pid = Long.parseLong(owner.group(1));
+			long started = Long.parseLong(owner.group(2));
+			if (pid == Owner.PID && started == Owner.START_MILLIS) {
+				synchronized (IN_USE) {
+					return !IN_USE.contains(directory.getFileName().toString());
+				}
+			}
+			return process(pid, started).isEmpty();
 		}
 		return attributes.lastModifiedTime().toMillis()
 				< System.currentTimeMillis() - UNOWNED_STALE_MILLIS;
@@ -603,6 +636,18 @@ final class GeoCeDGRecoveryVerifier {
 		@Override
 		public FileVisitResult visitFileFailed(Path file, IOException failure)
 				throws IOException {
+			// a dangling or unreadable link or junction: removed as a link, never entered
+			BasicFileAttributes attributes;
+			try {
+				attributes = Files.readAttributes(file, BasicFileAttributes.class,
+						LinkOption.NOFOLLOW_LINKS);
+			} catch (NoSuchFileException gone) {
+				return FileVisitResult.CONTINUE;
+			}
+			if (attributes.isSymbolicLink() || attributes.isOther()) {
+				Files.deleteIfExists(file);
+				return FileVisitResult.CONTINUE;
+			}
 			if (failure instanceof NoSuchFileException) {
 				return FileVisitResult.CONTINUE;
 			}
