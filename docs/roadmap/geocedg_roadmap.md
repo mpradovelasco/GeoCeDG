@@ -4914,3 +4914,24 @@ Referencias:
 [registro N1](../validation/pre_g9b_maint_a_dxf_batch_n1_decision_record.md),
 [informe de auditoría N2](../validation/pre_g9b_maint_a_dxf_batch_n2_audit_report.md) y
 [registro de adopción condicionada](../validation/pre_g9b_maint_a_dxf_batch_n2_conditional_adoption_record.md).
+
+## 2026-11-30 — PRE-G9B-MAINT-A-DXF-BATCH: prueba vertical I0 y bloqueo en la puerta I0 → I1
+
+Registro aditivo por la misma instrucción autoral del 2026-11-29. No altera fechas, aprobaciones ni
+resultados anteriores.
+
+- **Prueba vertical I0** en la rama `phase/pre-g9b-maint-a-dxf-batch` (desde `771c45aa`): candidato
+  `a81b9cae`, revisado de forma independiente, y correcciones dentro del diseño R1 `75cf70c9` y R2
+  `208c4637` (STATIC aceptados). Alcance mínimo y escenarios obligatorios cubiertos con oráculo de
+  estado completo, nivel W en ventana real; ningún fichero upstream modificado.
+- **`DXF-BATCH — BLOCKED ON DEMONSTRATED TECHNICAL OR NORMATIVE CONDITION`**: el refresco del
+  Protocolo de Construcción tras el punto de linealización crece con el lote y no cumple el criterio de
+  §12.9 del contrato; acotarlo exige cambiar una vista heredada. Decisión del autor solicitada (S6,
+  opciones A–D). I1 no iniciado; las pruebas W aún no están en una selección PHASE registrada.
+- **Se conservan:** versión `1.2.2`; `FINAL = NOT EXECUTED`; `INFRA_UNIT = REJECTED` por el pin
+  preexistente de `assets-manifest.yml`; G9B `DESIGNED — NOT AUTHORIZED`. Sin push, promoción a
+  `main`, etiquetas, releases ni paquetes; `selfApproved=false`.
+
+Referencias:
+[informe de la prueba vertical I0](../validation/pre_g9b_maint_a_dxf_batch_i0_pilot_report.md) y
+[informe de cierre de la instrucción](../validation/pre_g9b_maint_a_dxf_batch_final_report.md).
