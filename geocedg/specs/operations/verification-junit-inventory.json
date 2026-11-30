@@ -10,16 +10,16 @@
     {
       "module": "shared",
       "gradle_task": ":shared:common-jre:test",
-      "discovery_evidence_sha256": "65ec82f56ab850b72354356240d0b52ac06daf122e16d0e171505e63ff2c0ff6",
+      "discovery_evidence_sha256": "e89a817ce33e6caaf371a27f16cdfcff5c517717ca754856b995c0b117ef823c",
       "discovered_identity_count": 7359,
       "discovered_identities_sha256": "daca5c40f24a971fdf64d5095d00674c6823e5d6294e2e7a4b6ad6c6d74e6935"
     },
     {
       "module": "desktop",
       "gradle_task": ":desktop:desktop:test",
-      "discovery_evidence_sha256": "b0f1074477c613186949a06d7f8675521b05f5ce15774c8dde6b3ad80f4c8e02",
-      "discovered_identity_count": 2780,
-      "discovered_identities_sha256": "c6e478767d3627bedd7a1b20ba48d2b182ea3d87a662559b242733fc57bc1c3c"
+      "discovery_evidence_sha256": "ee1163ff0a18770bfccdd21cf01029e150c3d56edc2fda58e2457b8808f8f211",
+      "discovered_identity_count": 2791,
+      "discovered_identities_sha256": "6a4a05e3b62fddd19d972dc95eb133e371dea8386d02f2a3bbc7102afa628ce8"
     }
   ],
   "selections": [
@@ -214,8 +214,8 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 2780,
-      "expected_identities_sha256": "c6e478767d3627bedd7a1b20ba48d2b182ea3d87a662559b242733fc57bc1c3c",
+      "expected_identity_count": 2791,
+      "expected_identities_sha256": "6a4a05e3b62fddd19d972dc95eb133e371dea8386d02f2a3bbc7102afa628ce8",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
@@ -6836,13 +6836,17 @@
         "--console=plain",
         "-Dorg.gradle.java.installations.auto-download=false"
       ],
-      "expected_identity_count": 213,
-      "expected_identities_sha256": "1077328ae11f9e72a556d7edb76d5943eae4115171889ace40c0ec77e74b02b4",
+      "expected_identity_count": 224,
+      "expected_identities_sha256": "a8b90a0b71b2a137823e91c9a5c8e7acda9fb879c15e8571249829187996c1c1",
       "not_applicable_allowlist": [],
       "input_identities": [
         {
           "commit": "bf46c6c2a60d31dc08e4f30d909dd6eb03959823",
           "tree": "d41ae9778e3fdd0abf02092d3d9034eb6f5e006b"
+        },
+        {
+          "commit": "676f4e6843d2add85c850edd38b7dd3eadd5350e",
+          "tree": "017f26e5448c5498a7209ac491e3aa8dda710106"
         }
       ]
     }
