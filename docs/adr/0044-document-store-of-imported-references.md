@@ -8,6 +8,7 @@
   Acceptance authorizes neither `MAINT-A-DXF0-RC-S0` nor `MAINT-A-DXF0-RC`; each needs its own
   authorization on an exact base. The words «proposed» and «when accepted» below record the
   stage at which they were written.
+- Amendment B-ADR44-1 (DXF-BATCH): **2026-11-30 — ADOPTED UNDER EXPRESS CONDITIONAL AUTHOR AUTHORIZATION** (author instruction of 2026-11-29 «Consolidación normativa, adopción condicionada, prueba vertical e implementación», §4.1; [conditional adoption record](../validation/pre_g9b_maint_a_dxf_batch_n2_conditional_adoption_record.md), candidate `8087c35a25551065c783a52144f9587687537481`). `selfApproved=false`; never `PASS — AUTHOR APPROVED`. Decisions 1 and 7 and the first consequence carry the exception of the batch import transaction of `cedg-reference-store/v1` §7.3, decided by ADR 0046.
 - C-4 result (2026-11-29, status pointer of the joint closeout of INTEROP and
   INTEROP-UX-R1, pending author review): the closeout gate C-4 named below was decided by the
   author in AD-1 and ratified under reading (a) in AD-5 of the
@@ -60,7 +61,8 @@ mark the document modified.
 1. **A document-owned store, not construction data.** Imported references are persisted in
    one optional ZIP entry `geocedg_references.xml` of the native document, with contract
    `cedg-reference-store/v1` inside its content. They are never `GeoElement`, never in
-   `Construction` or its XML, never in Undo/Redo, never DAG participants, never spatial
+   `Construction` or its XML, never in Undo/Redo (except the batch import transaction of
+   `cedg-reference-store/v1` §7.3, decided by ADR 0046), never DAG participants, never spatial
    identities.
 2. **Fixed entry name, version inside.** A future version reaches a `v1` reader under the
    same name and is rejected with a typed cause; unknown root entries `geocedg_*` are
@@ -85,7 +87,8 @@ mark the document modified.
    unsupported by GeoCeDG ≤ 1.2.2, which ignore the store and lose it on re-save; release
    notes say so. No forced-rejection marker is added to `geogebra.xml`.
 7. **Store state is document state outside Undo.** Store operations mark the document
-   modified and are covered by the save prompt; Undo/Redo never touch them.
+   modified and are covered by the save prompt; Undo/Redo never touch them, except the batch
+   import transaction of `cedg-reference-store/v1` §7.3, decided by ADR 0046.
 8. **Resource policy, not a fixed capacity.** Geometric admission, per-operation resources,
    always-on reader safety (streaming reading with a byte counter, single entry, strict parser,
    declared counts checked before allocation, every attribute bounded while it is read) and a
@@ -109,7 +112,8 @@ mark the document modified.
 - `MyXMLioJre` (upstream, already modified by CU4) gains a reader branch with bounded
   inflation, a writer step and Classic's opaque preservation; `AppD` gains one GeoCeDG-owned
   entry for the transactional archive-bytes routes; `MyXMLHandler`, `getFullXML`,
-  `doParseXML` and Undo are unchanged.
+  `doParseXML` and the inherited Undo managers are unchanged; `GeoCeDGUndoManager` (GeoCeDG-owned)
+  carries the batch companion of `cedg-reference-store/v1` §7.3 (ADR 0046).
 - `native-document-identity.md` needs an amendment of the CU4 kind (candidate A-NDI-1).
 - `dxf-spline-reference.md` §2, §4.1, §10, §11 and §12 need amendments (candidates A-IMP-1
   to A-IMP-3, A-IMP-9, A-IMP-10); ADR 0043 decision 10 gets a status pointer (A-ADR-3).

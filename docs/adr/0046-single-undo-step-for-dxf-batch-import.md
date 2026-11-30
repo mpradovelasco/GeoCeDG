@@ -1,5 +1,6 @@
 # ADR 0046 — One Undo step for a DXF batch import spanning references and constructions
 
+- Adoption: **ACCEPTED UNDER EXPRESS CONDITIONAL AUTHOR AUTHORIZATION (2026-11-30)** — [conditional adoption record](../validation/pre_g9b_maint_a_dxf_batch_n2_conditional_adoption_record.md), executing §4.1 of the author instruction of 2026-11-29; the accepted text is revision 11 as in candidate `8087c35a25551065c783a52144f9587687537481`. `selfApproved=false`; never `PASS — AUTHOR APPROVED`. The words «proposed» below record the stage at which they were written.
 - Status: **PROPOSED — PENDING AUTHOR REVIEW.** `selfApproved=false`. Written by
   `PRE-G9B-MAINT-A-DXF-BATCH-N0` on 2026-11-27 with the candidate contract
   [`cedg-dxf-batch-import/v1`](../../geocedg/specs/import/dxf-batch-import.md). Proposal is not

@@ -6,6 +6,7 @@
 | Revision | R4 (2026-11-26, independent R3 audit I-1 and I-2): `normal` preserves the groups 210, 220 and 230 present and their presence, the effective normal is derived and never stored (§5.2 item 11, F22, A-IMP-12); the `values` counter is defined exhaustively over serialized binary64 values (§5.2 item 12); budget 1 500 000 values adopted by the author as the provisional product value. R3 (2026-11-25, pre-adoption audit M1): budget measured directly; `maxValues` 1 500 000 with an aggregate string allowance instead of the R1 value 3 000 000; streaming reader with per-attribute bounds; C-4 at the budget; Classic validation scope and string limit clarified. R1 (2026-11-25): the fixed 4 MiB cap is replaced by a measured, configurable resource policy (§5.3, D-R1-4); source and transformed data stay mandatory (D-R1-3); no derivation history (D-R1-5); atomic document transition per route (§7.1); GeoCeDG Classic preserves the entry opaquely (§7.2, D-R1-8); maturity without a novelty flag (D-R1-10). The A-N2 text is commit `874286e95` |
 | Precision A-4 | **2026-11-27 — AUTHORIZED BY THE AUTHOR INSTRUCTION «Encargo A» §6.4 (2026-11-27); text prepared by `PRE-G9B-MAINT-INTEROP-UX-R1`, PENDING AUTHOR REVIEW.** Observation A-4 of the [INTEROP-CLOSEOUT-R1 report](../../../docs/validation/pre_g9b_maint_interop_closeout_r1_report.md) §10: the closing sentence of §7.2 named only `MyXMLioJre`, while GeoCeDG Classic also drops its opaque bytes from `AppD` (`clearConstruction` for New and `openURL`, `runApiDocumentReplacement` for an API document replacement). This documentary precision changes only that sentence of §7.2 to match the audited code; no rule, route, behavior or other section changes. **Completed 2026-11-27 by D-UX-5, authorized by the author's focal resolution of gate A (§4.4):** `openURL` is reached through `GuiManagerD.openURL`, which calls `app.clearConstruction()`, and `AppD.reset()` of a document without a file also clears through it; the `AppD` row of §13 names the two drop points. Precision only: no behavior change, and `DEBT-INTEROP-CLASSIC-API-SAME-XML` stays open |
 | C-4 result (record) | **2026-11-29 — status pointer of the joint closeout of INTEROP and INTEROP-UX-R1, not an edit of §5.3 or §14; PENDING AUTHOR REVIEW.** The closeout gate C-4 of `MAINT-A-DXF0-RC` was decided by the author in AD-1 («Keep budget, relax to ½») and ratified under reading (a) in AD-5 of the [INTEROP author decisions record](../../../docs/validation/pre_g9b_maint_interop_author_decisions.md): the budget 10 000 references / 1 500 000 values is kept; the quarter-heap fraction of §5.3 (kind 5 and the `maxValues` row) and of C-4 in §14 is replaced, for acceptance, by 50 % of a 1 GiB reference heap, read as the minimum heap that completes the full Open → Save → Reopen cycle under the tested conditions; the tested corpora completed it in 512 MiB, with the six statements of AD-5 (no demonstrated peak below 512 MiB with a 1 GiB heap, no universal bound, narrow worst-case margin, dependence on JDK, collector, corpus and environment). `DEBT-INTEROP-TESS-MEM` stays open. The sentences of §5.3 and §14 that state the quarter-heap fraction or call C-4 open are R3/R4 design text, kept as written and superseded in that fraction only |
+| Amendments B-RC-1 to B-RC-6 (DXF-BATCH) | **2026-11-30 — ADOPTED UNDER EXPRESS CONDITIONAL AUTHOR AUTHORIZATION** (author instruction of 2026-11-29 «Consolidación normativa, adopción condicionada, prueba vertical e implementación», §4.1; [conditional adoption record](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n2_conditional_adoption_record.md), candidate `8087c35a25551065c783a52144f9587687537481`). `selfApproved=false`; never `PASS — AUTHOR APPROVED`. The batch import transaction of [`cedg-dxf-batch-import/v1`](dxf-batch-import.md) (Annex A) is applied in §0, §6, §7, §7.3, §13 and §16: the single exception to the Undo clauses of the row *Import* and to the row *Undo / Redo*, delimited to that composite transaction (ADR 0046) |
 | Contract identifier | `cedg-reference-store/v1` (the store); its records stay `dxf-spline-reference/v1` |
 | Container | one optional ZIP entry of the native document, fixed name `geocedg_references.xml` |
 | Base | `main` `a9ee803bf4be92c58ab7e120111ebacc70055487` |
@@ -21,7 +22,7 @@ The store keeps inside the `.cedg` document an authoritative copy of every impor
 reference (the admitted binary64 source data, the transformed data, the explicit
 transformation, provenance and diagnostics), its presentation state and its export
 preference, so that the document reopens without the original DXF file. It creates no
-`GeoElement`, is not part of `Construction`, of its XML, of Undo/Redo or of the spatial
+`GeoElement`, is not part of `Construction` or of its XML, is not part of Undo/Redo except for the batch import transaction of §7.3, is not part of the spatial
 identity registry, has no dependencies and publishes no measure (D-R1-1). A reference stays
 external data without CeDG authority (import §1, layer 2). The original DXF file is
 provenance only: it is never read again to rebuild a stored reference, and a file found
@@ -330,7 +331,7 @@ current entry inventory and bytes.
 
 - **`id`:** 128 random bits from a cryptographically strong source, 32 lowercase hex, minted
   when the record is admitted into the store; not drawn from the spatial identity registry;
-  unique in the store (redraw on collision at minting; `DUPLICATE_ID` on reading).
+  unique in the store (redraw on collision at minting, against the ids of the store and the ids retained by §7.3; `DUPLICATE_ID` on reading).
 - **Never derived** from coordinates, data digests, DXF handle or layer, file name, labels,
   ordinals, XML position or order. Two imports of the same file yield different references.
   Equal data digests only produce the informative notice `SAME_DATA_AS_REFERENCE`.
@@ -345,7 +346,7 @@ current entry inventory and bytes.
 
 | Event | Behavior |
 |---|---|
-| Import | admitted records + new `id`s + `visible="true"` + `export="AUTO"`, within the budget; document marked modified; no Undo step; `Construction`, its XML and its Undo history unchanged |
+| Import | admitted records + new `id`s + `visible="true"` + `export="AUTO"`, within the budget; document marked modified; no Undo step; `Construction`, its XML and its Undo history unchanged (exception for these clauses: §7.3) |
 | Show / hide / rename / preference | changes the store; document modified; no Undo step |
 | Remove | explicit action with confirmation; when live constructions name the reference in their provenance, the confirmation says «N derived constructions will remain»; no Undo step (decision RC-D5) |
 | Conversion or approximation (A-DXF1) | never changes the store, whether it succeeds or fails (D-R1-5) |
@@ -353,7 +354,7 @@ current entry inventory and bytes.
 | Reopen | store rebuilt from the entry without the DXF; tessellations recomputed; same `id`s, order, names, visibility and preferences |
 | New, Reset without file, Close | cleared after the save prompt, which covers a modified store |
 | Open another document, every replacement route | §7.1 |
-| Undo / Redo | never adds, removes or changes references or preferences |
+| Undo / Redo | never adds, removes or changes references or preferences (exception: §7.3) |
 | Copy / paste of constructions | never transports references |
 | Save As, file copy | copies the whole store with its ids |
 | Duplicate a reference | not offered in `v1`; a later operation would mint a new `id` and start at `AUTO` |
@@ -394,6 +395,30 @@ restored.
 
 C-1 (§14) is a mandatory entry condition of `MAINT-A-DXF0-RC`: every row above is proved with
 a failure injected after parsing.
+
+### 7.3 Batch import transaction
+
+A DXF batch import of `cedg-dxf-batch-import/v1` in mode `REFERENCES_AND_CONSTRUCTIONS` is one
+composite document transaction and is the single exception to the clauses «no Undo step» and
+«`Construction`, its XML and its Undo history unchanged» of the row *Import* of §7 and to the row
+*Undo / Redo* of §7; its records are admitted as the row *Import* states (new `id`s,
+`visible="true"`, `export="AUTO"`, within the budget). The transaction prepares the references and
+the constructions without changing the document, and its atomic commit installs the references
+and the constructions together and stores exactly one Undo step of the construction history;
+that step carries an immutable in-memory companion listing, by `id`, the references the batch
+admitted. Undo across that step, after the previous construction state has been loaded
+successfully, removes from the store the listed references still present and retains their
+current records (name, visibility and export preference included); a listed reference removed
+meanwhile by the user is not retained. Redo across that step first refuses, changing nothing,
+when a retained `id` is already in the store or when the store with the retained records would
+exceed the budget of §5.3; otherwise it loads the construction state and reinserts the retained
+records with the same `id`s, never minted again. While a retained record can be redone, its
+`id` counts as in use for minting (§6). The companion is never written to the document, to the
+construction XML, to the clipboard or to the export; it is discarded with its Undo step. Undo
+and Redo of any other step, and every other store operation (import of references only, show,
+hide, rename, remove, preference), stay outside Undo as §7 states. The store never becomes a
+set of `Construction` objects: the companion creates no `GeoElement`, no DAG entry and no
+construction dependency.
 
 ### 7.2 GeoCeDG Classic (author decision D-R1-8)
 
@@ -517,7 +542,7 @@ references» recovery action is a separate decision, RC-D7).
 | inspection and angle-mode scanners, expert worker caps | recognize the entry; budgets | GeoCeDG |
 
 **Unchanged:** `Construction`, `<construction>`, `MyXMLHandler`, `MyXMLio.getFullXML`,
-`doParseXML`, the Undo managers, `SpatialIdentityRegistry`, command codecs, commands, Locus V2.
+`doParseXML`, the inherited Undo managers (`GeoCeDGUndoManager`, GeoCeDG-owned, applies the companion of §7.3), `SpatialIdentityRegistry`, command codecs, commands, Locus V2.
 
 ## 14. Required characterization (`MAINT-A-DXF0-RC-S0` before code; C-4 and the budget part of C-5 before the closeout of `MAINT-A-DXF0-RC`)
 
@@ -551,7 +576,7 @@ Cases RC-1 to RC-26 of the
 ## 16. Stop conditions
 
 Stop if the implementation needs: references in `geogebra.xml` or in the construction XML; a
-change to `MyXMLHandler`, Undo or spatial identity; ids minted by the construction registry; an
+change to `MyXMLHandler`, the inherited Undo managers, any Undo behavior of references other than §7.3, or spatial identity; ids minted by the construction registry; an
 open route that cannot follow §7.1; Classic unable both to preserve and to block; a resource
 policy that cannot reject an over-budget store without truncation.
 

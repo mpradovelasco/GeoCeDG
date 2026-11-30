@@ -9,6 +9,7 @@
 | Corrections D-UX-1 and D-UX-4a to 4c | **2026-11-27 — authorized by the author's focal resolution of gate A (§4.2 and §4.3); text prepared by `PRE-G9B-MAINT-INTEROP-UX-R1`, PENDING AUTHOR REVIEW.** D-UX-1: §11 and §12.4 item 4 state the canonical English warning, its canonical Spanish equivalent and identity of «Review…» and the report within each language (the sidecar question stays open as D-UX-1b). D-UX-4a: the C2 margin and failure band of §12.4 item 2 transcribed from the RX-A2 record §4 (100 over the largest failing value, 500 over the validation maximum; up to `9.999e-5`). D-UX-4b: the corpus of the 2/50 false positive named as in the RX-A2 record (AR-2). D-UX-4c: §12.1 and §14 point to the RX-A1 paragraph of §14 for AutoCAD outside the envelope. No threshold, condition, diagnostic, export rule, limit, identity, contract version or fidelity guarantee changes |
 | Precision AR-1/AR-2 | **2026-11-27 — author decision AD-5 of the [INTEROP author decisions record](../../../docs/validation/pre_g9b_maint_interop_author_decisions.md) (operation INTEROP-CLOSEOUT-R1); text prepared by its coordinator, PENDING AUTHOR REVIEW.** Records in §10, §12.4 item 2 and row RX-D21 that C1 is an absolute end-point distance and not a universal closure criterion (AR-1), and that C2 is kept provisionally with its recorded false positive (AR-2). No threshold, diagnostic, warning or geometric contract changes |
 | Decisions D-UX-1b and D-UX-4b | **2026-11-29 — author decisions recorded as AD-9 of the [INTEROP author decisions record](../../../docs/validation/pre_g9b_maint_interop_author_decisions.md) (joint closeout of INTEROP and INTEROP-UX-R1); text prepared by the closeout, PENDING AUTHOR REVIEW.** D-UX-1b: §10, §11 and §12.4 item 4 separate the persisted representation from the localized presentation: the sidecar is a deterministic technical record that keeps the canonical English warning whatever the product language; «Review…» and the report are localized. D-UX-4b: §12.4 item 2 attributes the measurements (228 conformant cases inside the envelope, 31 non-conformant outside it, the C2 false positives) to the RX-A2 record and cites AD-5 as the ratification of C1 and C2 only; the corpus is named «admissible-like» as in that record. Also §12.1 quotes the RX-A1 qualification (adversarial fixture, recorded evidence). No sidecar schema, DXF datum, threshold, figure, tolerance, condition, diagnostic, pairing hash, fidelity criterion or numerical guarantee changes |
+| Amendment B-EXP-1 (DXF-BATCH) | **2026-11-30 — ADOPTED UNDER EXPRESS CONDITIONAL AUTHOR AUTHORIZATION** (author instruction of 2026-11-29 «Consolidación normativa, adopción condicionada, prueba vertical e implementación», §4.1; [conditional adoption record](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n2_conditional_adoption_record.md), candidate `8087c35a25551065c783a52144f9587687537481`). `selfApproved=false`; never `PASS — AUTHOR APPROVED`. Applied in §6.2 and §6.6 ([`cedg-dxf-batch-import/v1`](../import/dxf-batch-import.md) Annex A) |
 | Contract identifier | `cedg-reference-export/v1` (policy and population); fidelity class `REFERENCE_DEFINITION` |
 | Base | `main` `a9ee803bf4be92c58ab7e120111ebacc70055487` |
 | Architectural layer | Export adapter outside the geometric kernel (AGENTS §4, §13); a separate read-only reference adapter beside the construction adapters |
@@ -191,7 +192,8 @@ recorded in the block is used only as a consistency check on an association that
    `referenceId`, `operation`, `referenceDataSha256` and `definitionDigest` (for
    applicability) (`dxf-spline-approximation/v1` §10). It travels with copy, Undo/Redo and
    persistence; it is never a DAG input.
-2. **Reference side** (store, outside Undo): only the export preference
+2. **Reference side** (store, outside Undo except the batch import transaction of
+   `cedg-reference-store/v1` §7.3): only the export preference
    `AUTO | INCLUDE | EXCLUDE` (`cedg-reference-store/v1` §5.2). The store keeps **no**
    derivation history: failed attempts leave no trace (author decision D-R1-5), and
    successful ones are represented by their construction alone.
@@ -264,6 +266,7 @@ All transitions result from recomputing §6.3; nothing is synchronized or stored
 | remove the reference | the reference disappears; derived constructions keep their passive block and become orphans |
 | save and reopen, Save As | same states, recomputed from the reopened document |
 | reimport the same file | a new reference (case 7); never linked by data |
+| batch import with constructions; its Undo and Redo | states recomputed; Undo of the batch removes references and constructions together, Redo restores both |
 
 ## 7. Inclusion policy
 

@@ -1,6 +1,6 @@
 # GeoCeDG — PRE-G9B-MAINT-A-DXF-BATCH: automatic DXF batch import with conversion and optional approximation
 
-**TASK PROMPT — CONDITIONALLY AUTHORIZED, NOT YET EFFECTIVE.** The author instruction «GeoCeDG —
+**TASK PROMPT — CONDITIONALLY AUTHORIZED; EFFECTIVE FOR I0 SINCE THE N2 CONDITIONAL ADOPTION RECORD (2026-11-30, [record](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n2_conditional_adoption_record.md), adopted candidate `8087c35a25551065c783a52144f9587687537481`); I1 ONLY AFTER THE DOCUMENTED I0 → I1 GATE.** Former status: The author instruction «GeoCeDG —
 PRE-G9B-MAINT-A-DXF-BATCH — Consolidación normativa, adopción condicionada, prueba vertical e
 implementación» (2026-11-29; verbatim in the
 [N1 decision record](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n1_decision_record.md),

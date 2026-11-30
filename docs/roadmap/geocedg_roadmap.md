@@ -4888,3 +4888,29 @@ conjunto INTEROP + INTEROP-UX-R1»). No altera fechas, aprobaciones ni resultado
 Referencias:
 [informe de cierre conjunto](../validation/pre_g9b_maint_interop_joint_closeout_report.md) y
 [registro de decisiones, AD-10](../validation/pre_g9b_maint_interop_author_decisions.md).
+
+## 2026-11-30 — PRE-G9B-MAINT-A-DXF-BATCH: adopción normativa bajo autorización autoral condicional expresa (N2)
+
+Registro aditivo por la instrucción autoral del 2026-11-29 («GeoCeDG — PRE-G9B-MAINT-A-DXF-BATCH —
+Consolidación normativa, adopción condicionada, prueba vertical e implementación»). No altera fechas,
+aprobaciones ni resultados anteriores.
+
+- **`DXF-BATCH — NORMATIVE ADOPTION UNDER EXPRESS CONDITIONAL AUTHOR AUTHORIZATION`**:
+  `cedg-dxf-batch-import/v1` revisión 11 y ADR 0046 revisión 11, candidato
+  `8087c35a25551065c783a52144f9587687537481` (árbol `c55d91228a8ec77dc6dbc88646025c227031746b`,
+  STATIC `verification-9409af0f0b814116a23e133a50056334`), con las enmiendas del anexo A aplicadas a
+  `cedg-reference-store/v1`, ADR 0044, `dxf-spline-reference/v1`, `dxf-spline-approximation/v1` y
+  `cedg-reference-export/v1`; `selfApproved=false`; ningún `PASS — AUTHOR APPROVED`.
+- **Decisiones N1 del autor:** DB-25a (A2-I, condicionada a demostrar el aislamiento transaccional),
+  DB-32, DB-34, DB-35 (efectos fuera del documento) y la ratificación de DB-33; auditoría
+  independiente integral con tres rondas de reverificación, sin hallazgos materiales.
+- DXF-BATCH deja de estar bloqueado por DB-25. La implementación `PRE-G9B-MAINT-A-DXF-BATCH` queda
+  autorizada de forma condicional: prueba vertical I0 en ventana real y, sólo tras su puerta, I1.
+- **Se conservan:** versión `1.2.2`; `FINAL = NOT EXECUTED`; `INFRA_UNIT = REJECTED` por el pin
+  preexistente de `assets-manifest.yml`; G9B `DESIGNED — NOT AUTHORIZED`. No autoriza push, promoción a
+  `main`, etiquetas, releases ni paquetes.
+
+Referencias:
+[registro N1](../validation/pre_g9b_maint_a_dxf_batch_n1_decision_record.md),
+[informe de auditoría N2](../validation/pre_g9b_maint_a_dxf_batch_n2_audit_report.md) y
+[registro de adopción condicionada](../validation/pre_g9b_maint_a_dxf_batch_n2_conditional_adoption_record.md).

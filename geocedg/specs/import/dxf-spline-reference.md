@@ -4,6 +4,7 @@
 |---|---|
 | Status | **APPROVED — NORMATIVE CONTRACT `dxf-spline-reference/v1`, DOCUMENT REVISION 2, AUTHOR APPROVED (2026-11-24)** with the precisions of the [approval record](../../../docs/validation/pre_g9b_maint_a_n1_author_approval_record.md). The approved text is that of commit `8747c731eccc3644cd1da8b74eb3453a68511813`. `selfApproved=false`. Approval is not implementation: `MAINT-A-DXF0` is not authorized. The initial import limits stay revisable after characterization. Where the sections below call this document, the family specification or ADR 0043 a candidate or proposed, that records the stage at which they were written |
 | Amendments | **Author-approved amendments of 2026-11-26** (`PRE-G9B-MAINT-A-N2`, [approval record](../../../docs/validation/pre_g9b_maint_a_n2_author_approval_record.md)): A-IMP-1 to A-IMP-12 applied in §0, §1, §2, §4.1, §4.3, §10, §11, §12, §14, §14.1 and §17 (dated section at the end). The approval of revision 2 above is unchanged; the text before the amendments is that of `main` `a9ee803bf` |
+| Amendments B-IMP-1 and B-IMP-2 (DXF-BATCH) | **2026-11-30 — ADOPTED UNDER EXPRESS CONDITIONAL AUTHOR AUTHORIZATION** (author instruction of 2026-11-29 «Consolidación normativa, adopción condicionada, prueba vertical e implementación», §4.1; [conditional adoption record](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n2_conditional_adoption_record.md), candidate `8087c35a25551065c783a52144f9587687537481`). `selfApproved=false`; never `PASS — AUTHOR APPROVED`. Applied in §11 and §17 ([`cedg-dxf-batch-import/v1`](dxf-batch-import.md) Annex A) |
 | Contract identifier | `dxf-spline-reference/v1` (document revision 2, 2026-11-23: weight reconstruction of §4.6 per the author's corrective instruction; revision 1 is commit `307bc8fda`) |
 | Increment that writes it | `PRE-G9B-MAINT-A-N1` (normative design only) |
 | Increment that would implement it | `MAINT-A-DXF0`, **not authorized** |
@@ -341,7 +342,10 @@ lifecycle (save, reopen, New, Close, failed open, Undo/Redo, copy/paste, Insert 
 `R-a` rules below describe the session-only behavior of `MAINT-A-DXF0` and remain in force
 until then. In every version, import is not a construction step, adds no Undo entry and
 leaves `Construction`, its XML and its Undo history unchanged; Undo/Redo never touch records;
-copy/paste never copies a reference into a construction; no parallel DAG exists.
+copy/paste never copies a reference into a construction; no parallel DAG exists. A batch of
+`cedg-dxf-batch-import/v1` in mode `REFERENCES_AND_CONSTRUCTIONS` is the exception: its references
+and constructions are committed as one Undo step (`cedg-reference-store/v1` §7.3); the reader
+itself still mutates nothing.
 
 Under `R-a` (`v1` before `cedg-reference-store/v1`) the records belong to the document
 session:
@@ -481,7 +485,8 @@ Stop conditions for any implementation of this contract:
 - the reference would enter `Construction`, the DAG or a Locus V2 capability (that is
   `R-d`, not authorized);
 - a construction tool, snapping or a command would accept a reference;
-- the import would mutate `Construction`, its XML or its Undo history;
+- the **reader** would mutate `Construction`, its XML or its Undo history; the batch commit of
+  `cedg-dxf-batch-import/v1` is governed by that contract;
 - a scale, unit conversion, closure or orientation would be applied without an explicit
   rule of this contract;
 - the reader would need a DXF writer change or an approved export-contract change;
