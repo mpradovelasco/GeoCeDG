@@ -224,6 +224,36 @@ public final class ExportAreaSession {
 	}
 
 	/**
+	 * DXF-BATCH restoration ({@code cedg-dxf-batch-import/v1} section 12.8): re-establishes a
+	 * link that was live before a native reload rebuilt the sheet. It is not an explicit
+	 * activation: no consent and no bounds check, so that an undefined but live sheet keeps its
+	 * link exactly as {@link #validateLink()} keeps it; refused only when the sheet is not part
+	 * of the live construction.
+	 *
+	 * @param sourceViewId view id of the 2D source view of the previous link
+	 * @param border the rebuilt sheet
+	 * @return whether the link was re-established
+	 */
+	public boolean relinkIsoABorder(int sourceViewId, AlgoIsoABorder border) {
+		if (border == null || !isLive(border, border.getPaper())) {
+			return false;
+		}
+		manualArea = null;
+		explicitProducer = Producer.ISO_A_BORDER;
+		linkedBorder = border;
+		linkedPaper = border.getPaper();
+		linkedViewId = sourceViewId;
+		linkLost = false;
+		changed();
+		return true;
+	}
+
+	/** @return view id of the 2D source view of the current link (0 without a link) */
+	public int getLinkedViewId() {
+		return linkedViewId;
+	}
+
+	/**
 	 * Drops a stale {@code ISO_A_BORDER} link (deleted, rebuilt by undo, redo or a
 	 * rebuilding redefinition, reloaded or replaced): the explicit producer is cleared,
 	 * the B fallback applies and {@link #isLinkLost()} reports it until the next

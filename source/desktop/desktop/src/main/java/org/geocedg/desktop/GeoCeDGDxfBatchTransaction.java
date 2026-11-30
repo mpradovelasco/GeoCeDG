@@ -82,6 +82,11 @@ final class GeoCeDGDxfBatchTransaction {
 			// no injection
 		}
 
+		/** Called at the start of the refresh after the critical section. */
+		default void beforeRefresh() {
+			// no injection
+		}
+
 		/** Called before the restoration load. */
 		default void beforeRestoration() {
 			// no injection
@@ -150,6 +155,7 @@ final class GeoCeDGDxfBatchTransaction {
 	private boolean linearized;
 	private boolean undoWasActive;
 	private @CheckForNull String linkedSheetLabel;
+	private int linkedSheetView;
 	private boolean protocolNotifications;
 
 	// slices
@@ -283,6 +289,7 @@ final class GeoCeDGDxfBatchTransaction {
 				: memory.peek(GeoCeDGLineReferenceMemory.Slot.PERPENDICULAR));
 		// the ISO-A sheet link, re-resolved by label after a restoration (section 12.8)
 		linkedSheetLabel = linkedSheetLabel();
+		linkedSheetView = app.getExportAreaSession().getLinkedViewId();
 		// suspensions until the end of the final phase or of the restoration; the prior
 		// values are restored, never forced (section 12.7)
 		undoWasActive = kernel.isUndoActive();
@@ -521,6 +528,7 @@ final class GeoCeDGDxfBatchTransaction {
 	 * with the resulting document; its duration is measured and reported (section 12.9).
 	 */
 	void refreshAfterLinearization() {
+		faults.beforeRefresh();
 		// the definitive appearance was set without notification in the critical section
 		for (GeoElement geo : created) {
 			if (geo.isLabelSet()) {
@@ -649,8 +657,8 @@ final class GeoCeDGDxfBatchTransaction {
 		GeoElement paper = app.getKernel().lookupLabel(linkedSheetLabel);
 		AlgoIsoABorder border = paper == null ? null : AlgoIsoABorder.ownerOf(paper);
 		if (border != null) {
-			app.getExportAreaSession().useIsoABorder(app.getEuclidianView1().getViewID(),
-					border);
+			// a live link is kept even for an undefined sheet, as before the reload
+			app.getExportAreaSession().relinkIsoABorder(linkedSheetView, border);
 		}
 	}
 

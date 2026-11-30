@@ -1076,6 +1076,90 @@ class GeoCeDGDxfBatchI0Test {
 	}
 
 	/**
+	 * Review D2: a linked ISO-A sheet that is undefined but live keeps its link (as the export
+	 * area session keeps it); an ordinary Cancel restores it and never ends in the last resort.
+	 */
+	@Test
+	void theRestorationKeepsTheLinkOfAnUndefinedSheet() throws Exception {
+		AppGeoCeDG app = PreG9BR6PlusF3Fixtures.onEdt(() -> {
+			AppGeoCeDG created = scriptedIsolation(G9U1TestApp.create());
+			created.getDocumentUnits().replace(org.geocedg.common.kernel.units.UnitState.of(
+					org.geocedg.common.kernel.units.UnitToken.MM, null, null));
+			created.setDrawingScale(org.geocedg.desktop.export.DrawingScale.of(1, 50));
+			PreG9BR6PlusE3IsoABorderDesktopTest.FakePrompt prompt =
+					new PreG9BR6PlusE3IsoABorderDesktopTest.FakePrompt();
+			prompt.activate = true;
+			created.setIsoABorderPrompt(prompt);
+			PreG9BR6PlusF3Fixtures.must(created, "P=(0,0)");
+			GeoNumeric size = (GeoNumeric) PreG9BR6PlusF3Fixtures.must(created, "uu=1");
+			GeoElement sheet = PreG9BR6PlusF3Fixtures.must(created,
+					"IsoABorder(P,4,true,1,1,uu,false)");
+			assertTrue(created.activateIsoABorder(
+					org.geocedg.common.kernel.sheet.AlgoIsoABorder.ownerOf(sheet)));
+			size.setValue(-1);
+			size.updateCascade();
+			PreG9BR6PlusF3Fixtures.baseline(created);
+			return created;
+		});
+		String linked = PreG9BR6PlusF3Fixtures.onEdt(() -> app.getLinkedIsoABorder() == null
+				? null : app.getLinkedIsoABorder().getPaper().getLabelSimple());
+		assertNotNull(linked, "an undefined but live sheet keeps its link");
+		State before = State.of(app);
+		RecordingUi ui = new RecordingUi();
+		ui.onShow = (state, done) -> {
+			if (state == GeoCeDGDxfBatchController.State.CONFIRMING && done == 2) {
+				ui.controller.requestCancel();
+			}
+		};
+		GeoCeDGDxfBatchController controller = run(app, SMALL, "U2", ui,
+				GeoCeDGDxfBatchTransaction.Faults.NONE, ONE_ENTITY);
+		assertEquals(GeoCeDGDxfBatchController.State.CANCELLED, controller.state(),
+				String.valueOf(controller.detail()));
+		State after = State.of(app);
+		assertCompleteRestoration(before, after, controller);
+		assertNoProcessResidue(before, after);
+		assertEquals(linked, after.fields().get("isoALink"));
+	}
+
+	/**
+	 * Review D1: a resource error after the linearization point, in the final phase or in the
+	 * refresh, never leaves the batch open: the terminal state is reached, the guard and the
+	 * dialog are released and the error is reported with its cause.
+	 */
+	@Test
+	void aResourceErrorAfterTheLinearizationPointStillReachesTheTerminalState()
+			throws Exception {
+		for (String where : List.of("afterLinearization", "beforeRefresh")) {
+			AppGeoCeDG app = live("A=(1,1)");
+			State before = State.of(app);
+			RecordingUi ui = new RecordingUi();
+			GeoCeDGDxfBatchController controller = run(app, SMALL, "E" + where.length(), ui,
+					new GeoCeDGDxfBatchTransaction.Faults() {
+						@Override
+						public void afterLinearization() {
+							if ("afterLinearization".equals(where)) {
+								throw new OutOfMemoryError("injected after the linearization point");
+							}
+						}
+
+						@Override
+						public void beforeRefresh() {
+							if ("beforeRefresh".equals(where)) {
+								throw new OutOfMemoryError("injected in the refresh");
+							}
+						}
+					}, ONE_ENTITY);
+			assertEquals(GeoCeDGDxfBatchController.State.COMPLETED, controller.state(), where);
+			assertEquals(DxfBatchCause.BATCH_RESOURCE_EXHAUSTED, controller.cause(), where);
+			assertTrue(ui.resultShown, where + ": the result is shown");
+			assertTrue(ui.states.contains("closed"), where + ": the progress dialog is closed");
+			State after = State.of(app);
+			assertNoProcessResidue(before, after);
+			assertEquals(before.commands().size() + 1, after.commands().size(), where);
+		}
+	}
+
+	/**
 	 * The last resort (review S2; BT-33, BT-63): a restoration that cannot be completed or
 	 * certified is never declared a cancellation; the document enters the Insert File
 	 * isolation with the verified recovery archive, whose copy is the prior document.

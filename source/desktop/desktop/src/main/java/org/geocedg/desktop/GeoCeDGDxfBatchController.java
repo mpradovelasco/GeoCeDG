@@ -144,6 +144,7 @@ final class GeoCeDGDxfBatchController {
 	private GeoCeDGDxfBatchTransaction transaction;
 	private boolean animationWasRunning;
 	private boolean storeDeferred;
+	private boolean refreshAttempted;
 	private String unit;
 	private boolean locusAllowed;
 	private long confirmationStart;
@@ -575,6 +576,11 @@ final class GeoCeDGDxfBatchController {
 			restore(DxfBatchCause.CANCELLED, "at the new acceptance during the confirmation");
 			return;
 		}
+		if (done && cancel.get()) {
+			// a Cancel requested during the last slice: never shown as finalizing
+			restore(DxfBatchCause.CANCELLED, "during the last slice");
+			return;
+		}
 		if (done) {
 			state = State.FINALIZING;
 			progress.show(State.FINALIZING, transaction.total(), transaction.total());
@@ -636,6 +642,8 @@ final class GeoCeDGDxfBatchController {
 	 */
 	private void refreshAfterLinearization() {
 		long start = System.nanoTime();
+		// attempted once: a failure of the refresh itself is not repeated by the failure path
+		refreshAttempted = true;
 		transaction.refreshAfterLinearization();
 		timed("refresh.afterLP", start);
 		finish(State.COMPLETED, null, null);
@@ -703,14 +711,20 @@ final class GeoCeDGDxfBatchController {
 		if (transaction != null && transaction.isLinearized()) {
 			// after the linearization point nothing fails the transaction: never a rollback;
 			// the batch is confirmed and Undo reverts it; the failure is reported with its
-			// cause, never hidden (section 12.5 step 3, BT-50 c)
-			transaction.completeAfterLinearization();
+			// cause, never hidden (section 12.5 step 3, BT-50 c). Whatever else fails here,
+			// even a resource error, the terminal state is always reached, so that the guard
+			// and the progress dialog are released.
 			try {
-				transaction.refreshAfterLinearization();
-			} catch (RuntimeException refreshFailure) {
-				Log.error("DXF batch: refresh after the linearization point: " + refreshFailure);
+				transaction.completeAfterLinearization();
+				if (!refreshAttempted) {
+					refreshAttempted = true;
+					transaction.refreshAfterLinearization();
+				}
+			} catch (RuntimeException | Error secondary) {
+				Log.error("DXF batch: after the linearization point: " + secondary);
+			} finally {
+				finish(State.COMPLETED, why, "after the linearization point: " + failure);
 			}
-			finish(State.COMPLETED, why, "after the linearization point: " + failure);
 			return;
 		}
 		if (state == State.CONFIRMING || state == State.FINALIZING) {
