@@ -173,7 +173,7 @@ final class GeoCeDGDxfConversion {
 	/** Shows the session report of the document. */
 	void showReport() {
 		messages.show(app, app.layerText("DxfConversion.SessionReport"),
-				GeoCeDGDxfConversionText.sessionReport(app, report.entries()), null);
+				GeoCeDGDxfConversionText.sessionReportItems(app, report.items()), null);
 	}
 
 	private DxfConversionResult show(DxfConversionResult result) {

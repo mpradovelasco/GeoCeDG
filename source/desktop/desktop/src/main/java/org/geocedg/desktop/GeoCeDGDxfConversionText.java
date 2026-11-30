@@ -10,6 +10,7 @@ import java.util.List;
 import org.geocedg.common.export.DxfReferenceResolver;
 import org.geocedg.common.importer.dxf.DxfStoredReference;
 import org.geocedg.common.importer.dxf.approximation.DxfConversionResult;
+import org.geocedg.common.importer.dxf.approximation.DxfConversionSessionReport;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance;
 import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance.Approximation;
 import org.geocedg.common.kernel.bspline.BSplineProvenanceApplicability;
@@ -206,6 +207,34 @@ final class GeoCeDGDxfConversionText {
 		for (DxfConversionResult entry : entries) {
 			text.append('\n').append(index++).append(". ").append(resultLine(app, entry))
 					.append('\n').append(resultDetails(app, entry)).append('\n');
+		}
+		return text.toString();
+	}
+
+	/**
+	 * The session report with the one summary line of each DXF batch import
+	 * ({@code cedg-dxf-batch-import/v1} section 14) among the operation results.
+	 *
+	 * @param app document (texts)
+	 * @param items items of the session report, oldest first
+	 * @return the session report
+	 */
+	static String sessionReportItems(AppGeoCeDG app, List<DxfConversionSessionReport.Item> items) {
+		if (items.isEmpty()) {
+			return app.layerText("DxfConversion.Report.Empty");
+		}
+		StringBuilder text = new StringBuilder(app.layerText("DxfConversion.Report.SessionHint"))
+				.append('\n');
+		int index = 1;
+		for (DxfConversionSessionReport.Item item : items) {
+			DxfConversionResult entry = item.result();
+			text.append('\n').append(index++).append(". ");
+			if (entry == null) {
+				text.append(item.summary()).append('\n');
+			} else {
+				text.append(resultLine(app, entry)).append('\n')
+						.append(resultDetails(app, entry)).append('\n');
+			}
 		}
 		return text.toString();
 	}

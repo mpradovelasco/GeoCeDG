@@ -188,9 +188,22 @@ final class GeoCeDGDxfReferenceImport {
 		if (options.mode() == DxfBatchOptions.Mode.REFERENCES_AND_CONSTRUCTIONS) {
 			lastBatch = new GeoCeDGDxfBatchController(app, report, options, batchUi, batchFaults,
 					sliceNanos);
+			// section 15.2: a batch refused for memory offers the references-only import
+			lastBatch.offerReferencesOnly(() -> importReferencesOnly(report));
 			lastBatch.start();
 			return report;
 		}
+		importReferencesOnly(report);
+		return report;
+	}
+
+	/**
+	 * The references-only import of a read and transformed file (DXF-BATCH mode
+	 * {@code REFERENCES_ONLY}, exactly the PRE-G9B-MAINT-A-DXF0-RC import).
+	 *
+	 * @param report the read and transformed file
+	 */
+	void importReferencesOnly(DxfImportReport report) {
 		// PRE-G9B-MAINT-A-DXF0-RC (cedg-reference-store/v1 sections 5.3, 6, 7): new ids, the
 		// whole import checked against the string limit and the budget, rejected as a whole
 		DxfReferenceStoreSnapshot before = app.getDxfReferenceSession().snapshot();
@@ -202,13 +215,12 @@ final class GeoCeDGDxfReferenceImport {
 			presenter.show(app, app.layerText("DxfReference.Report.Title"),
 					GeoCeDGDxfReferenceText.importRejected(app, report, rejection),
 					GeoCeDGDxfReferenceText.report(app, report));
-			return report;
+			return;
 		}
 		presenter.show(app, app.layerText("DxfReference.Report.Title"),
 				GeoCeDGDxfReferenceText.summary(app, report)
 						+ GeoCeDGDxfReferenceText.sameDataNotices(app, before, added),
 				GeoCeDGDxfReferenceText.report(app, report));
-		return report;
 	}
 
 	/**

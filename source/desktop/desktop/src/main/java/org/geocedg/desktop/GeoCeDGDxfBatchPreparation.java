@@ -34,6 +34,7 @@ final class GeoCeDGDxfBatchPreparation {
 	private final AppGeoCeDG app;
 	private final List<DxfBatchEntity> entities;
 	private final IntConsumer beforePrepare;
+	private final DxfReferenceConversionService.CreationHook creationHook;
 	private AppGeoCeDG helper;
 	private DxfReferenceConversionService service;
 	private int next;
@@ -45,12 +46,15 @@ final class GeoCeDGDxfBatchPreparation {
 	 * @param app live document (owner of the helper)
 	 * @param entities constructible entities, in file order
 	 * @param beforePrepare fault seam of the tests, called with each entity index
+	 * @param creationHook fault seam of the tests in the service of the auxiliary host
+	 *            ({@link DxfReferenceConversionService.CreationHook#NONE} in production)
 	 */
 	GeoCeDGDxfBatchPreparation(AppGeoCeDG app, List<DxfBatchEntity> entities,
-			IntConsumer beforePrepare) {
+			IntConsumer beforePrepare, DxfReferenceConversionService.CreationHook creationHook) {
 		this.app = Objects.requireNonNull(app, "app");
 		this.entities = List.copyOf(entities);
 		this.beforePrepare = Objects.requireNonNull(beforePrepare, "beforePrepare");
+		this.creationHook = Objects.requireNonNull(creationHook, "creationHook");
 	}
 
 	/**
@@ -71,8 +75,7 @@ final class GeoCeDGDxfBatchPreparation {
 		helper.getKernel().setNotifyViewsActive(false);
 		helper.getDxfReferenceSession().install(candidate.candidate());
 		service = new DxfReferenceConversionService(helper.getKernel(),
-				helper.getDxfReferenceSession(), new DxfConversionSessionReport(),
-				DxfReferenceConversionService.CreationHook.NONE);
+				helper.getDxfReferenceSession(), new DxfConversionSessionReport(), creationHook);
 	}
 
 	/**

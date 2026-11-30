@@ -24,7 +24,9 @@ import javax.swing.Timer;
 
 import org.geocedg.common.importer.dxf.DxfImportReport;
 import org.geocedg.common.importer.dxf.DxfReferenceStoreException;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
 import org.geocedg.common.importer.dxf.DxfSplineReference;
+import org.geocedg.common.importer.dxf.DxfStoredReference;
 import org.geocedg.common.importer.dxf.approximation.DxfConversionOffer;
 import org.geocedg.common.importer.dxf.batch.DxfBatchCause;
 import org.geocedg.common.importer.dxf.batch.DxfBatchComputation;
@@ -113,6 +115,16 @@ final class GeoCeDGDxfBatchController {
 		 */
 		void show(State state, int done, int total);
 
+		/**
+		 * The remaining-time estimate of the confirmation (section 5.3, {@code CONFIRMING}),
+		 * given before the {@link #show} of the same slice.
+		 *
+		 * @param seconds projected remaining seconds of the confirmation
+		 */
+		default void remaining(double seconds) {
+			// a presentation without the estimate ignores it
+		}
+
 		/** Closes the presentation (terminal state). */
 		void close();
 	}
@@ -158,6 +170,14 @@ final class GeoCeDGDxfBatchController {
 	private boolean locusAllowed;
 	private long confirmationStart;
 	private int confirmationSlices;
+	/** the estimate that refused the batch for memory (section 15.2: the counts) */
+	private DxfBatchEstimate refusedEstimate;
+	/** the store rejection that refused the batch (section 15.2: the counts) */
+	private DxfReferenceStoreException storeRejection;
+	/** the references-only import offered by a memory refusal (section 15.2) */
+	private Runnable referencesOnly;
+	/** the reference store at the start (section 7: the notice SAME_DATA_AS_REFERENCE) */
+	private DxfReferenceStoreSnapshot storeBefore;
 	private final long started = System.nanoTime();
 
 	/**
@@ -218,6 +238,51 @@ final class GeoCeDGDxfBatchController {
 	/** @return the preparation (tests) */
 	@CheckForNull GeoCeDGDxfBatchPreparation preparation() {
 		return preparation;
+	}
+
+	/** @return the reference store before the batch, or null before the start (section 7) */
+	@CheckForNull DxfReferenceStoreSnapshot storeBefore() {
+		return storeBefore;
+	}
+
+	/** @return the references the batch adds, or an empty list before step 2 */
+	List<DxfStoredReference> addedReferences() {
+		return candidate == null ? List.of() : candidate.added();
+	}
+
+	/** @return the estimate that refused the batch for memory, or null (section 15.2) */
+	@CheckForNull DxfBatchEstimate refusedEstimate() {
+		return refusedEstimate;
+	}
+
+	/** @return the store rejection that refused the batch, or null (section 15.2) */
+	@CheckForNull DxfReferenceStoreException storeRejection() {
+		return storeRejection;
+	}
+
+	/**
+	 * Section 15.2: a batch above the memory limit is refused with the offer "references only";
+	 * the import flow gives the references-only import of the same file here.
+	 *
+	 * @param importReferencesOnly the references-only import of the same report
+	 */
+	void offerReferencesOnly(Runnable importReferencesOnly) {
+		referencesOnly = Objects.requireNonNull(importReferencesOnly, "importReferencesOnly");
+	}
+
+	/**
+	 * @return the references-only import offered by a memory refusal, or null when the
+	 *         terminal state offers none (a store or string limit refuses the references-only
+	 *         import as well: only a split of the file is offered)
+	 */
+	@CheckForNull Runnable referencesOnlyOffer() {
+		return state == State.REFUSED && cause == DxfBatchCause.BATCH_MEMORY_LIMIT_EXCEEDED
+				? referencesOnly : null;
+	}
+
+	/** @return elapsed milliseconds since the start of the batch */
+	long elapsedMillis() {
+		return (System.nanoTime() - started) / 1_000_000;
 	}
 
 	/** @return the trace of discarded events and decisions */
@@ -295,8 +360,10 @@ final class GeoCeDGDxfBatchController {
 		}
 		unit = GeoCeDGDxfReferenceImport.documentUnit(app);
 		locusAllowed = true;
+		storeBefore = app.getDxfReferenceSession().snapshot();
 		DxfBatchEstimate estimate = upperBound(records);
 		if (estimate.exceedsMemory()) {
+			refusedEstimate = estimate;
 			refuse(DxfBatchCause.BATCH_MEMORY_LIMIT_EXCEEDED, null);
 			return;
 		}
@@ -336,6 +403,7 @@ final class GeoCeDGDxfBatchController {
 			candidate = app.getDxfReferenceSession().prepareBatchCandidate(records,
 					undo().retainedReferenceIds(), app.referenceStorePolicy());
 		} catch (DxfReferenceStoreException rejection) {
+			storeRejection = rejection;
 			finish(State.REFUSED, "STRING_TOO_LONG".equals(rejection.storeCause().name())
 					? DxfBatchCause.STRING_TOO_LONG : DxfBatchCause.STORE_BUDGET_EXCEEDED,
 					rejection.getMessage());
@@ -402,7 +470,7 @@ final class GeoCeDGDxfBatchController {
 	private DxfBatchEstimate estimate(DxfBatchEstimate.Counts counts) {
 		Runtime runtime = Runtime.getRuntime();
 		long available = runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory());
-		return DxfBatchEstimate.of(counts, available);
+		return DxfBatchEstimate.of(counts, faults.availableMemory(available));
 	}
 
 	private long documentObjects() {
@@ -413,9 +481,11 @@ final class GeoCeDGDxfBatchController {
 
 	private void compute(long myToken) {
 		Runnable next;
+		long start = System.nanoTime();
 		try {
 			DxfBatchComputation done = DxfBatchComputation.compute(candidate.added(), options,
 					cancel::get);
+			timed("computation", start);
 			next = () -> computed(done);
 		} catch (RuntimeException | Error failure) {
 			next = () -> unexpected(failure);
@@ -436,7 +506,7 @@ final class GeoCeDGDxfBatchController {
 		state = State.PREPARING;
 		long start = System.nanoTime();
 		preparation = new GeoCeDGDxfBatchPreparation(app, done.constructible(),
-				faults::beforePrepare);
+				faults::beforePrepare, faults.preparationHook());
 		preparation.open(candidate);
 		timed("helper.create", start);
 		progress.show(State.PREPARING, 0, preparation.total());
@@ -500,8 +570,10 @@ final class GeoCeDGDxfBatchController {
 			return;
 		}
 		List<DxfBatchEntity> constructible = computation.constructible();
+		faults.beforeValidation(constructible);
 		for (DxfBatchEntity entity : constructible) {
 			if (entity.definitionDigest() == null || entity.block() == null
+					|| entity.block().isEmpty()
 					|| entity.objectCount() != entity.data().controlPointCount() + 4) {
 				finish(State.REFUSED, DxfBatchCause.BATCH_VALIDATION_FAILED,
 						"entity " + entity.ordinal());
@@ -515,6 +587,7 @@ final class GeoCeDGDxfBatchController {
 		}
 		DxfBatchEstimate refined = exact(computation);
 		if (refined.exceedsMemory()) {
+			refusedEstimate = refined;
 			finish(State.REFUSED, DxfBatchCause.BATCH_MEMORY_LIMIT_EXCEEDED, null);
 			return;
 		}
@@ -712,7 +785,13 @@ final class GeoCeDGDxfBatchController {
 			timed("confirmation.slice", start);
 		}
 		confirmationSlices++;
-		progress.show(State.CONFIRMING, transaction.created(), transaction.total());
+		int created = transaction.created();
+		if (created > 0) {
+			// section 5.3 CONFIRMING: the remaining-time estimate, from the measured slices
+			double elapsed = (System.nanoTime() - confirmationStart) / 1e9;
+			progress.remaining(elapsed * (transaction.total() - created) / created);
+		}
+		progress.show(State.CONFIRMING, created, transaction.total());
 		if (!done && confirmationSlices >= 2 && !remainingTimeAccepted()) {
 			restore(DxfBatchCause.CANCELLED, "at the new acceptance during the confirmation");
 			return;
@@ -804,7 +883,14 @@ final class GeoCeDGDxfBatchController {
 		progress.show(State.FINALIZING, transaction.refreshedObjects(),
 				transaction.createdObjects());
 		if (done) {
-			finish(State.COMPLETED, null, null);
+			RuntimeException refresh = transaction.attachRefreshFailure();
+			if (refresh == null) {
+				finish(State.COMPLETED, null, null);
+			} else {
+				// BT-50 c: the batch stays confirmed and the refresh failure is reported
+				finish(State.COMPLETED, DxfBatchCause.BATCH_INTERNAL_ERROR,
+						"refresh of the Undo actions after the linearization point: " + refresh);
+			}
 		} else {
 			post(token, this::refreshAfterLinearization);
 		}
@@ -978,6 +1064,14 @@ final class GeoCeDGDxfBatchController {
 		}
 		log.add("terminal " + end + " " + why + " after "
 				+ (System.nanoTime() - started) / 1_000_000 + " ms");
+		try {
+			// section 14: one summary line goes to the A-DXF1 session report (memory only)
+			app.getDxfConversion().getReport()
+					.addSummary(GeoCeDGDxfBatchDialogs.sessionLine(app, this));
+		} catch (RuntimeException failure) {
+			// the report is informative: a failure here never changes the terminal state
+			log.add("session report line not recorded: " + failure);
+		}
 		terminal.countDown();
 		ui.result(app, this);
 	}

@@ -35,6 +35,7 @@ import org.geocedg.common.main.settings.config.AppConfigGeoCeDG;
 import org.geogebra.common.euclidian.EuclidianView;
 import org.geogebra.common.gui.view.consprotocol.ConstructionProtocolView;
 import org.geogebra.common.kernel.Kernel;
+import org.geogebra.common.kernel.arithmetic.NumberValue;
 import org.geogebra.common.kernel.geos.GProperty;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.main.undo.UndoCommand;
@@ -148,6 +149,48 @@ final class GeoCeDGDxfBatchTransaction {
 		default void afterSplice() {
 			// no injection
 		}
+
+		/**
+		 * I1 (BT-10, BT-26): the creation hook of the step-4 preparation in the auxiliary
+		 * host; called for every prepared entity in file order.
+		 *
+		 * @return the hook of the service of the auxiliary host
+		 */
+		default DxfReferenceConversionService.CreationHook preparationHook() {
+			return DxfReferenceConversionService.CreationHook.NONE;
+		}
+
+		/**
+		 * I1 (BT-11): called before the global validation of step 5.
+		 *
+		 * @param constructible the prepared entities
+		 */
+		default void beforeValidation(List<DxfBatchEntity> constructible) {
+			// no injection
+		}
+
+		/**
+		 * I1 (BT-28): the memory available to an estimate, as measured in the process.
+		 *
+		 * @param measured the measured available bytes
+		 * @return the bytes the estimate compares with its predicted peak
+		 */
+		default long availableMemory(long measured) {
+			return measured;
+		}
+
+		/** I1 (BT-33): called while the recovery archive is written. */
+		default void beforeRecoveryWrite() {
+			// no injection
+		}
+
+		/**
+		 * I1 (BT-50 c): called inside the attachment of the final history, once the history is
+		 * installed, where the inherited refresh of the Undo and Redo actions runs.
+		 */
+		default void afterAttachInstall() {
+			// no injection
+		}
 	}
 
 	/** A typed global failure of the transaction. */
@@ -209,6 +252,9 @@ final class GeoCeDGDxfBatchTransaction {
 	private boolean rollbackEntered;
 	private int begunObjects;
 	private boolean linearized;
+	private RuntimeException attachRefreshFailure;
+	/** the animation-step objects of the construction defaults at E_begin (null: unset) */
+	private final Map<GeoElement, NumberValue> defaultSteps = new IdentityHashMap<>();
 	private boolean companionRegistered;
 	private boolean published;
 	private boolean undoWasActive;
@@ -297,6 +343,7 @@ final class GeoCeDGDxfBatchTransaction {
 	 */
 	RecoveryArchive writeRecovery(String operationId) throws BatchFailure {
 		try {
+			faults.beforeRecoveryWrite();
 			byte[] bytes = GeoCeDGRecoverySnapshot.write(app);
 			return new RecoveryArchive(operationId, bytes, app.getUniqueId(),
 					app.getCurrentFile(), app.isSaved(), GeoCeDGRecoveryVerifier.Request.of(
@@ -412,6 +459,16 @@ final class GeoCeDGDxfBatchTransaction {
 
 	private void captureSession(GeoCeDGDocumentInsertion.Certificate before) {
 		certificate = before;
+		// I1 (matrix section 0, archive entries): a creation copies the visual style of a
+		// construction default, and the inherited lazy getter of the animation step then
+		// materializes the default's step, which changes geogebra_defaults2d.xml ("1" while
+		// unset, "0.1" once materialized); the reload of the restoration keeps the defaults,
+		// so their step objects are captured here and put back by the restoration
+		defaultSteps.clear();
+		for (Map.Entry<Integer, GeoElement> entry : app.getKernel().getConstruction()
+				.getConstructionDefaults().getDefaultGeos()) {
+			defaultSteps.put(entry.getValue(), entry.getValue().getAnimationStepObject());
+		}
 		uuid = app.getUniqueId();
 		tube = app.getTubeId();
 		file = app.getCurrentFile();
@@ -620,8 +677,11 @@ final class GeoCeDGDxfBatchTransaction {
 			while (result.size() > CAPACITY) {
 				pruned.add(result.remove(0));
 			}
-			RuntimeException refresh = undo.attach(result, result.size());
+			RuntimeException refresh = undo.attach(result, result.size(),
+					faults::afterAttachInstall);
 			linearized = true;
+			// BT-50 c: the batch stays confirmed; the controller reports the refresh failure
+			attachRefreshFailure = refresh;
 			// the companion first: an error in the cleanup below never leaves the batch
 			// command without it (gate review F7)
 			this.companion = companion;
@@ -679,6 +739,14 @@ final class GeoCeDGDxfBatchTransaction {
 	 */
 	boolean isLinearized() {
 		return linearized;
+	}
+
+	/**
+	 * @return the failure of the inherited refresh of the Undo and Redo actions after the
+	 *         final history was attached, or null; the batch stays confirmed (BT-50 c)
+	 */
+	@CheckForNull RuntimeException attachRefreshFailure() {
+		return attachRefreshFailure;
 	}
 
 	/**
@@ -916,6 +984,11 @@ final class GeoCeDGDxfBatchTransaction {
 		}
 		app.getKernel().setConstructionStep(step);
 		app.restoreMaxLayerUsed(maxLayer);
+		for (Map.Entry<GeoElement, NumberValue> entry : defaultSteps.entrySet()) {
+			if (entry.getKey().getAnimationStepObject() != entry.getValue()) {
+				entry.getKey().setAnimationStep(entry.getValue());
+			}
+		}
 		GeoCeDGLineReferenceMemory memory = referenceMemory();
 		if (memory != null) {
 			rememberByLabel(memory, GeoCeDGLineReferenceMemory.Slot.PARALLEL, parallelLabel);

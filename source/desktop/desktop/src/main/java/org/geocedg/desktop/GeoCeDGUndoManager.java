@@ -810,6 +810,20 @@ class GeoCeDGUndoManager extends UndoManagerD {
 	 * @return the refresh failure, or null
 	 */
 	synchronized RuntimeException attach(List<UndoCommand> commands, int cursor) {
+		return attach(commands, cursor, null);
+	}
+
+	/**
+	 * As {@link #attach(List, int)}, with a fault seam of the tests run where the inherited
+	 * refresh runs, once the history is installed (DXF batch BT-50 c).
+	 *
+	 * @param commands original command objects in history order
+	 * @param cursor iterator position
+	 * @param afterInstall test seam, or null
+	 * @return the refresh failure, or null
+	 */
+	synchronized RuntimeException attach(List<UndoCommand> commands, int cursor,
+			@CheckForNull Runnable afterInstall) {
 		if (cursor < 0 || cursor > commands.size()) {
 			throw new IllegalArgumentException("cursor " + cursor + " outside 0.."
 					+ commands.size());
@@ -820,6 +834,9 @@ class GeoCeDGUndoManager extends UndoManagerD {
 				new ArrayList<>(commands), cursor));
 		try {
 			undoHistoryFrom(installed);
+			if (afterInstall != null) {
+				afterInstall.run();
+			}
 			return null;
 		} catch (RuntimeException refreshFailure) {
 			if (!undoInfoList.equals(commands) || getCursor() != cursor) {

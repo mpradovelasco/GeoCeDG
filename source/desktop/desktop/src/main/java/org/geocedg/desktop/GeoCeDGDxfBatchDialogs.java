@@ -14,10 +14,14 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.EnumMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
 import javax.annotation.CheckForNull;
 import javax.swing.AbstractAction;
+import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
@@ -35,9 +39,14 @@ import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 import org.geocedg.common.importer.dxf.DxfImportReport;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreException;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
 import org.geocedg.common.importer.dxf.DxfSplineReference;
+import org.geocedg.common.importer.dxf.DxfStoredReference;
 import org.geocedg.common.importer.dxf.approximation.DxfConversionCause;
 import org.geocedg.common.importer.dxf.approximation.DxfConversionOffer;
 import org.geocedg.common.importer.dxf.batch.DxfBatchEntity;
@@ -45,6 +54,8 @@ import org.geocedg.common.importer.dxf.batch.DxfBatchEstimate;
 import org.geocedg.common.importer.dxf.batch.DxfBatchOptions;
 import org.geocedg.common.importer.dxf.batch.DxfBatchOutcome;
 import org.geocedg.common.importer.dxf.batch.DxfBatchTolerance;
+import org.geocedg.common.kernel.bspline.BSplineApproximationProvenance;
+import org.geocedg.common.math.bspline.BSplineFitResult;
 
 /**
  * Swing projections of the DXF batch import ({@code cedg-dxf-batch-import/v1} section 16):
@@ -96,8 +107,63 @@ final class GeoCeDGDxfBatchDialogs implements GeoCeDGDxfBatchController.Ui {
 		panel.add(row(app.layerText("DxfBatch.Option.PointLimit"), pointLimit));
 		panel.add(row(relative, factor));
 		panel.add(row(absolute, epsilon));
+		// section 16: a preview of the counts, of the range of the eps_r and of the resource
+		// policy use, updated with every change of the options
+		JTextArea preview = new JTextArea(5, 56);
+		preview.setEditable(false);
+		preview.setLineWrap(true);
+		preview.setWrapStyleWord(true);
+		preview.setFont(app.getPlainFont());
+		Runnable update = () -> {
+			DxfBatchOptions shown = defaults.withMode(
+					DxfBatchOptions.Mode.REFERENCES_AND_CONSTRUCTIONS);
+			DxfConversionCause invalid;
+			try {
+				shown = shown.withApproximation(approximation.isSelected())
+						.withDegree(Integer.parseInt(degree.getText().trim()))
+						.withPointLimit(Integer.parseInt(pointLimit.getText().trim()));
+				shown = relative.isSelected()
+						? shown.withRelativeTolerance(Double.parseDouble(factor.getText().trim()))
+						: shown.withAbsoluteTolerance(Double.parseDouble(epsilon.getText().trim()));
+				invalid = shown.invalidCause();
+			} catch (NumberFormatException exception) {
+				invalid = DxfConversionCause.TOLERANCE_INVALID;
+			}
+			preview.setText(constructions.isSelected()
+					? invalid == null ? optionsPreview(app, report, shown)
+							: app.layerText("DxfBatch.Option.Invalid", invalid.name())
+					: app.layerText("DxfBatch.Preview.ReferencesOnly", s(report.records().size()),
+							s(report.rejected().size())));
+		};
+		DocumentListener changed = new DocumentListener() {
+			@Override
+			public void insertUpdate(DocumentEvent event) {
+				update.run();
+			}
+
+			@Override
+			public void removeUpdate(DocumentEvent event) {
+				update.run();
+			}
+
+			@Override
+			public void changedUpdate(DocumentEvent event) {
+				update.run();
+			}
+		};
+		for (JTextField field : new JTextField[] {degree, pointLimit, factor, epsilon}) {
+			field.getDocument().addDocumentListener(changed);
+		}
+		for (AbstractButton button : new AbstractButton[] {referencesOnly, constructions,
+				approximation, relative, absolute}) {
+			button.addItemListener(event -> update.run());
+		}
+		update.run();
+		JPanel content = new JPanel(new BorderLayout(0, 8));
+		content.add(panel, BorderLayout.CENTER);
+		content.add(new JScrollPane(preview), BorderLayout.SOUTH);
 		while (true) {
-			int answer = JOptionPane.showConfirmDialog(app.getMainComponent(), panel,
+			int answer = JOptionPane.showConfirmDialog(app.getMainComponent(), content,
 					app.layerText("DxfBatch.Mode.Title"), JOptionPane.OK_CANCEL_OPTION,
 					JOptionPane.PLAIN_MESSAGE);
 			if (answer != JOptionPane.OK_OPTION) {
@@ -129,6 +195,51 @@ final class GeoCeDGDxfBatchDialogs implements GeoCeDGDxfBatchController.Ui {
 					app.layerText("DxfBatch.Option.Invalid", invalid.name()),
 					app.layerText("DxfBatch.Mode.Title"), JOptionPane.WARNING_MESSAGE);
 		}
+	}
+
+	/**
+	 * Section 16: the preview of the options dialog, from the read file only (nothing is
+	 * computed or changed): the counts by predicted outcome, the range of the per-reference
+	 * tolerances in model units and the use of the resource policy (the upper bound of the
+	 * CeDG objects and the resulting document size, the reference store against its budget).
+	 *
+	 * @param app document
+	 * @param report the read and transformed file
+	 * @param options valid options of mode {@code REFERENCES_AND_CONSTRUCTIONS}
+	 * @return the preview text
+	 */
+	static String optionsPreview(AppGeoCeDG app, DxfImportReport report, DxfBatchOptions options) {
+		int conversions = 0;
+		int approximations = 0;
+		int kept = 0;
+		long objects = 0;
+		for (DxfSplineReference record : report.records()) {
+			DxfConversionOffer offer = DxfConversionOffer.of(record);
+			if (offer == DxfConversionOffer.CONVERT) {
+				conversions++;
+				objects += record.data().controlPointCount() + 4L;
+			} else if (offer == DxfConversionOffer.APPROXIMATE && options.approximation()) {
+				approximations++;
+				objects += options.pointLimit() + 4L;
+			} else {
+				kept++;
+			}
+		}
+		double[] range = toleranceRange(report, options);
+		long document = app.getKernel().getConstruction().getGeoSetConstructionOrder().size();
+		int stored = app.getDxfReferenceSession().size();
+		StringBuilder text = new StringBuilder();
+		text.append(app.layerText("DxfBatch.Preview.Counts", s(report.records().size()),
+				s(report.rejected().size()), s(conversions), s(approximations), s(kept)))
+				.append('\n');
+		if (approximations > 0) {
+			text.append(app.layerText("DxfBatch.Preview.Tolerances", format(range[0]),
+					format(range[1]))).append('\n');
+		}
+		text.append(app.layerText("DxfBatch.Preview.Resources", s(objects), s(document + objects),
+				s(stored + report.records().size()),
+				s(app.referenceStorePolicy().maxReferences())));
+		return text.toString();
 	}
 
 	private static JPanel row(String label, JComponent field) {
@@ -309,10 +420,18 @@ final class GeoCeDGDxfBatchDialogs implements GeoCeDGDxfBatchController.Ui {
 				dialog.setVisible(true);
 			}
 		});
+		double[] remaining = {Double.NaN};
 		return new GeoCeDGDxfBatchController.Progress() {
 			@Override
+			public void remaining(double seconds) {
+				remaining[0] = seconds;
+			}
+
+			@Override
 			public void show(GeoCeDGDxfBatchController.State state, int done, int total) {
-				label.setText(progressText(app, state, done, total));
+				label.setText(state == GeoCeDGDxfBatchController.State.CONFIRMING
+						? confirmingText(app, done, total, remaining[0])
+						: progressText(app, state, done, total));
 				bar.setIndeterminate(total <= 0);
 				if (total > 0) {
 					bar.setMaximum(total);
@@ -355,12 +474,66 @@ final class GeoCeDGDxfBatchDialogs implements GeoCeDGDxfBatchController.Ui {
 		};
 	}
 
+	/**
+	 * Section 5.3 {@code CONFIRMING}: "Import in progress - provisional changes", the progress
+	 * and the remaining-time estimate (an estimate, never a guarantee).
+	 *
+	 * @param app document (texts)
+	 * @param done entities confirmed
+	 * @param total entities to confirm
+	 * @param remainingSeconds projected remaining seconds, NaN when not yet measured
+	 * @return the progress text
+	 */
+	static String confirmingText(AppGeoCeDG app, int done, int total, double remainingSeconds) {
+		String text = progressText(app, GeoCeDGDxfBatchController.State.CONFIRMING, done, total);
+		return Double.isFinite(remainingSeconds) ? text + " \u2014 " + app.layerText(
+				"DxfBatch.Confirming.Remaining", format(remainingSeconds)) : text;
+	}
+
 	// ------------------------------------------------ result
 
+	/**
+	 * Section 16: the summary per outcome, with Details..., Open reference manager and Close;
+	 * a batch refused for memory also offers the references-only import (section 15.2).
+	 */
 	@Override
 	public void result(AppGeoCeDG app, GeoCeDGDxfBatchController controller) {
-		GeoCeDGDxfReferenceDialogs.showText(app, app.layerText("DxfBatch.Title"),
-				summary(app, controller), details(app, controller));
+		String title = app.layerText("DxfBatch.Title");
+		String text = summary(app, controller);
+		String details = details(app, controller);
+		Runnable referencesOnly = controller.referencesOnlyOffer();
+		String detailsLabel = app.layerText("DxfReference.Inspect");
+		String referencesOnlyLabel = app.layerText("DxfBatch.Result.ImportReferencesOnly");
+		String managerLabel = app.layerText("DxfBatch.Result.OpenManager");
+		String closeLabel = app.layerText("DxfReference.Close");
+		Object[] options = referencesOnly == null
+				? new Object[] {detailsLabel, managerLabel, closeLabel}
+				: new Object[] {detailsLabel, referencesOnlyLabel, managerLabel, closeLabel};
+		while (true) {
+			JTextArea area = new JTextArea(text, Math.min(14, Math.max(3,
+					text.split("\n").length + 1)), 64);
+			area.setEditable(false);
+			area.setLineWrap(true);
+			area.setWrapStyleWord(true);
+			area.setFont(app.getPlainFont());
+			int answer = JOptionPane.showOptionDialog(app.getMainComponent(),
+					new JScrollPane(area), title, JOptionPane.DEFAULT_OPTION,
+					controller.state() == GeoCeDGDxfBatchController.State.COMPLETED
+							? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE,
+					null, options, closeLabel);
+			Object chosen = answer < 0 ? closeLabel : options[answer];
+			if (chosen == detailsLabel) {
+				GeoCeDGDxfReferenceDialogs.showText(app,
+						title + " - " + app.layerText("DxfReference.DetailsTitle"), details);
+				continue;
+			}
+			if (chosen == referencesOnlyLabel) {
+				referencesOnly.run();
+			} else if (chosen == managerLabel) {
+				GeoCeDGDxfReferenceDialogs.openManager(app);
+			}
+			return;
+		}
 	}
 
 	@Override
@@ -372,11 +545,47 @@ final class GeoCeDGDxfBatchDialogs implements GeoCeDGDxfBatchController.Ui {
 	/**
 	 * @param app document (texts)
 	 * @param controller terminal batch
-	 * @return the compact result (section 14)
+	 * @return the compact result (section 14); a refusal above a hard or memory limit states
+	 *         the counts and the offer "references only" or a split of the file (section 15.2)
 	 */
 	static String summary(AppGeoCeDG app, GeoCeDGDxfBatchController controller) {
+		StringBuilder text = new StringBuilder(head(app, controller));
+		if (controller.state() == GeoCeDGDxfBatchController.State.REFUSED) {
+			DxfBatchEstimate refused = controller.refusedEstimate();
+			if (refused != null) {
+				DxfBatchEstimate.Counts c = refused.counts();
+				text.append('\n').append(app.layerText("DxfBatch.Refused.Memory",
+						s(c.admittedCount()), s(c.batchObjectCount()),
+						s(c.documentObjectCount()), s(refused.predictedPeakBytes() >> 20),
+						s(refused.availableBytes() >> 20)));
+				text.append('\n').append(app.layerText("DxfBatch.Refused.Offer.ReferencesOnly"));
+			}
+			DxfReferenceStoreException rejection = controller.storeRejection();
+			if (rejection != null) {
+				text.append('\n').append(GeoCeDGDxfReferenceText.importRejected(app,
+						controller.importReport(), rejection));
+				text.append('\n').append(app.layerText("DxfBatch.Refused.Offer.Split"));
+			}
+			return text.toString();
+		}
+		if (controller.state() != GeoCeDGDxfBatchController.State.COMPLETED) {
+			return text.toString();
+		}
+		int[] counts = outcomeCounts(controller);
+		text.append('\n').append(app.layerText("DxfBatch.Result.Counts", s(counts[0]),
+				s(counts[1]), s(counts[2]), s(controller.importReport().rejected().size())));
+		// section 7: equal data digests produce only the notice SAME_DATA_AS_REFERENCE
+		DxfReferenceStoreSnapshot before = controller.storeBefore();
+		if (before != null) {
+			text.append(GeoCeDGDxfReferenceText.sameDataNotices(app, before,
+					controller.addedReferences()));
+		}
+		return text.toString();
+	}
+
+	private static String head(AppGeoCeDG app, GeoCeDGDxfBatchController controller) {
 		String cause = controller.cause() == null ? "" : controller.cause().name();
-		String head = switch (controller.state()) {
+		return switch (controller.state()) {
 		case COMPLETED -> controller.cause() == null
 				? app.layerText("DxfBatch.Result.Completed")
 				: app.layerText("DxfBatch.Result.CompletedWithError", cause);
@@ -386,61 +595,149 @@ final class GeoCeDGDxfBatchDialogs implements GeoCeDGDxfBatchController.Ui {
 				? app.layerText("DxfBatch.Result.Serious", cause)
 				: app.layerText("DxfBatch.Result.RolledBack", cause);
 		};
-		int converted = 0;
-		int approximated = 0;
-		int kept = 0;
+	}
+
+	/** @return {converted, approximated, kept as references} */
+	private static int[] outcomeCounts(GeoCeDGDxfBatchController controller) {
+		int[] counts = new int[3];
 		for (DxfBatchEntity entity : controller.entities()) {
 			if (entity.outcome() == DxfBatchOutcome.CONVERTED) {
-				converted++;
+				counts[0]++;
 			} else if (entity.outcome() == DxfBatchOutcome.APPROXIMATED) {
-				approximated++;
+				counts[1]++;
 			} else {
-				kept++;
+				counts[2]++;
 			}
 		}
-		if (controller.state() != GeoCeDGDxfBatchController.State.COMPLETED) {
-			return head;
-		}
-		return head + "\n" + app.layerText("DxfBatch.Result.Counts", s(converted),
-				s(approximated), s(kept),
-				s(controller.importReport().rejected().size()));
+		return counts;
+	}
+
+	/**
+	 * Section 14: the one summary line of the batch in the A-DXF1 session report.
+	 *
+	 * @param app document (texts)
+	 * @param controller terminal batch
+	 * @return the line
+	 */
+	static String sessionLine(AppGeoCeDG app, GeoCeDGDxfBatchController controller) {
+		int[] counts = outcomeCounts(controller);
+		return app.layerText("DxfBatch.Session.Line",
+				controller.importReport().file().fileBaseName(),
+				head(app, controller).replace('\n', ' '), s(counts[0]), s(counts[1]),
+				s(counts[2]));
 	}
 
 	/**
 	 * @param app document (texts)
 	 * @param controller terminal batch
-	 * @return per-entity details (section 14); never "certified" for an estimate
+	 * @return the details of section 14 in the language of the document: the aggregate
+	 *         (provenance and import report, mode and parameters, counts by outcome and cause,
+	 *         terminal state and cause, elapsed time per step) and every entity; a measure is
+	 *         an estimate, never "certified"
 	 */
 	static String details(AppGeoCeDG app, GeoCeDGDxfBatchController controller) {
 		StringBuilder text = new StringBuilder();
-		text.append(controller.options()).append('\n');
+		DxfBatchOptions options = controller.options();
+		text.append(app.layerText("DxfBatch.Report.Terminal", head(app, controller),
+				controller.state().name(),
+				controller.cause() == null ? "-" : controller.cause().name())).append('\n');
 		if (controller.detail() != null) {
-			text.append(controller.detail()).append('\n');
+			text.append(app.layerText("DxfBatch.Report.Detail", controller.detail()))
+					.append('\n');
+		}
+		text.append(app.layerText("DxfBatch.Report.Options",
+				app.layerText(options.mode() == DxfBatchOptions.Mode.REFERENCES_ONLY
+						? "DxfBatch.Mode.ReferencesOnly" : "DxfBatch.Mode.Constructions"),
+				app.layerText(options.approximation() ? "DxfBatch.Report.On"
+						: "DxfBatch.Report.Off"),
+				s(options.degree()), s(options.pointLimit()),
+				options.toleranceMode() == DxfBatchOptions.ToleranceMode.RELATIVE
+						? app.layerText("DxfBatch.Report.Tolerance.Relative",
+								Double.toString(options.relativeFactor()))
+						: app.layerText("DxfBatch.Report.Tolerance.Absolute",
+								Double.toString(options.absoluteTolerance())))).append('\n');
+		Map<DxfBatchOutcome, Integer> byOutcome = new EnumMap<>(DxfBatchOutcome.class);
+		Map<String, Integer> byCause = new TreeMap<>();
+		for (DxfBatchEntity entity : controller.entities()) {
+			if (entity.outcome() != null) {
+				byOutcome.merge(entity.outcome(), 1, Integer::sum);
+			}
+			if (entity.cause() != null) {
+				byCause.merge(entity.cause().name(), 1, Integer::sum);
+			}
+		}
+		StringBuilder outcomes = new StringBuilder();
+		for (Map.Entry<DxfBatchOutcome, Integer> entry : byOutcome.entrySet()) {
+			outcomes.append(outcomes.length() == 0 ? "" : "; ")
+					.append(app.layerText("DxfBatch.Outcome." + entry.getKey().name()))
+					.append(": ").append(entry.getValue());
+		}
+		StringBuilder causes = new StringBuilder();
+		for (Map.Entry<String, Integer> entry : byCause.entrySet()) {
+			causes.append(causes.length() == 0 ? "" : "; ").append(entry.getKey()).append(": ")
+					.append(entry.getValue());
+		}
+		text.append(app.layerText("DxfBatch.Report.Outcomes",
+				outcomes.length() == 0 ? "-" : outcomes.toString(),
+				s(controller.importReport().rejected().size()))).append('\n');
+		text.append(app.layerText("DxfBatch.Report.Causes",
+				causes.length() == 0 ? "-" : causes.toString())).append('\n');
+		text.append(app.layerText("DxfBatch.Report.Elapsed", s(controller.elapsedMillis())))
+				.append('\n');
+		for (String line : controller.timings()) {
+			String[] part = line.split("\\|");
+			text.append("  ").append(app.layerText("DxfBatch.Report.Step",
+					app.layerText("DxfBatch.Step." + part[0]), part[1], part[3], part[2]))
+					.append('\n');
 		}
 		for (DxfBatchEntity entity : controller.entities()) {
-			text.append('#').append(entity.ordinal()).append(' ')
-					.append(entity.stored().reference().handle()).append(' ')
-					.append(entity.stored().reference().layer()).append(' ')
-					.append(entity.outcome());
-			if (entity.cause() != null) {
-				text.append(' ').append(entity.cause());
-			}
-			if (entity.curveLabel() != null) {
-				text.append(' ').append(entity.curveLabel());
-			}
-			if (entity.fit() != null && entity.fit().isSuccess()) {
-				text.append(String.format(Locale.ROOT,
-						" q=%d eps=%.6g floorDecides=%b rounds=%d points=%d residualMax=%.6g"
-								+ " (SAMPLE_RESIDUAL) errorEstimate=%.6g (ESTIMATED)"
-								+ " boundStatus=NOT_COMPUTED",
-						entity.fit().degree(), entity.tolerance(), entity.floorDecides(),
-						entity.fit().rounds(), entity.fit().controlPoints(),
-						entity.fit().residualMax(), entity.fit().errorEstimate()));
-			} else if (entity.negativeZeros() > 0) {
-				text.append(" -0.0 replaced: ").append(entity.negativeZeros());
-			}
-			text.append('\n');
+			text.append('\n').append(entityDetails(app, entity));
 		}
+		text.append('\n').append(app.layerText("DxfBatch.Report.Import")).append('\n')
+				.append(GeoCeDGDxfReferenceText.report(app, controller.importReport()));
+		return text.toString();
+	}
+
+	private static String entityDetails(AppGeoCeDG app, DxfBatchEntity entity) {
+		StringBuilder text = new StringBuilder();
+		DxfStoredReference stored = entity.stored();
+		text.append(app.layerText("DxfBatch.Report.Entity", s(entity.ordinal()),
+				stored.reference().handle(), stored.reference().layer(),
+				entity.outcome() == null ? "-"
+						: app.layerText("DxfBatch.Outcome." + entity.outcome().name())))
+				.append('\n');
+		text.append("  ").append(app.layerText("DxfBatch.Report.Reference", stored.id().hex(),
+				GeoCeDGDxfReferenceText.displayName(stored))).append('\n');
+		if (entity.cause() != null) {
+			text.append("  ").append(app.layerText("DxfConversion.Report.Cause",
+					entity.cause().name(), entity.cause().category().name())).append('\n');
+		}
+		if (entity.curveLabel() == null) {
+			return text.toString();
+		}
+		BSplineFitResult fit = entity.fit();
+		BSplineApproximationProvenance.Operation operation = fit == null
+				? BSplineApproximationProvenance.Operation.EXACT_CONVERSION
+				: BSplineApproximationProvenance.Operation.APPROXIMATION;
+		text.append("  ").append(app.layerText("DxfBatch.Report.Construction",
+				entity.curveLabel())).append('\n');
+		text.append("  ").append(app.layerText("DxfConversion.Report.Operation",
+				operation.name(), operation.method())).append('\n');
+		if (fit == null) {
+			text.append("  ").append(app.layerText("DxfConversion.Report.NegativeZeros",
+					s(entity.negativeZeros()))).append('\n');
+			return text.toString();
+		}
+		text.append("  ").append(app.layerText("DxfBatch.Report.Tolerance",
+				Double.toString(entity.tolerance()), Boolean.toString(entity.floorDecides())))
+				.append('\n');
+		text.append("  ").append(app.layerText("DxfConversion.Report.Parameters",
+				s(fit.degree()), s(fit.controlPoints()), s(fit.pointLimit()), s(fit.rounds()),
+				Double.toString(fit.tolerance()))).append('\n');
+		text.append("  ").append(app.layerText("DxfConversion.Report.Measures",
+				Double.toString(fit.residualMax()), Double.toString(fit.residualRms()),
+				Double.toString(fit.errorEstimate()), Double.toString(fit.conditionEstimate()),
+				"NOT_COMPUTED")).append('\n');
 		return text.toString();
 	}
 }

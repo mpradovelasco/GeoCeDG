@@ -210,6 +210,9 @@ class GeoCeDGDxfBatchI0Test {
 						.getCurrentUndoXML(false).toString()));
 				f.put("store", System.identityHashCode(app.getDxfReferenceSession().snapshot()));
 				f.put("storeSize", app.getDxfReferenceSession().size());
+				// matrix section 0 (I1, S4): inventory and hashes of the entries of the native
+				// archive, the bytes of geocedg_references.xml included
+				f.put("archive", archiveEntries(app));
 				f.put("uuid", app.getUniqueId());
 				f.put("file", String.valueOf(app.getCurrentFile()));
 				f.put("saved", app.isSaved());
@@ -302,6 +305,24 @@ class GeoCeDGDxfBatchI0Test {
 	static String sha(String text) throws Exception {
 		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
 				.digest(text.getBytes(StandardCharsets.UTF_8)));
+	}
+
+	/**
+	 * @param app document
+	 * @return the entries of its native archive as written by a save, each with the SHA-256
+	 *         of its bytes, in name order
+	 */
+	static String archiveEntries(AppGeoCeDG app) throws Exception {
+		Map<String, String> entries = new java.util.TreeMap<>();
+		try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(
+				new java.io.ByteArrayInputStream(GeoCeDGRecoverySnapshot.write(app)))) {
+			for (java.util.zip.ZipEntry entry = zip.getNextEntry(); entry != null;
+					entry = zip.getNextEntry()) {
+				entries.put(entry.getName(), HexFormat.of().formatHex(
+						MessageDigest.getInstance("SHA-256").digest(zip.readAllBytes())));
+			}
+		}
+		return entries.toString();
 	}
 
 	static void assertNoProcessResidue(State before, State after) {
