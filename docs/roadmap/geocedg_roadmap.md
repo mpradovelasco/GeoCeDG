@@ -4935,3 +4935,38 @@ resultados anteriores.
 Referencias:
 [informe de la prueba vertical I0](../validation/pre_g9b_maint_a_dxf_batch_i0_pilot_report.md) y
 [informe de cierre de la instrucción](../validation/pre_g9b_maint_a_dxf_batch_final_report.md).
+
+## 2026-11-30 — PRE-G9B-MAINT-A-DXF-BATCH: decisión S6 (opción C), diseño y prototipo de investigación
+
+Registro aditivo. No altera fechas, aprobaciones ni resultados anteriores.
+
+- **Decisión del autor S6 (2026-11-30):** opción C, caracterización y diseño focal de una
+  actualización incremental del Protocolo de Construcción. La modificación productiva del código
+  heredado no está autorizada, e I1 sigue bloqueado hasta demostrar una solución aceptable o adoptar
+  otra alternativa.
+- **Prototipo de investigación** en la rama `research/pre-g9b-maint-a-dxf-batch-s6` (`8968068f`,
+  STATIC aceptado):
+  - `ConstructionTableDataD.addRows` y re-medido dividido en `ConstructionProtocolViewD`, único
+    fichero heredado (de Desktop; el módulo compartido queda intacto);
+  - refresco dividido en porciones.
+- **Resultados del prototipo**, en ventana real con el Protocolo visible, hasta 1024 entidades y
+  13 601 filas:
+  - porciones ≤ 64 ms, frente a un único suceso de 5,35 s;
+  - latencia ≤ 135 ms;
+  - resultado igual a una actualización completa.
+
+  Dos rondas de revisión independiente, sin hallazgos materiales pendientes.
+- **Se piden al autor:**
+  - autorización, o no, de la integración productiva del cambio heredado;
+  - decisión sobre el archivo de recuperación (3–16 s con documentos de 3 400 a 10 000 objetos);
+  - decisión sobre las ediciones posteriores con el Protocolo acoplado.
+- **Estado:** `DXF-BATCH — BLOCKED ON DEMONSTRATED TECHNICAL OR NORMATIVE CONDITION`; la rama candidata
+  sólo recibe el informe. Se conservan:
+  - versión `1.2.2`;
+  - `FINAL = NOT EXECUTED`;
+  - `INFRA_UNIT = REJECTED` por el pin preexistente de `assets-manifest.yml`;
+  - G9B `DESIGNED — NOT AUTHORIZED`.
+
+  Sin push, promoción a `main`, etiquetas, releases ni paquetes; `selfApproved=false`.
+
+Referencia: [informe S6](../validation/pre_g9b_maint_a_dxf_batch_s6_design_report.md).
