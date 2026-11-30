@@ -5004,3 +5004,48 @@ Referencias:
 [registro I0-R3](../validation/pre_g9b_maint_a_dxf_batch_i0_r3_s6_integration_record.md),
 [propuesta O1](../validation/pre_g9b_maint_a_dxf_batch_o1_recovery_archive_proposal.md) y
 [registro O9](../validation/pre_g9b_maint_a_dxf_batch_o9_protocol_edit_cost_record.md).
+
+## 2026-11-30 — PRE-G9B-MAINT-A-DXF-BATCH: O1-B, verificación del archivo de recuperación en una JVM separada (I0-R4)
+
+Registro aditivo por la decisión autoral O1 del 2026-11-30 (opción B). No altera fechas,
+aprobaciones ni resultados anteriores.
+
+- **I0-R4** `adb9c8ae` (árbol `9cecff61`, STATIC aceptado sobre árbol limpio), congelado tras tres
+  rondas de revisión independiente sin hallazgos materiales (`a69d7722` → `7094cbf4` → `adb9c8ae`).
+- **Qué cambia:**
+  - el archivo de recuperación se escribe en el proceso vivo y lo verifica la validación nativa
+    existente en una JVM separada, lanzada por el punto de entrada del producto (lanzador
+    empaquetado o runtime actual);
+  - protocolo `geocedg-recovery-verify/1` con operación, SHA-256, proceso vivo y resultado tipado,
+    leído estrictamente;
+  - la interfaz responde y Cancelar está disponible durante la verificación;
+  - todo fallo es un rechazo antes de mutar;
+  - el estado global del proceso vivo no cambia;
+  - el verificador y su directorio privado no sobreviven a la llamada ni al proceso vivo.
+- **Medido** con 640, 3 200 y 13 400 objetos:
+  - verificación de 2,4–2,7 s, 5,3–5,8 s y 19,9–21,2 s;
+  - verificador de hasta 0,5 GiB de conjunto de trabajo;
+  - Cancelar en 15–27 ms;
+  - en ventana real, latencia máxima de 69–108 ms.
+
+  Funciona con el lanzador empaquetado sin cambios de empaquetado; las app-images locales son
+  `INTERNAL`, no releases.
+- **Regresión de la suite GeoCeDG de Desktop sobre el SHA:** 1768 pruebas, con los dos fallos ajenos
+  ya conocidos.
+- **Reconciliación normativa:** contrato `cedg-dxf-batch-import/v1` revisión 12, ADR 0046, sección
+  nueva del contrato de empaquetado y matriz revisión 11 (BT-71 a BT-75).
+- **Puerta I0 → I1:** O1-B ya no la bloquea. Quedan, del registro I0, dos pasos dentro de la
+  autorización condicional vigente:
+  - registrar las pruebas W en la selección PHASE;
+  - la confirmación independiente de la puerta.
+
+  I1 no se ha iniciado; O9 sigue como deuda independiente.
+- **Se conservan:**
+  - versión `1.2.2`;
+  - `FINAL = NOT EXECUTED`;
+  - `INFRA_UNIT = REJECTED` por el pin preexistente de `assets-manifest.yml`;
+  - G9B `DESIGNED — NOT AUTHORIZED`.
+
+  Sin push, promoción a `main`, etiquetas, releases ni paquetes publicados; `selfApproved=false`.
+
+Referencia: [registro O1-B](../validation/pre_g9b_maint_a_dxf_batch_o1b_record.md).

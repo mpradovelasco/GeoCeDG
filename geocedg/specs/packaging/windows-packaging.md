@@ -304,6 +304,27 @@ the package profile, the staged notice, the canonical digest and the manifest
 revision) and `packaging.distribution-record.build-manifest` (the manifest records
 the exact record hash, the profile, the digest, the version and the version date).
 
+## Separate JVMs started by the runtime
+
+The Desktop runtime starts some isolated work in a separate JVM of the same product:
+the expert-inspection worker, the Classic diagnostic and, since
+`PRE-G9B-MAINT-A-DXF-BATCH` O1-B, the native verification of the DXF-batch recovery
+archive (`--recovery-archive-verifier`; contract `cedg-dxf-batch-import/v1` §12.4,
+revision 12). In a package, whose runtime has no `java.exe`, it starts the launcher
+named by `jpackage.app-path` with an internal first argument that `GeoCeDG.main`
+dispatches before any preference, profile or frame exists; in development it starts
+the current Java runtime with the same entry point. The expert-inspection worker and
+the recovery-archive verifier pass the heap and the temporary directory of the
+separate JVM through `JAVA_TOOL_OPTIONS`. The packaged launcher hosts the JVM in a
+second process, so the recovery-archive verifier ends the whole process tree on
+Cancel or failure.
+
+These separate JVMs need no packaging change: no extra executable, `.cfg`, launcher,
+`jlink` module, JVM option or staged input. The O1-B verifier was characterized on
+2026-11-30 on a local `INTERNAL` app-image built by this pipeline (not a release): it
+verified archives of up to 13 400 objects, and a Cancel ended the two-process tree in
+under 30 ms ([O1-B record](../../../docs/validation/pre_g9b_maint_a_dxf_batch_o1b_record.md)).
+
 ## Release gate
 
 Successful execution proves packaging capability only. The repository default
