@@ -4970,3 +4970,37 @@ Registro aditivo. No altera fechas, aprobaciones ni resultados anteriores.
   Sin push, promoción a `main`, etiquetas, releases ni paquetes; `selfApproved=false`.
 
 Referencia: [informe S6](../validation/pre_g9b_maint_a_dxf_batch_s6_design_report.md).
+
+## 2026-11-30 — PRE-G9B-MAINT-A-DXF-BATCH: integración de S6 (I0-R3), O1 y O9
+
+Registro aditivo por la decisión autoral del 2026-11-30 que aprueba integrar S6. No altera fechas,
+aprobaciones ni resultados anteriores.
+
+- **I0-R3** `253ec320` (árbol `9135fb43`, STATIC aceptado): S6 integrado como corrección de I0 desde
+  el prototipo `8968068f`, que se conserva con su evidencia.
+  - El código de producción es idéntico al del prototipo.
+  - Regresión de la suite GeoCeDG de Desktop sobre el SHA: 1755 pruebas, con dos fallos ajenos ya
+    conocidos.
+  - En ventana real, con el Protocolo visible y hasta 13 601 filas: porciones ≤ 69 ms, latencia
+    ≤ 137 ms, y un cambio de ancho de columnas repartido en sucesos acotados.
+- **O1, archivo de recuperación:**
+  - bloquea la interfaz de 2,6 s (3 201 objetos) a 15,5 s (13 441);
+  - el 99 % del coste es la carga de verificación;
+  - se propone verificar en un hilo de trabajo, en una fase cancelable, lo que exige enmendar §12.4,
+    §12.9 y §12.12 G1. **Decisión del autor solicitada.**
+- **O9:** con el Protocolo acoplado, cada edición de un documento grande recalcula todo el
+  Protocolo (unos 4,2 s con 13 601 filas, también con el panel cerrado). Se registra aparte, sin
+  ampliar S6.
+- **Estado:** `DXF-BATCH — BLOCKED ON DEMONSTRATED TECHNICAL OR NORMATIVE CONDITION`; I1 no
+  iniciado. Se conservan:
+  - versión `1.2.2`;
+  - `FINAL = NOT EXECUTED`;
+  - `INFRA_UNIT = REJECTED` por el pin preexistente de `assets-manifest.yml`;
+  - G9B `DESIGNED — NOT AUTHORIZED`.
+
+  Sin push, promoción a `main`, etiquetas, releases ni paquetes; `selfApproved=false`.
+
+Referencias:
+[registro I0-R3](../validation/pre_g9b_maint_a_dxf_batch_i0_r3_s6_integration_record.md),
+[propuesta O1](../validation/pre_g9b_maint_a_dxf_batch_o1_recovery_archive_proposal.md) y
+[registro O9](../validation/pre_g9b_maint_a_dxf_batch_o9_protocol_edit_cost_record.md).
