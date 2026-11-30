@@ -38,6 +38,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.text.MessageFormat;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
+import java.util.List;
 
 import javax.swing.AbstractAction;
 import javax.swing.AbstractCellEditor;
@@ -75,6 +78,7 @@ import org.geogebra.common.jre.util.Base64;
 import org.geogebra.common.kernel.Construction;
 import org.geogebra.common.kernel.StringTemplate;
 import org.geogebra.common.kernel.algos.ConstructionElement;
+import org.geogebra.common.kernel.cas.AlgoDependentCasCell;
 import org.geogebra.common.kernel.geos.GProperty;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.kernelND.GeoElementND;
@@ -103,6 +107,9 @@ public class ConstructionProtocolViewD extends ConstructionProtocolView
 	static Color COLOR_STEP_HIGHLIGHT = AppD.COLOR_SELECTION;
 	private static final Color COLOR_DRAG_HIGHLIGHT = new Color(250, 250, 200);
 	private static final Color COLOR_DROP_HIGHLIGHT = Color.lightGray;
+	/** Event budget and group of the divided measurement of every row (GeoCeDG S6). */
+	private static final long ROW_HEIGHT_SLICE_MILLIS = 50;
+	private static final int ROW_HEIGHT_GROUP = 32;
 
 	/**
 	 * Presentation role of the protocol content surface. A product preset may define
@@ -122,6 +129,8 @@ public class ConstructionProtocolViewD extends ConstructionProtocolView
 	private final TableColumn[] tableColumns;
 	private final boolean sizeRowsToContent;
 	private boolean rowHeightUpdatePending;
+	/** Next row of a pending measurement of every row (GeoCeDG DXF-BATCH S6). */
+	private int rowHeightUpdateNext;
 
 	// private AbstractAction printPreviewAction, exportHtmlAction;
 
@@ -295,13 +304,46 @@ public class ConstructionProtocolViewD extends ConstructionProtocolView
 	}
 
 	private void scheduleRowHeightUpdate() {
-		// A Swing layout pass can change several column widths in succession.
-		if (sizeRowsToContent && !rowHeightUpdatePending) {
-			rowHeightUpdatePending = true;
-			SwingUtilities.invokeLater(() -> {
+		// A Swing layout pass can change several column widths in succession; a change while
+		// the rows are being measured again restarts the measurement from the first row.
+		if (sizeRowsToContent) {
+			rowHeightUpdateNext = 0;
+			if (!rowHeightUpdatePending) {
+				rowHeightUpdatePending = true;
+				SwingUtilities.invokeLater(this::continueRowHeightUpdate);
+			}
+		}
+	}
+
+	/**
+	 * GeoCeDG DXF-BATCH S6: the measurement of every row after a column change is divided into
+	 * events of about {@value #ROW_HEIGHT_SLICE_MILLIS} ms, so that a long protocol (for
+	 * instance when the step numbers gain a digit and widen the first column) never blocks the
+	 * event thread for long; the final heights are those of one complete measurement. Rows
+	 * added meanwhile are measured when added; a removal meanwhile updates every row
+	 * (inherited {@code remove}).
+	 */
+	private void continueRowHeightUpdate() {
+		long end = System.nanoTime() + ROW_HEIGHT_SLICE_MILLIS * 1_000_000L;
+		boolean again = false;
+		try {
+			int count = table.getRowCount();
+			while (rowHeightUpdateNext < count) {
+				int last = Math.min(count - 1, rowHeightUpdateNext + ROW_HEIGHT_GROUP - 1);
+				updateRowHeights(rowHeightUpdateNext, last);
+				rowHeightUpdateNext = last + 1;
+				if (System.nanoTime() >= end) {
+					break;
+				}
+			}
+			again = rowHeightUpdateNext < table.getRowCount();
+		} finally {
+			// a failed measurement ends the chain, so that the next column change starts one
+			if (again) {
+				SwingUtilities.invokeLater(this::continueRowHeightUpdate);
+			} else {
 				rowHeightUpdatePending = false;
-				updateRowHeights(0, table.getRowCount() - 1);
-			});
+			}
 		}
 	}
 
@@ -1030,12 +1072,155 @@ public class ConstructionProtocolViewD extends ConstructionProtocolView
 				RowData row = rowList.get(i);
 				row.updateAll();
 				if (!sizeRowsToContent) {
-					int legacyTextHeight = table.getFont().getSize() * 2
-							+ (row.getIncludesIndex() ? 16 : 12);
-					table.setRowHeight(i, Math.max(legacyTextHeight, legacyIconHeight));
+					table.setRowHeight(i, legacyRowHeight(row, legacyIconHeight));
 				}
 			}
 			fireTableRowsUpdated(0, size - 1);
+		}
+
+		/**
+		 * GeoCeDG (DXF-BATCH, decision S6): adds the rows of construction elements this view
+		 * was not notified about and updates only the rows it adds, so that a large addition
+		 * can be divided into bounded calls (the inherited {@link #endBatchUpdate()} updates
+		 * every row). Rows are placed as by {@link #add(GeoElement)}, before the first row whose
+		 * construction index is greater; the elements are sorted by construction index, so one
+		 * forward pass over the rows finds every place, whether the rows are ordered or not
+		 * (CAS twin rows are placed by an adjusted index). Each run of added rows is inserted
+		 * and announced to the table at once; row and step numbers are then renumbered from the
+		 * first added row, and the added rows are updated and sized as {@link #updateAll()}
+		 * does, together with the row after each run, whose toolbar icon depends on its
+		 * predecessor. No other row is recomputed. Elements already shown, without label, no
+		 * longer in the construction or hidden by the breakpoint filter are skipped; an element
+		 * that is a CAS cell or tied to one makes the call one inherited batched addition. A
+		 * detached view, or one being rebuilt, is left unchanged: attaching or rebuilding gives
+		 * it every row. The inherited batch state is not used: kernel batches are synchronous,
+		 * so none is open while this is called from its own event.
+		 *
+		 * @param geos elements, in construction order
+		 * @return number of rows added
+		 */
+		public int addRows(List<GeoElement> geos) {
+			if (!isViewAttached || isNotifyUpdateCalled()) {
+				return 0;
+			}
+			boolean onlyBreakpoints = kernel.getConstruction().showOnlyBreakpoints();
+			IdentityHashMap<GeoElement, Boolean> seen = new IdentityHashMap<>();
+			List<RowData> rows = new ArrayList<>();
+			for (GeoElement geo : geos) {
+				if (geo.isGeoCasCell() || geo.getCorrespondingCasCell() != null
+						|| geo.getParentAlgorithm() instanceof AlgoDependentCasCell) {
+					return addThroughBatch(geos);
+				}
+				if (geo.isLabelSet() && geo.getConstructionIndex() >= 0
+						&& !geoMap.containsKey(geo) && seen.put(geo, Boolean.TRUE) == null
+						&& !(onlyBreakpoints && !geo.isConsProtocolBreakpoint())) {
+					// content before any change of the table
+					rows.add(new RowData(geo, !app.isHTML5Applet()));
+				}
+			}
+			if (rows.isEmpty()) {
+				return 0;
+			}
+			// stable: equal construction indices keep the order of the elements
+			rows.sort(Comparator.comparingInt(row -> row.getGeo().getConstructionIndex()));
+			// the linear scan of add for each element, in one pass: rows before the place of an
+			// element have an index not greater than it, hence than the next elements
+			int count = rows.size();
+			int[] positions = new int[count];
+			int pos = 0;
+			int existing = rowList.size();
+			for (int k = 0; k < count; k++) {
+				int index = rows.get(k).getGeo().getConstructionIndex();
+				while (pos < existing
+						&& index >= rowList.get(pos).getGeo().getConstructionIndex()) {
+					pos++;
+				}
+				positions[k] = pos;
+			}
+			// each run, in ascending order, at its position plus the rows added before it
+			int start = 0;
+			while (start < count) {
+				int stop = runEnd(positions, start);
+				int from = positions[start] + start;
+				List<RowData> run = rows.subList(start, stop);
+				rowList.addAll(from, run);
+				for (RowData row : run) {
+					geoMap.put(row.getGeo(), row);
+				}
+				fireTableRowsInserted(from, from + run.size() - 1);
+				start = stop;
+			}
+			int size = rowList.size();
+			for (int i = positions[0]; i < size; i++) {
+				rowList.get(i).setRowNumber(i);
+			}
+			numberStepsFrom(positions[0]);
+			int legacyIconHeight = !sizeRowsToContent && isColumnInModel(tableColumns[1]) ? 33 : 0;
+			start = 0;
+			while (start < count) {
+				int stop = runEnd(positions, start);
+				int from = positions[start] + start;
+				int last = Math.min(positions[start] + stop, size - 1);
+				for (int i = from; i <= last; i++) {
+					RowData row = rowList.get(i);
+					row.updateAll();
+					if (!sizeRowsToContent) {
+						table.setRowHeight(i, legacyRowHeight(row, legacyIconHeight));
+					}
+				}
+				fireTableRowsUpdated(from, last);
+				start = stop;
+			}
+			updateNavBarsAndRepaint();
+			return count;
+		}
+
+		private int addThroughBatch(List<GeoElement> geos) {
+			int before = rowList.size();
+			startBatchUpdate();
+			try {
+				for (GeoElement geo : geos) {
+					add(geo);
+				}
+			} finally {
+				endBatchUpdate();
+			}
+			return rowList.size() - before;
+		}
+
+		private int runEnd(int[] positions, int start) {
+			int stop = start + 1;
+			while (stop < positions.length && positions[stop] == positions[start]) {
+				stop++;
+			}
+			return stop;
+		}
+
+		/** Step numbers from {@code first}, continuing those of the rows before it. */
+		private void numberStepsFrom(int first) {
+			int lastIndex = -1;
+			int step = 0;
+			if (first > 0) {
+				RowData previous = rowList.get(first - 1);
+				lastIndex = previous.getGeo().getConstructionIndex();
+				step = previous.getIndex();
+			}
+			int size = rowList.size();
+			for (int i = first; i < size; i++) {
+				RowData row = rowList.get(i);
+				int index = row.getGeo().getConstructionIndex();
+				if (index != lastIndex) {
+					lastIndex = index;
+					step++;
+				}
+				row.setIndex(step);
+			}
+		}
+
+		private int legacyRowHeight(RowData row, int legacyIconHeight) {
+			int legacyTextHeight = table.getFont().getSize() * 2
+					+ (row.getIncludesIndex() ? 16 : 12);
+			return Math.max(legacyTextHeight, legacyIconHeight);
 		}
 
 		@Override

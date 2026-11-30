@@ -144,7 +144,6 @@ final class GeoCeDGDxfBatchController {
 	private GeoCeDGDxfBatchTransaction transaction;
 	private boolean animationWasRunning;
 	private boolean storeDeferred;
-	private boolean refreshAttempted;
 	private String unit;
 	private boolean locusAllowed;
 	private long confirmationStart;
@@ -583,7 +582,8 @@ final class GeoCeDGDxfBatchController {
 		}
 		if (done) {
 			state = State.FINALIZING;
-			progress.show(State.FINALIZING, transaction.total(), transaction.total());
+			// the final phase counts the created objects of the divided refresh (decision S6)
+			progress.show(State.FINALIZING, 0, transaction.createdObjects());
 			post(token, this::finalPhase);
 		} else {
 			post(token, this::confirmSlice);
@@ -637,16 +637,26 @@ final class GeoCeDGDxfBatchController {
 	}
 
 	/**
-	 * Section 12.5 step 3: the refresh after the critical section, its own bounded event
-	 * (measured, BT-59); success is declared after it (section 5).
+	 * Section 12.5 step 3: the refresh after the critical section, divided into bounded slices
+	 * by decision S6 (each measured, BT-59); success is declared after the last one (section
+	 * 5). The slice budget is half the confirmation budget, so that a slice with its last
+	 * group stays within the section 12.9 criterion.
 	 */
 	private void refreshAfterLinearization() {
 		long start = System.nanoTime();
-		// attempted once: a failure of the refresh itself is not repeated by the failure path
-		refreshAttempted = true;
-		transaction.refreshAfterLinearization();
-		timed("refresh.afterLP", start);
-		finish(State.COMPLETED, null, null);
+		boolean done;
+		try {
+			done = transaction.refreshSlice(sliceNanos / 2);
+		} finally {
+			timed("refresh.slice", start);
+		}
+		progress.show(State.FINALIZING, transaction.refreshedObjects(),
+				transaction.createdObjects());
+		if (done) {
+			finish(State.COMPLETED, null, null);
+		} else {
+			post(token, this::refreshAfterLinearization);
+		}
 	}
 
 	private void restore(DxfBatchCause why, @CheckForNull String text) {
@@ -711,14 +721,14 @@ final class GeoCeDGDxfBatchController {
 		if (transaction != null && transaction.isLinearized()) {
 			// after the linearization point nothing fails the transaction: never a rollback;
 			// the batch is confirmed and Undo reverts it; the failure is reported with its
-			// cause, never hidden (section 12.5 step 3, BT-50 c). Whatever else fails here,
+			// cause, never hidden (section 12.5 step 3, BT-50 c). What the refresh slices did
+			// not do is attempted once, undivided (decision S6). Whatever else fails here,
 			// even a resource error, the terminal state is always reached, so that the guard
 			// and the progress dialog are released.
 			try {
 				transaction.completeAfterLinearization();
-				if (!refreshAttempted) {
-					refreshAttempted = true;
-					transaction.refreshAfterLinearization();
+				if (!transaction.isRefreshed()) {
+					transaction.refreshRemainder();
 				}
 			} catch (RuntimeException | Error secondary) {
 				Log.error("DXF batch: after the linearization point: " + secondary);

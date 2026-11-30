@@ -38,6 +38,7 @@ import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.main.undo.UndoCommand;
 import org.geogebra.common.plugin.EuclidianStyleConstants;
 import org.geogebra.common.util.debug.Log;
+import org.geogebra.desktop.gui.view.consprotocol.ConstructionProtocolViewD;
 import org.geogebra.desktop.main.undo.UndoManagerD.PreparedUndoBaseline;
 
 /**
@@ -87,6 +88,15 @@ final class GeoCeDGDxfBatchTransaction {
 			// no injection
 		}
 
+		/**
+		 * Called before each group of the divided refresh (decision S6).
+		 *
+		 * @param firstObject index of the first created object of the group
+		 */
+		default void beforeRefreshGroup(int firstObject) {
+			// no injection
+		}
+
 		/** Called before the restoration load. */
 		default void beforeRestoration() {
 			// no injection
@@ -115,6 +125,8 @@ final class GeoCeDGDxfBatchTransaction {
 
 	/** Undo capacity of the inherited manager (prefix pruned like any new step). */
 	private static final int CAPACITY = 100;
+	/** Objects per group of the divided refresh after the linearization point (S6). */
+	static final int REFRESH_GROUP = 32;
 	/** Share of the line opacity kept by a provisional object. */
 	private static final float PROVISIONAL_OPACITY = 0.45f;
 
@@ -163,6 +175,11 @@ final class GeoCeDGDxfBatchTransaction {
 	private final List<GeoElement> created = new ArrayList<>();
 	private final Map<GeoElement, int[]> provisional = new IdentityHashMap<>();
 	private UndoCommand batchCommand;
+
+	// refresh after the linearization point (decision S6)
+	private int refreshed;
+	private boolean refreshStarted;
+	private boolean refreshEnded;
 
 	/**
 	 * Created at the acceptance, after the suspension of animations and timers: the freshness
@@ -517,42 +534,120 @@ final class GeoCeDGDxfBatchTransaction {
 	}
 
 	/**
-	 * Section 12.5 step 3 and BT-59, after the critical section: the views redraw the
-	 * definitive appearance of the created objects, and the Construction Protocol, which was
-	 * not notified of the additions during the transaction (B8, section 12.11), receives the
-	 * objects created by the batch, in creation order, as one batched addition (one table
-	 * update at its end); the other views were notified object by object. Nothing is done for
-	 * the Protocol when its view was never created. The event is not divided: the Desktop table
-	 * recomputes every row at the end of each batched addition
-	 * ({@code ConstructionProtocolViewD.updateAll}), so slices would repeat a cost that grows
-	 * with the resulting document; its duration is measured and reported (section 12.9).
+	 * Section 12.5 step 3 and BT-59, after the critical section, divided by decision S6: one
+	 * bounded slice of the refresh. For the next created objects, in creation order and in
+	 * groups of at most {@value #REFRESH_GROUP}, the views receive the definitive appearance
+	 * (set without notification in the critical section) and the Construction Protocol, which
+	 * was not notified of the additions during the transaction (B8, section 12.11), receives
+	 * their rows through {@code ConstructionTableDataD.addRows}, which computes only the added
+	 * rows. Groups follow while the budget lasts, at least one per slice; no limit is put on
+	 * the size of the batch. Nothing is done for the Protocol when its view was never created;
+	 * a detached view rebuilds its rows when it is attached.
+	 *
+	 * @param budgetNanos slice budget
+	 * @return whether every created object is refreshed (repaint and navigation bars done)
 	 */
-	void refreshAfterLinearization() {
-		faults.beforeRefresh();
-		// the definitive appearance was set without notification in the critical section
-		for (GeoElement geo : created) {
+	boolean refreshSlice(long budgetNanos) {
+		if (!refreshStarted) {
+			refreshStarted = true;
+			faults.beforeRefresh();
+		}
+		long start = System.nanoTime();
+		ConstructionProtocolViewD protocol = protocolView();
+		do {
+			faults.beforeRefreshGroup(refreshed);
+			int to = Math.min(created.size(), refreshed + REFRESH_GROUP);
+			List<GeoElement> group = created.subList(refreshed, to);
+			for (GeoElement geo : group) {
+				if (geo.isLabelSet()) {
+					geo.updateVisualStyle(GProperty.LINE_STYLE);
+				}
+			}
+			if (protocol != null) {
+				((ConstructionProtocolViewD.ConstructionTableDataD) protocol.getData())
+						.addRows(group);
+			}
+			refreshed = to;
+		} while (refreshed < created.size() && System.nanoTime() - start < budgetNanos);
+		if (refreshed < created.size()) {
+			return false;
+		}
+		endRefresh();
+		return true;
+	}
+
+	/**
+	 * Section 12.5 step 3 after a failure after the linearization point (decision S6), once
+	 * and undivided (a failure path): the created objects not yet refreshed receive the
+	 * definitive appearance, and the Construction Protocol is rebuilt from the construction
+	 * (the inherited {@code initView}), its table state reset to the rebuilt rows and every
+	 * row updated, which also repairs the rows of an interrupted slice.
+	 */
+	void refreshRemainder() {
+		if (!refreshStarted) {
+			refreshStarted = true;
+			faults.beforeRefresh();
+		}
+		for (int i = refreshed; i < created.size(); i++) {
+			GeoElement geo = created.get(i);
 			if (geo.isLabelSet()) {
 				geo.updateVisualStyle(GProperty.LINE_STYLE);
 			}
 		}
+		refreshed = created.size();
+		ConstructionProtocolViewD protocol = protocolView();
+		if (protocol != null) {
+			rebuildProtocol(protocol);
+		}
+		endRefresh();
+	}
+
+	/**
+	 * The repair of {@link #refreshRemainder()}: the rows are rebuilt from the construction
+	 * (the inherited {@code initView}, which does not announce the removal of the previous
+	 * rows), the table state is reset to them, every row is updated, and the selection follows
+	 * the construction step again, as when the view is attached.
+	 *
+	 * @param protocol the Desktop Construction Protocol
+	 */
+	static void rebuildProtocol(ConstructionProtocolViewD protocol) {
+		ConstructionProtocolViewD.ConstructionTableDataD data =
+				(ConstructionProtocolViewD.ConstructionTableDataD) protocol.getData();
+		data.initView();
+		data.getImpl().fireTableDataChanged();
+		data.updateAll();
+		protocol.scrollToConstructionStep();
+	}
+
+	/** @return whether the refresh after the linearization point is complete */
+	boolean isRefreshed() {
+		return refreshed == created.size() && refreshEnded;
+	}
+
+	/** @return created objects whose refresh is done */
+	int refreshedObjects() {
+		return refreshed;
+	}
+
+	/** @return objects created by the batch */
+	int createdObjects() {
+		return created.size();
+	}
+
+	private void endRefresh() {
 		app.getKernel().notifyRepaint();
+		if (app.getGuiManager() instanceof GuiManagerGeoCeDG gui) {
+			gui.updateNavBars();
+		}
+		refreshEnded = true;
+	}
+
+	private @CheckForNull ConstructionProtocolViewD protocolView() {
 		if (!(app.getGuiManager() instanceof GuiManagerGeoCeDG gui)) {
-			return;
+			return null;
 		}
 		ConstructionProtocolView view = gui.existingConstructionProtocolView();
-		if (view == null) {
-			return;
-		}
-		ConstructionProtocolView.ConstructionTableData data = view.getData();
-		data.startBatchUpdate();
-		try {
-			for (GeoElement geo : created) {
-				data.add(geo);
-			}
-		} finally {
-			data.endBatchUpdate();
-		}
-		gui.updateNavBars();
+		return view instanceof ConstructionProtocolViewD desktop ? desktop : null;
 	}
 
 	// ------------------------------------------------ E_rollback

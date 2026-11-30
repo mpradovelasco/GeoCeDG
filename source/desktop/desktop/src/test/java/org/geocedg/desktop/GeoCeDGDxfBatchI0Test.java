@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
@@ -485,8 +486,11 @@ class GeoCeDGDxfBatchI0Test {
 		assertCompleteRestoration(before, State.of(app), controller);
 
 		RecordingUi finalUi = new RecordingUi();
+		// once: the final phase and each slice of the divided refresh (decision S6) show it
+		AtomicBoolean cancelled = new AtomicBoolean();
 		finalUi.onShow = (state, done) -> {
-			if (state == GeoCeDGDxfBatchController.State.FINALIZING) {
+			if (state == GeoCeDGDxfBatchController.State.FINALIZING
+					&& cancelled.compareAndSet(false, true)) {
 				finalUi.controller.requestCancel();
 			}
 		};
@@ -985,9 +989,10 @@ class GeoCeDGDxfBatchI0Test {
 	/**
 	 * Section 12.9 acceptance criterion, characterization at level D with the Construction
 	 * Protocol attached: each bounded event without Cancel occurs once per batch, and the
-	 * fixed ones do not grow with the number of entities; only the slices grow in number. The
-	 * refresh after the linearization point and the critical section grow with the resulting
-	 * document; their durations are printed for the I0 report, never presented as bounded.
+	 * fixed ones do not grow with the number of entities; only the slices grow in number,
+	 * including the slices of the refresh after the linearization point (decision S6). The
+	 * critical section grows with the resulting document; its duration is printed for the
+	 * report, never presented as bounded.
 	 */
 	@Test
 	void theBoundedEventsDoNotGrowWithTheBatch() throws Exception {
@@ -1009,11 +1014,13 @@ class GeoCeDGDxfBatchI0Test {
 			}
 			byCount.put(count, events);
 			for (String once : List.of("helper.create", "helper.release", "recovery.capture",
-					"E_begin", "E_final", "refresh.afterLP")) {
+					"E_begin", "E_final")) {
 				assertEquals("1", events.get(once)[1], once + " occurs once");
 			}
-			// the sliced events: each slice bounded by the budget plus one entity
-			for (String sliced : List.of("preparation.slice", "confirmation.slice")) {
+			// the sliced events: each slice bounded by the budget plus one entity (or one
+			// refresh group, decision S6)
+			for (String sliced : List.of("preparation.slice", "confirmation.slice",
+					"refresh.slice")) {
 				assertTrue(Double.parseDouble(events.get(sliced)[2]) < 100 + 150,
 						sliced + " slice: " + events.get(sliced)[2] + " ms");
 			}

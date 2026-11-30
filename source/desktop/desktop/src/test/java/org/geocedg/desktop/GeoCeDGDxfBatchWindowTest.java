@@ -581,9 +581,11 @@ class GeoCeDGDxfBatchWindowTest {
 		assertTrue(Integer.parseInt(completionRows[0]) > Integer.parseInt(cancelRows[1]));
 		// every bounded event without Cancel measured in the real window (section 12.9, BT-59)
 		for (String event : List.of("helper.create", "helper.release", "recovery.capture",
-				"E_begin", "E_final", "refresh.afterLP")) {
+				"E_begin", "E_final")) {
 			assertTrue(r.get("timings2").contains(event + "|1|"), event + ": " + r.get("timings2"));
 		}
+		// the refresh after the linearization point, divided into slices (decision S6)
+		assertTrue(r.get("timings2").contains("refresh.slice|"), r.get("timings2"));
 		assertTrue(r.get("timings1").contains("E_rollback|1|"), r.get("timings1"));
 		assertEquals("true", r.get("oneUndoStep"));
 		assertEquals("true", r.get("colourAfterCompletion"));
