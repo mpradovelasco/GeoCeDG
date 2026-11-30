@@ -510,7 +510,13 @@ class GeoCeDGDxfBatchI0Test {
 				"the restoration was isolated (the recovery preflight is in another JVM, O1-B)");
 	}
 
-	/** Cancel on the last slice, and Cancel during the final phase; BT-7, BT-40. */
+	/**
+	 * Cancel registered during the last slice, and Cancel during the final phase; BT-7, BT-40.
+	 * The first case is the controller's defensive path: only its own hooks can register a
+	 * Cancel while the slice runs; a user's click or dismissal is a separate event processed
+	 * after the slice, in FINALIZING, and answered "use Undo" (level W,
+	 * {@code GeoCeDGDxfBatchRoutesWindowTest}).
+	 */
 	@Test
 	void cancelNearTheFinalPhase() throws Exception {
 		AppGeoCeDG app = live("A=(1,1)");

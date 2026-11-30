@@ -709,7 +709,9 @@ final class GeoCeDGDxfBatchController {
 			return;
 		}
 		if (done && cancel.get()) {
-			// a Cancel requested during the last slice: never shown as finalizing
+			// defensive: a Cancel registered while the last slice ran (only the controller's own
+			// hooks can do that; a user's click or dismissal is a separate event processed after
+			// the slice, in FINALIZING, and answered 'use Undo'): never shown as finalizing
 			restore(DxfBatchCause.CANCELLED, "during the last slice");
 			return;
 		}
@@ -751,8 +753,8 @@ final class GeoCeDGDxfBatchController {
 
 	private void finalPhase() {
 		if (cancel.get()) {
-			// a Cancel requested during the last slice, before the final phase, is processed
-			// right after that event (section 12.9): complete rollback
+			// defensive: a Cancel registered before the final phase event (see confirmSlice);
+			// a user's request in FINALIZING is answered 'use Undo' and sets nothing
 			restore(DxfBatchCause.CANCELLED, "before the final phase");
 			return;
 		}
@@ -899,6 +901,14 @@ final class GeoCeDGDxfBatchController {
 			} finally {
 				finish(State.COMPLETED, why, "after the linearization point: " + failure);
 			}
+			return;
+		}
+		if (state == State.RESTORING) {
+			// a failure of the restoration itself (an error that escaped its last resort): the
+			// document is never declared unchanged and the recovery archive is kept (section
+			// 12.8; second review of the gate, N2)
+			finish(State.ROLLED_BACK, DxfBatchCause.BATCH_RESTORATION_FAILED,
+					"restoration: " + failure);
 			return;
 		}
 		if (transaction != null && transaction.isBegun()) {

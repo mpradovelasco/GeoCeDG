@@ -272,6 +272,38 @@ class GeoCeDGDxfBatchGateTest {
 	}
 
 	/**
+	 * Second review of the gate, N2: an error while the last resort is entered (here the
+	 * isolation's presentation fails with a resource error) never ends the batch as a refusal
+	 * that would declare the document unchanged: ROLLED_BACK with BATCH_RESTORATION_FAILED.
+	 */
+	@Test
+	void anErrorEnteringTheLastResortIsNeverReportedAsUnchanged() throws Exception {
+		AppGeoCeDG app = GeoCeDGDxfBatchI0Test.live("A=(1,1)");
+		PreG9BR6PlusF3RecoveryTest.Scripted isolation = new PreG9BR6PlusF3RecoveryTest.Scripted();
+		isolation.probe = () -> {
+			throw new OutOfMemoryError("injected while entering the last resort");
+		};
+		PreG9BR6PlusF3Fixtures.onEdt(() -> {
+			app.getInsertionIsolation().setPresentation(isolation);
+			app.getInsertionIsolation().setCloser(closing -> {
+			});
+		});
+		GeoCeDGDxfBatchController controller = run(app, SMALL, "LR", cancelAt(2),
+				new GeoCeDGDxfBatchTransaction.Faults() {
+					@Override
+					public void beforeRestorationStep(String step) {
+						if ("session".equals(step)) {
+							throw new IllegalStateException("injected session failure");
+						}
+					}
+				});
+		assertEquals(GeoCeDGDxfBatchController.State.ROLLED_BACK, controller.state(),
+				String.valueOf(controller.log()));
+		assertEquals(DxfBatchCause.BATCH_RESTORATION_FAILED, controller.cause());
+		assertFalse(GeoCeDGDxfBatchGuard.isOpen(app), "guard closed");
+	}
+
+	/**
 	 * Gate review F7: an error right after the linearization point (companion registered,
 	 * before the cleanup) still reaches COMPLETED with its cause: the store holds the batch's
 	 * references, the companion is registered, no temporary Undo file is left, and one Undo

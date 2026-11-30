@@ -370,13 +370,14 @@ final class GeoCeDGDxfBatchTransaction {
 		}
 		GeoCeDGDocumentInsertion.Certificate before = GeoCeDGDocumentInsertion.Certificate.of(app);
 		requireRecoveryMatches(before);
-		// the session state and the prior values of the suspensions are read first (pure
-		// reads): once the history is detached, the rollback can always restore them
-		captureSession(before);
 		synchronized (undo) {
 			if (undo.isDegraded() || !undo.isQuiescent()) {
 				return Barrier.STORE_PENDING;
 			}
+			// the session state and the prior values of the suspensions are read once the
+			// history is quiescent and before it is detached (pure reads): from here on the
+			// rollback can always restore them (review of the gate, F5 and N4)
+			captureSession(before);
 			history = GeoCeDGDocumentInsertion.HistoryRecord.of(undo);
 			held = undo.detach();
 			try (PreparedUndoBaseline prepared = undo.prepareUndoBaseline()) {
@@ -1007,7 +1008,7 @@ final class GeoCeDGDxfBatchTransaction {
 				app.getInsertionIsolation().enter(recovery, app.layerText("DxfBatch.Title"),
 						keptAside);
 			}
-		} catch (RuntimeException failure) {
+		} catch (RuntimeException | Error failure) {
 			Log.error("DXF batch: the last resort could not be entered: " + failure);
 		}
 	}

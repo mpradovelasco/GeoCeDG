@@ -207,6 +207,28 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 			SwingUtilities.invokeLater(button::doClick);
 		}
 
+		/**
+		 * A real mouse click on a component: pressed, released and clicked posted to the
+		 * system event queue (an enabled button fires its action; a disabled one fires none
+		 * but its mouse listeners still receive the click).
+		 */
+		static void postClick(Component target) {
+			EventQueue queue = Toolkit.getDefaultToolkit().getSystemEventQueue();
+			int x = Math.max(1, target.getWidth() / 2);
+			int y = Math.max(1, target.getHeight() / 2);
+			long now = System.currentTimeMillis();
+			queue.postEvent(new java.awt.event.MouseEvent(target,
+					java.awt.event.MouseEvent.MOUSE_PRESSED, now,
+					java.awt.event.InputEvent.BUTTON1_DOWN_MASK, x, y, 1, false,
+					java.awt.event.MouseEvent.BUTTON1));
+			queue.postEvent(new java.awt.event.MouseEvent(target,
+					java.awt.event.MouseEvent.MOUSE_RELEASED, now, 0, x, y, 1, false,
+					java.awt.event.MouseEvent.BUTTON1));
+			queue.postEvent(new java.awt.event.MouseEvent(target,
+					java.awt.event.MouseEvent.MOUSE_CLICKED, now, 0, x, y, 1, false,
+					java.awt.event.MouseEvent.BUTTON1));
+		}
+
 		static JMenuItem menuItem(GeoGebraFrame frame, String id) throws Exception {
 			return edt(() -> {
 				JMenuBar bar = frame.getJMenuBar();
@@ -359,7 +381,8 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 					Toolkit.getDefaultToolkit().getSystemEventQueue().postEvent(
 							new WindowEvent(progressDialog, WindowEvent.WINDOW_CLOSING));
 				} else if (cancelButton != null) {
-					click(cancelButton);
+					// a real mouse click on the Cancel button
+					postClick(cancelButton);
 				}
 			}
 
@@ -729,7 +752,7 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 				report(line.substring(0, line.indexOf('|')), line.substring(line.indexOf('|') + 1));
 			}
 			report("conf.stillConfirming", a.state());
-			click(faults.cancelButton);
+			postClick(faults.cancelButton);
 			report("a.terminal", a.awaitTerminal(120));
 			report("a.state", a.state() + "/" + a.cause());
 			report("a.latency", sampler.summary());
@@ -740,7 +763,7 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 			// ---- B: Cancel clicked as soon as the progress dialog shows
 			faults.createSleep = 0;
 			GeoCeDGDxfBatchController b = startViaMenu(window, app, dxf, faults, dismisser);
-			click(faults.cancelButton);
+			postClick(faults.cancelButton);
 			report("b.terminal", b.awaitTerminal(120));
 			report("b.state", b.state() + "/" + b.cause());
 			PreG9BR6PlusF3Fixtures.awaitQuiescent(app);
@@ -763,7 +786,8 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 			// ---- C2: Cancel clicked while the last slice runs: processed after it, in
 			// FINALIZING (BT-7, «click queued just before E_final»): completed, use Undo
 			int noticesBefore = dismisser.count();
-			faults.closeInsteadOfClick = true;
+			// a real click on the Cancel button while the last slice runs: processed after it,
+			// when the button is disabled (Cancel removed), and still answered (BT-7, N1)
 			faults.cancelAtCreate = ENTITIES - 1;
 			GeoCeDGDxfBatchController c2 = startViaMenu(window, app, dxf, faults, dismisser);
 			report("c2.terminal", c2.awaitTerminal(120));
@@ -801,7 +825,6 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 						dismisser.dismissed.size()));
 			}
 			report("d.cancelEnabledInFinal", faults.cancelEnabledInFinal);
-			faults.closeInsteadOfClick = false;
 			GeoCeDGDxfBatchI0Test.State committed = GeoCeDGDxfBatchI0Test.State.of(app);
 			report("d.oneUndoStep", committed.commandCount() == before.commandCount() + 1);
 			report("d.references", app.getDxfReferenceSession().size());
@@ -876,6 +899,9 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 					return curves;
 				}));
 				report("e.reopenedReferences", loaded.getDxfReferenceSession().size());
+				// the reopened construction is the confirmed one (second review, N8)
+				String savedDigest = digest(app);
+				report("e.reopenedConstructionEqual", savedDigest.equals(digest(loaded)));
 			}
 			report("e.curvesExpected", d.entities().stream()
 					.filter(entity -> entity.curveLabel() != null).count());
@@ -1024,6 +1050,7 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 		assertEquals("true", r.get("e.reopened"), "reopened in a real window");
 		assertEquals(r.get("e.curvesExpected"), r.get("e.reopenedCurves"));
 		assertEquals(String.valueOf(Driver.ENTITIES), r.get("e.reopenedReferences"));
+		assertEquals("true", r.get("e.reopenedConstructionEqual"), "reopened = confirmed");
 		// negative control: the guarded drop route accepts a text outside a batch
 		assertEquals("true", r.get("f.canImportWithoutBatch"));
 	}

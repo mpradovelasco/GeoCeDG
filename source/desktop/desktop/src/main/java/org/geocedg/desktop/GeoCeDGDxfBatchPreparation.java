@@ -39,6 +39,7 @@ final class GeoCeDGDxfBatchPreparation {
 	private int next;
 	private static final int UNDO_RETRY_MS = 50;
 	private static final int UNDO_RETRIES = 200;
+	private static final long UNDO_WAIT_NANOS = 2_000_000_000L;
 
 	/**
 	 * @param app live document (owner of the helper)
@@ -118,8 +119,12 @@ final class GeoCeDGDxfBatchPreparation {
 			AppGeoCeDG released = helper;
 			helper = null;
 			service = null;
-			deleteUndoStates(released);
-			app.releaseInsertionHelper(released);
+			try {
+				deleteUndoStates(released);
+			} finally {
+				// H-3: the release happens whatever the deletion did (second review, N3)
+				app.releaseInsertionHelper(released);
+			}
 		}
 	}
 
@@ -135,10 +140,23 @@ final class GeoCeDGDxfBatchPreparation {
 				instanceof GeoCeDGUndoManager undo)) {
 			return;
 		}
+		// the helper's initial store finished long before in practice; a store still pending
+		// is waited for within this bounded event, so that the file is gone before the
+		// terminal state (G3); the timer below is only the fallback of that bound
+		long until = System.nanoTime() + UNDO_WAIT_NANOS;
+		while (!undo.isQuiescent() && System.nanoTime() < until) {
+			try {
+				Thread.sleep(5);
+			} catch (InterruptedException interrupted) {
+				Thread.currentThread().interrupt();
+				break;
+			}
+		}
 		if (undo.isQuiescent()) {
 			deleteCommands(undo);
 			return;
 		}
+		Log.debug("DXF batch: the helper's Undo store is still pending; deleted later");
 		int[] attempts = {0};
 		Timer retry = new Timer(UNDO_RETRY_MS, null);
 		retry.addActionListener(event -> {

@@ -10,6 +10,8 @@ import java.awt.Dialog;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.Locale;
@@ -245,6 +247,18 @@ final class GeoCeDGDxfBatchDialogs implements GeoCeDGDxfBatchController.Ui {
 		bar.setIndeterminate(true);
 		JButton cancel = new JButton(app.layerText("DxfBatch.Cancel"));
 		cancel.addActionListener(event -> controller.requestCancel());
+		// Cancel is removed during the final phase and the restoration (the button is disabled
+		// and cancels nothing), but a click on it is still answered (section 5.3, BT-7): the
+		// controller replies 'finalizing / finished; use Undo'. A disabled button receives the
+		// mouse events but fires no action (second review of the gate, N1).
+		cancel.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseClicked(MouseEvent event) {
+				if (!cancel.isEnabled()) {
+					controller.requestCancel();
+				}
+			}
+		});
 		JPanel panel = new JPanel(new BorderLayout(8, 8));
 		panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 		panel.add(label, BorderLayout.NORTH);
