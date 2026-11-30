@@ -144,10 +144,13 @@ public final class DxfBatchEstimate {
 	private final double undoRedoSeconds;
 	private final long predictedPeakBytes;
 	private final long availableBytes;
+	private final double projectedConfirmationSeconds;
+	private final double previousConfirmationHighSeconds;
 
 	private DxfBatchEstimate(Counts counts, double lowSeconds, double highSeconds,
 			double confirmationHighSeconds, boolean approximationTimeUnpredictable,
-			double undoRedoSeconds, long predictedPeakBytes, long availableBytes) {
+			double undoRedoSeconds, long predictedPeakBytes, long availableBytes,
+			double projectedConfirmationSeconds, double previousConfirmationHighSeconds) {
 		this.counts = counts;
 		this.lowSeconds = lowSeconds;
 		this.highSeconds = highSeconds;
@@ -156,6 +159,8 @@ public final class DxfBatchEstimate {
 		this.undoRedoSeconds = undoRedoSeconds;
 		this.predictedPeakBytes = predictedPeakBytes;
 		this.availableBytes = availableBytes;
+		this.projectedConfirmationSeconds = projectedConfirmationSeconds;
+		this.previousConfirmationHighSeconds = previousConfirmationHighSeconds;
 	}
 
 	/**
@@ -167,7 +172,23 @@ public final class DxfBatchEstimate {
 		double bound = Math.max(confirmationHighSeconds, HIGH_FACTOR * projectedSeconds);
 		return new DxfBatchEstimate(counts, lowSeconds, Math.max(highSeconds, bound), bound,
 				approximationTimeUnpredictable, undoRedoSeconds, predictedPeakBytes,
-				availableBytes);
+				availableBytes, projectedSeconds, confirmationHighSeconds);
+	}
+
+	/**
+	 * @return the projected duration of the confirmation that made the user be asked again
+	 *         during it (DB-32), or NaN for an estimate made before the confirmation
+	 */
+	public double projectedConfirmationSeconds() {
+		return projectedConfirmationSeconds;
+	}
+
+	/**
+	 * @return the upper bound of the confirmation the user had accepted before this new
+	 *         acceptance, or NaN for an estimate made before the confirmation
+	 */
+	public double previousConfirmationHighSeconds() {
+		return previousConfirmationHighSeconds;
 	}
 
 	/** @return upper end of the confirmation part of the range, seconds */
@@ -197,7 +218,7 @@ public final class DxfBatchEstimate {
 				+ RETAINED_BYTES_PER_OBJECT * counts.documentObjects;
 		return new DxfBatchEstimate(counts, LOW_FACTOR * totalMs / 1000.0,
 				HIGH_FACTOR * totalMs / 1000.0, HIGH_FACTOR * confirmationMs / 1000.0,
-				unpredictable, undoRedo, peak, availableHeapBytes);
+				unpredictable, undoRedo, peak, availableHeapBytes, Double.NaN, Double.NaN);
 	}
 
 	/** @return counts */

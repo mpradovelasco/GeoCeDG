@@ -196,5 +196,10 @@ class DxfBatchModelTest {
 		DxfBatchEstimate raised = estimate.withAcceptedConfirmation(
 				estimate.confirmationHighSeconds() * 10);
 		assertTrue(raised.confirmationHighSeconds() > estimate.confirmationHighSeconds());
+		// I1, S5: a new acceptance carries its projection and the bound accepted before
+		assertTrue(Double.isNaN(estimate.projectedConfirmationSeconds()));
+		assertTrue(Double.isNaN(estimate.previousConfirmationHighSeconds()));
+		assertEquals(estimate.confirmationHighSeconds() * 10, raised.projectedConfirmationSeconds());
+		assertEquals(estimate.confirmationHighSeconds(), raised.previousConfirmationHighSeconds());
 	}
 }

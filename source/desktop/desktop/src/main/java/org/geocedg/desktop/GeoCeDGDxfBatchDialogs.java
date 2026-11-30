@@ -146,7 +146,8 @@ final class GeoCeDGDxfBatchDialogs implements GeoCeDGDxfBatchController.Ui {
 
 	@Override
 	public boolean accept(AppGeoCeDG app, DxfBatchEstimate estimate, boolean again) {
-		String text = estimateText(app, estimate, null);
+		String text = again ? againText(app, estimate) + "\n\n" + estimateText(app, estimate, null)
+				: estimateText(app, estimate, null);
 		JTextArea area = new JTextArea(text, Math.min(16, 4 + text.split("\n").length), 64);
 		area.setEditable(false);
 		area.setLineWrap(true);
@@ -160,6 +161,24 @@ final class GeoCeDGDxfBatchDialogs implements GeoCeDGDxfBatchController.Ui {
 				again ? JOptionPane.WARNING_MESSAGE : JOptionPane.QUESTION_MESSAGE, null, options,
 				cancel);
 		return answer == 0;
+	}
+
+	/**
+	 * Why the user is asked again (DB-32, I1 item S5): during the confirmation, the projected
+	 * duration of the confirmation against the bound the user accepted; after the preparation,
+	 * the refined estimate exceeding the accepted one.
+	 *
+	 * @param app document (texts)
+	 * @param estimate the later estimate
+	 * @return the reason
+	 */
+	static String againText(AppGeoCeDG app, DxfBatchEstimate estimate) {
+		if (!Double.isNaN(estimate.projectedConfirmationSeconds())) {
+			return app.layerText("DxfBatch.Estimate.Again.Confirmation",
+					format(estimate.projectedConfirmationSeconds()),
+					format(estimate.previousConfirmationHighSeconds()));
+		}
+		return app.layerText("DxfBatch.Estimate.Again.Exact");
 	}
 
 	/**

@@ -876,12 +876,20 @@ final class GeoCeDGDxfBatchTransaction {
 			}
 			releaseRecovery();
 		} catch (Exception | Error failure) {
-			Log.error("DXF batch: restoration not completed or not certified: " + failure);
-			if (begun) {
-				// the Insert File isolation captures and restores the session state itself
-				resume();
+			// the resumption and the last resort always run, even when a second error occurs
+			// here (review R5)
+			try {
+				Log.error("DXF batch: restoration not completed or not certified: " + failure);
+			} finally {
+				try {
+					if (begun) {
+						// the Insert File isolation captures and restores the session state
+						resume();
+					}
+				} finally {
+					lastResort();
+				}
 			}
-			lastResort();
 			throw new BatchFailure(DxfBatchCause.BATCH_RESTORATION_FAILED, "restoration", failure);
 		}
 	}

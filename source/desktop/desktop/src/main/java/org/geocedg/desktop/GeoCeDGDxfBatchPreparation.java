@@ -144,7 +144,7 @@ final class GeoCeDGDxfBatchPreparation {
 		// is waited for within this bounded event, so that the file is gone before the
 		// terminal state (G3); the timer below is only the fallback of that bound
 		long until = System.nanoTime() + UNDO_WAIT_NANOS;
-		while (undo.getPendingStores() != 0 && System.nanoTime() < until) {
+		while (!storeEnded(undo) && System.nanoTime() < until) {
 			try {
 				Thread.sleep(5);
 			} catch (InterruptedException interrupted) {
@@ -152,7 +152,7 @@ final class GeoCeDGDxfBatchPreparation {
 				break;
 			}
 		}
-		if (undo.getPendingStores() == 0) {
+		if (storeEnded(undo)) {
 			deleteCommands(undo);
 			return;
 		}
@@ -160,12 +160,21 @@ final class GeoCeDGDxfBatchPreparation {
 		int[] attempts = {0};
 		Timer retry = new Timer(UNDO_RETRY_MS, null);
 		retry.addActionListener(event -> {
-			if (undo.getPendingStores() == 0 || ++attempts[0] >= UNDO_RETRIES) {
+			if (storeEnded(undo) || ++attempts[0] >= UNDO_RETRIES) {
 				retry.stop();
 				deleteCommands(undo);
 			}
 		});
 		retry.start();
+	}
+
+	/**
+	 * @param undo the helper's Undo manager
+	 * @return whether its initial store ended: nothing pending, or a failed store (a failed
+	 *         store leaves the pending count and marks the history degraded; review R3)
+	 */
+	private static boolean storeEnded(GeoCeDGUndoManager undo) {
+		return undo.getPendingStores() == 0 || undo.isDegraded();
 	}
 
 	private static void deleteCommands(GeoCeDGUndoManager undo) {

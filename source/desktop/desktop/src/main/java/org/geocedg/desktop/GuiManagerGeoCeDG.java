@@ -27,6 +27,7 @@ import org.geogebra.common.euclidian.EuclidianConstants;
 import org.geogebra.common.awt.GPoint;
 import org.geogebra.common.euclidian.EuclidianController;
 import org.geogebra.common.euclidian.EuclidianView;
+import org.geogebra.common.gui.view.consprotocol.ConstructionProtocolNavigation;
 import org.geogebra.common.gui.view.consprotocol.ConstructionProtocolView;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.main.MyError.Errors;
@@ -167,6 +168,35 @@ final class GuiManagerGeoCeDG extends GuiManager3D {
 	 */
 	ConstructionProtocolView existingConstructionProtocolView() {
 		return constructionProtocol;
+	}
+
+	/**
+	 * DXF-BATCH ({@code cedg-dxf-batch-import/v1} section 5.3, I1 review N3): the navigation
+	 * bars are the GeoCeDG subclass whose playback state the batch reads; registered with the
+	 * Construction Protocol view exactly as the inherited factory does.
+	 */
+	@Override
+	protected ConstructionProtocolNavigation newConstructionProtocolNavigation(int viewID) {
+		GeoCeDGConstructionProtocolNavigation navigation =
+				new GeoCeDGConstructionProtocolNavigation(getApp(), viewID);
+		if (constructionProtocol != null) {
+			navigation.register(constructionProtocol);
+		}
+		return navigation;
+	}
+
+	/** @return whether a Construction Protocol playback of this document runs */
+	boolean isConstructionProtocolPlaybackRunning() {
+		Collection<ConstructionProtocolNavigation> bars = getAllCPNavigations();
+		if (bars != null) {
+			for (ConstructionProtocolNavigation bar : bars) {
+				if (bar instanceof GeoCeDGConstructionProtocolNavigation navigation
+						&& navigation.isPlaybackRunning()) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	GeoCeDGWorkspaceController getWorkspaceController() {

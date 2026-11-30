@@ -279,6 +279,15 @@ final class GeoCeDGDxfBatchController {
 			refuse(DxfBatchCause.CONSTRUCTION_MODE_UNAVAILABLE, null);
 			return;
 		}
+		if (app.getGuiManager() instanceof GuiManagerGeoCeDG gui
+				&& gui.isConstructionProtocolPlaybackRunning()) {
+			// section 5.3: playback is suspended from the acceptance; the inherited player
+			// cannot be paused from outside, so the batch is refused while it runs (I1, N3).
+			// In practice the playback captures the window's events, so the menu entry is
+			// unreachable then; this is the defence for every other start.
+			refuse(DxfBatchCause.BATCH_DOCUMENT_CHANGED, "construction protocol playback running");
+			return;
+		}
 		List<DxfSplineReference> records = report.records();
 		if (records.isEmpty()) {
 			refuse(DxfBatchCause.NO_ADMITTED_REFERENCES, null);
