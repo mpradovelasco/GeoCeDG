@@ -2629,6 +2629,41 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   como modificado; su causa aparece de inmediato y en el **Informe de la
   sesión**, que solo se conserva en memoria y se descarta con el documento.
   Quitar una referencia conserva las curvas creadas a partir de ella.
+- **Referencias y construcciones en un solo paso.** Tras la transformación, un
+  diálogo ofrece dos modos: **Solo referencias** (preseleccionado, exactamente la
+  importación anterior) y **Referencias y construcciones (lote automático, un
+  único paso Deshacer)**. El segundo modo crea, para cada referencia admitida,
+  la misma construcción que **Convertir a B-spline**, o que **Aproximar…** si
+  permite la aproximación (grado q, límite de puntos y un factor de tolerancia
+  relativo, por defecto 10⁻⁵ de la diagonal de cada referencia como arriba, o un
+  ε absoluto en unidades del modelo); una referencia que no admite ninguna de las
+  dos queda como referencia. Antes de cambiar nada, una estimación indica las
+  referencias admitidas y rechazadas, las conversiones y aproximaciones
+  previstas, las referencias que quedarán solo como referencias, el número de
+  objetos CeDG, un intervalo de duración y el coste de un Deshacer o Rehacer
+  posterior. Es una estimación a partir de mediciones, no una garantía;
+  **Importar** la acepta y **Cancelar** sale sin ningún cambio. Un lote cuya
+  memoria prevista no está disponible se rechaza antes de cualquier cambio.
+  GeoCeDG guarda entonces una copia de recuperación del documento y la comprueba
+  en un proceso aparte, lo que puede tardar unos segundos en un documento grande
+  y se puede cancelar. Las construcciones se crean por pasos bajo el diálogo
+  «Importación en curso — cambios provisionales»: mientras son provisionales se
+  dibujan discontinuas y atenuadas, y no se puede hacer nada más con los
+  documentos (guardar, exportar, cerrar, Deshacer y Rehacer, los atajos de
+  cualquier ventana y soltar archivos se rechazan con su motivo). **Cancelar**,
+  la tecla Escape o el botón de cierre del diálogo restauran el documento por
+  completo antes de que el informe diga «Importación cancelada; el documento no
+  ha cambiado.» Si el documento no pudiera restaurarse, queda aislado y puede
+  guardar una copia verificada, reabrirlo o cerrarlo. Si la importación es claramente más lenta de lo estimado, se le
+  vuelve a preguntar con la nueva proyección. Durante la última fase
+  («Finalizando…») ya no se puede cancelar: un clic responde que la importación
+  está finalizando y que Deshacer la revierte. Una referencia cuya conversión o
+  aproximación falla queda como referencia con su causa, y las demás continúan.
+  Al terminar, un informe indica las referencias convertidas, aproximadas y
+  conservadas y cada causa; un único **Deshacer** retira juntas las referencias
+  y las construcciones de la importación, y **Rehacer** las restablece con los
+  mismos nombres. El lote se rechaza mientras se reproduce el Protocolo de
+  construcción.
 
 La curva se dibuja a partir de una poligonal calculada una sola vez en unidades
 del modelo, con una tolerancia cordal de 10⁻⁴ veces la diagonal de la caja del

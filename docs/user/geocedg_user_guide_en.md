@@ -2498,6 +2498,39 @@ curves that are not part of the construction.
   document as modified; its cause appears at once and in the **Session report**,
   which is kept in memory only and discarded with the document. Removing a
   reference keeps the curves created from it.
+- **References and constructions in one step.** After the transformation, a
+  dialog offers two modes: **References only** (preselected, exactly the import
+  above) and **References and constructions (automatic batch, one Undo step)**.
+  The second mode creates, for every admitted reference, the same construction
+  as **Convert to B-spline**, or as **Approximate…** when you allow
+  approximation (degree q, point limit, and a relative tolerance factor, by
+  default 10⁻⁵ of each reference's diagonal as above, or an absolute ε in model
+  units); a reference that can be neither stays a reference. Before anything
+  changes, an estimate lists the admitted and rejected references, the expected
+  conversions and approximations, the references that will stay references
+  only, the number of CeDG objects, a duration range and the cost of a later
+  Undo or Redo. It is an estimate from measurements, not a guarantee; **Import**
+  accepts it and **Cancel** leaves without any change. A batch whose predicted
+  memory is not available is refused before any change. GeoCeDG then saves a
+  recovery copy of the document and checks it in a separate process, which can
+  take some seconds on a large document and can be cancelled. The constructions
+  are created in steps under the dialog «Import in progress — provisional
+  changes»: they are drawn dashed and pale while provisional, and nothing else
+  can be done with the documents (saving, exporting, closing, Undo and Redo,
+  shortcuts of any window and drops are refused with a reason). **Cancel**, the
+  Escape key or the dialog's close button restores the document completely
+  before the report says «Import cancelled; the document is unchanged.» If the
+  document cannot be restored, it is isolated and you can save a verified copy,
+  reopen it or close it. When the
+  import is clearly slower than estimated, you are asked again with the new
+  projection. During the last phase («Finalizing…») Cancel is no longer
+  available: a click there answers that the import is finalizing and that Undo
+  reverts it. A reference whose conversion or approximation fails stays a
+  reference with its cause, and the others continue. At the end a report gives
+  the converted, approximated and kept references and every cause; one **Undo**
+  removes the references and the constructions of the import together, and
+  **Redo** restores them with the same names. The batch is refused while the
+  Construction Protocol is playing.
 
 The curve is drawn from a polyline computed once in model units, within a
 chordal tolerance of 10⁻⁴ times the diagonal of the control polygon's box; it
