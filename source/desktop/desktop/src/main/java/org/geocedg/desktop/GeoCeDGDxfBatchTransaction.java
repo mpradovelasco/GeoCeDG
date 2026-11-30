@@ -115,6 +115,39 @@ final class GeoCeDGDxfBatchTransaction {
 		default void beforeCertificate() {
 			// no injection
 		}
+
+		/**
+		 * Called before each substep of the restoration (BT-33): {@code load},
+		 * {@code closingBaseline}, {@code attach}, {@code store}, {@code session}.
+		 *
+		 * @param substep the substep about to run
+		 */
+		default void beforeRestorationStep(String substep) {
+			// no injection
+		}
+
+		/** Called by the controller once the guard is open, before anything else (F2). */
+		default void afterGuardOpened() {
+			// no injection
+		}
+
+		/** @param index entity index; called before each preparation in the helper (step 4) */
+		default void beforePrepare(int index) {
+			// no injection
+		}
+
+		/** Called between two confirmation slices, before the freshness check (BT-67). */
+		default void betweenSlices() {
+			// no injection
+		}
+
+		/**
+		 * Called inside the monitor right after the linearization point and the companion's
+		 * registration, before the cleanup of the temporary commands (gate review F7).
+		 */
+		default void afterSplice() {
+			// no injection
+		}
 	}
 
 	/** A typed global failure of the transaction. */
@@ -173,7 +206,10 @@ final class GeoCeDGDxfBatchTransaction {
 	private String parallelLabel;
 	private String perpendicularLabel;
 	private boolean begun;
+	private int begunObjects;
 	private boolean linearized;
+	private boolean companionRegistered;
+	private boolean published;
 	private boolean undoWasActive;
 	private @CheckForNull String linkedSheetLabel;
 	private int linkedSheetView;
@@ -184,6 +220,8 @@ final class GeoCeDGDxfBatchTransaction {
 	private final List<GeoElement> created = new ArrayList<>();
 	private final Map<GeoElement, int[]> provisional = new IdentityHashMap<>();
 	private UndoCommand batchCommand;
+	private @CheckForNull GeoCeDGDxfBatchCompanion companion;
+	private final List<UndoCommand> pendingDeletes = new ArrayList<>();
 
 	// refresh after the linearization point (decision S6)
 	private int refreshed;
@@ -332,6 +370,9 @@ final class GeoCeDGDxfBatchTransaction {
 		}
 		GeoCeDGDocumentInsertion.Certificate before = GeoCeDGDocumentInsertion.Certificate.of(app);
 		requireRecoveryMatches(before);
+		// the session state and the prior values of the suspensions are read first (pure
+		// reads): once the history is detached, the rollback can always restore them
+		captureSession(before);
 		synchronized (undo) {
 			if (undo.isDegraded() || !undo.isQuiescent()) {
 				return Barrier.STORE_PENDING;
@@ -340,20 +381,35 @@ final class GeoCeDGDxfBatchTransaction {
 			held = undo.detach();
 			try (PreparedUndoBaseline prepared = undo.prepareUndoBaseline()) {
 				undo.commitUndoBaseline(prepared);
-			} catch (IOException | RuntimeException failure) {
+			} catch (IOException | RuntimeException | Error failure) {
 				List<UndoCommand> temporary = undo.getCommands();
 				undo.attach(held.getCommands(), held.getCursor());
 				for (UndoCommand command : temporary) {
 					command.delete();
 				}
-				throw new BatchFailure(DxfBatchCause.BATCH_CONFIRMATION_FAILED,
-						"temporary baseline", failure);
+				throw new BatchFailure(failure instanceof VirtualMachineError
+						? DxfBatchCause.BATCH_RESOURCE_EXHAUSTED
+						: DxfBatchCause.BATCH_CONFIRMATION_FAILED, "temporary baseline", failure);
 			}
 			baseline = undo.getCommands().get(0);
 			begunActivity = undo.getHistoryActivity();
+			// from here on a rollback restores the temporary baseline and re-attaches the
+			// original history, whatever fails next (F5 of the gate review)
+			begun = true;
 		}
-		certificate = before;
+		begunObjects = app.getKernel().getConstruction().getGeoSetConstructionOrder().size();
+		// suspensions until the end of the final phase or of the restoration; the prior
+		// values were captured above and are restored, never forced (section 12.7)
 		Kernel kernel = app.getKernel();
+		kernel.setUndoActive(false);
+		kernel.setNotifyConstructionProtocolViewAboutAddRemoveActive(false);
+		app.getEventDispatcher().disableListeners();
+		app.setBlockUpdateScripts(true);
+		return Barrier.BEGUN;
+	}
+
+	private void captureSession(GeoCeDGDocumentInsertion.Certificate before) {
+		certificate = before;
 		uuid = app.getUniqueId();
 		tube = app.getTubeId();
 		file = app.getCurrentFile();
@@ -365,7 +421,7 @@ final class GeoCeDGDxfBatchTransaction {
 		mode = app.getMode();
 		EuclidianView view = app.getActiveEuclidianView();
 		activeView = view == null ? -1 : view.getViewID();
-		step = kernel.getConstructionStep();
+		step = app.getKernel().getConstructionStep();
 		scriptsBlocked = app.isBlockUpdateScripts();
 		maxLayer = app.getMaxLayerUsed();
 		GeoCeDGLineReferenceMemory memory = referenceMemory();
@@ -376,16 +432,14 @@ final class GeoCeDGDxfBatchTransaction {
 		// the ISO-A sheet link, re-resolved by label after a restoration (section 12.8)
 		linkedSheetLabel = linkedSheetLabel();
 		linkedSheetView = app.getExportAreaSession().getLinkedViewId();
-		// suspensions until the end of the final phase or of the restoration; the prior
-		// values are restored, never forced (section 12.7)
-		undoWasActive = kernel.isUndoActive();
-		protocolNotifications = kernel.isNotifyConstructionProtocolViewAboutAddRemoveActive();
-		kernel.setUndoActive(false);
-		kernel.setNotifyConstructionProtocolViewAboutAddRemoveActive(false);
-		app.getEventDispatcher().disableListeners();
-		app.setBlockUpdateScripts(true);
-		begun = true;
-		return Barrier.BEGUN;
+		undoWasActive = app.getKernel().isUndoActive();
+		protocolNotifications = app.getKernel()
+				.isNotifyConstructionProtocolViewAboutAddRemoveActive();
+	}
+
+	/** @return whether {@code E_begin} detached the history (a rollback is then required) */
+	boolean isBegun() {
+		return begun;
 	}
 
 	private void requireRecoveryMatches(GeoCeDGDocumentInsertion.Certificate before)
@@ -433,6 +487,7 @@ final class GeoCeDGDxfBatchTransaction {
 	 * @throws BatchFailure {@code BATCH_INTEGRITY_FAILED} or {@code BATCH_DOCUMENT_CHANGED}
 	 */
 	boolean slice(long budgetNanos) throws BatchFailure {
+		faults.betweenSlices();
 		requireUnchangedBetweenSlices();
 		long start = System.nanoTime();
 		while (next < entities.size()) {
@@ -475,10 +530,21 @@ final class GeoCeDGDxfBatchTransaction {
 		return entities.size();
 	}
 
+	/**
+	 * Freshness between slices (section 12.9, BT-67): the history activity, the store and the
+	 * construction's object count must be those of {@code E_begin} plus the batch's own
+	 * creations. The count catches an addition or a removal made while kernel Undo is off
+	 * (which the history activity does not see; gate review F4).
+	 */
 	private void requireUnchangedBetweenSlices() throws BatchFailure {
 		if (undo.getHistoryActivity() != begunActivity
 				|| app.getDxfReferenceSession().snapshot() != candidate.base()) {
 			throw new BatchFailure(DxfBatchCause.BATCH_DOCUMENT_CHANGED, "between slices", null);
+		}
+		int objects = app.getKernel().getConstruction().getGeoSetConstructionOrder().size();
+		if (objects != begunObjects + created.size()) {
+			throw new BatchFailure(DxfBatchCause.BATCH_DOCUMENT_CHANGED, "between slices: "
+					+ objects + " objects, expected " + (begunObjects + created.size()), null);
 		}
 	}
 
@@ -549,30 +615,50 @@ final class GeoCeDGDxfBatchTransaction {
 			}
 			RuntimeException refresh = undo.attach(result, result.size());
 			linearized = true;
+			// the companion first: an error in the cleanup below never leaves the batch
+			// command without it (gate review F7)
+			this.companion = companion;
+			undo.registerBatchCompanion(batchCommand, companion);
+			companionRegistered = true;
 			if (refresh != null) {
 				Log.debug(refresh);
 			}
 			for (UndoCommand command : temporary) {
 				if (!result.contains(command)) {
-					command.delete();
+					pendingDeletes.add(command);
 				}
 			}
-			for (UndoCommand command : pruned) {
-				command.delete();
-			}
-			for (UndoCommand redo : held.getRedo()) {
-				redo.delete();
-			}
-			undo.registerBatchCompanion(batchCommand, companion);
+			pendingDeletes.addAll(pruned);
+			pendingDeletes.addAll(held.getRedo());
+			faults.afterSplice();
+			deletePending();
 		}
-		app.getDxfReferenceSession().publishBatch(candidate);
-		app.setUniqueId(uuid);
-		app.setUnsaved();
+		publish();
 		faults.afterLinearization();
 		resume();
 		if (recovery != null) {
 			recovery.release();
 		}
+	}
+
+	/** Deletes the temporary, pruned and Redo commands outside the final history (G3). */
+	private void deletePending() {
+		while (!pendingDeletes.isEmpty()) {
+			UndoCommand command = pendingDeletes.remove(pendingDeletes.size() - 1);
+			try {
+				command.delete();
+			} catch (RuntimeException failure) {
+				Log.error("DXF batch: an Undo state was not deleted: " + failure);
+			}
+		}
+	}
+
+	/** After the monitor: the store swap, the identity and the modified flag (once). */
+	private void publish() {
+		app.getDxfReferenceSession().publishBatch(candidate);
+		published = true;
+		app.setUniqueId(uuid);
+		app.setUnsaved();
 	}
 
 	/** @return the batch command after the linearization point, or null */
@@ -594,6 +680,20 @@ final class GeoCeDGDxfBatchTransaction {
 	 * released. Never a rollback.
 	 */
 	void completeAfterLinearization() {
+		// what the final phase did not reach is completed first: the batch command always has
+		// its companion and the store its batch references (gate review F7)
+		if (!companionRegistered && companion != null && batchCommand != null) {
+			synchronized (undo) {
+				undo.registerBatchCompanion(batchCommand, companion);
+			}
+			companionRegistered = true;
+		}
+		if (!published) {
+			publish();
+		}
+		synchronized (undo) {
+			deletePending();
+		}
 		if (begun) {
 			resume();
 		}
@@ -734,15 +834,18 @@ final class GeoCeDGDxfBatchTransaction {
 		}
 		try {
 			faults.beforeRestoration();
+			faults.beforeRestorationStep("load");
 			GeoCeDGDxfBatchColorIsolation.run(app, () -> undo.restoreBatchBaseline(baseline),
 					colourOutcomes::add);
 			app.getEventDispatcher().disableListeners();
 			synchronized (undo) {
 				List<UndoCommand> temporary = undo.getCommands();
+				faults.beforeRestorationStep("closingBaseline");
 				try (PreparedUndoBaseline closing = undo.prepareUndoBaseline()) {
 					undo.commitUndoBaseline(closing);
 				}
 				temporary.addAll(undo.getCommands());
+				faults.beforeRestorationStep("attach");
 				RuntimeException refresh = undo.attach(held.getCommands(), held.getCursor());
 				if (refresh != null) {
 					Log.debug(refresh);
@@ -776,7 +879,9 @@ final class GeoCeDGDxfBatchTransaction {
 	}
 
 	private void restoreSession() {
+		faults.beforeRestorationStep("store");
 		app.getDxfReferenceSession().install(candidate.base());
+		faults.beforeRestorationStep("session");
 		app.setUniqueId(uuid);
 		app.setTubeId(tube);
 		if (!Objects.equals(app.getCurrentFile(), file)) {

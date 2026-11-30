@@ -547,7 +547,12 @@ class GeoCeDGDxfBatchWindowTest {
 		assertEquals("true", r.get("done"), r.toString());
 		// responsive interface during the confirmation (samples|p99|max, ms)
 		assertTrue(field(r.get("latency1"), 0) > 20, r.get("latency1"));
-		assertTrue(field(r.get("latency1"), 2) < 5000, "never not responding: " + r.get("latency1"));
+		// bounded by the slices (100 ms budget plus one entity of about 25 ms, repaint
+		// included); observed maxima 315 to 351 ms on this workstation (gate review F9)
+		assertTrue(field(r.get("latency1"), 2) < 1000, "bounded latency: " + r.get("latency1"));
+		// the progress text of the confirmation (section 5.3)
+		assertTrue(r.get("progressText").startsWith("Import in progress — provisional changes:"),
+				r.get("progressText"));
 		// effective cancellation, provisional display, isolation of external operations
 		assertEquals("CONFIRMING", r.get("confirming"));
 		assertEquals("true", r.get("progressDialogShowing"));

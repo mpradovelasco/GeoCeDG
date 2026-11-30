@@ -490,13 +490,13 @@ class GeoCeDGUndoManager extends UndoManagerD {
 
 	@Override
 	public synchronized void redo() {
-		historyActivity++;
 		UndoCommand entering = nextCommand();
 		GeoCeDGDxfBatchCompanion companion = companionOf(entering);
 		if (companion != null && !companion.mayRedo()) {
-			// DB-6: refused before loading; nothing changed, cursor included
+			// DB-6: refused before loading; nothing changed, cursor and activity included
 			return;
 		}
+		historyActivity++;
 		loadFailed = false;
 		runOwnedHistoryOperation(super::redo);
 		if (companion != null && !loadFailed && currentCommand() == entering) {

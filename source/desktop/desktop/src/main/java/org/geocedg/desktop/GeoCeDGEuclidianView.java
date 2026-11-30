@@ -40,6 +40,8 @@ public final class GeoCeDGEuclidianView extends EuclidianViewFor3DD {
 	public GeoCeDGEuclidianView(EuclidianController controller, boolean[] axes,
 			boolean grid, int number, EuclidianSettings settings) {
 		super(controller, axes, grid, number, settings);
+		// the drop route consults the central transaction guard (section 12.11)
+		getJPanel().setTransferHandler(new GeoCeDGEuclidianViewTransferHandler(this));
 		getJPanel().addFocusListener(new FocusAdapter() {
 			@Override
 			public void focusLost(FocusEvent event) {

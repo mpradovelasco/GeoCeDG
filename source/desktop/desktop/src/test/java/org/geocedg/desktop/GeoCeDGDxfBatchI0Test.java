@@ -88,6 +88,8 @@ class GeoCeDGDxfBatchI0Test {
 	static final class RecordingUi implements GeoCeDGDxfBatchController.Ui {
 		volatile boolean answer = true;
 		volatile boolean answerAgain = true;
+		/** Thrown by a new acceptance (gate review F6), or null. */
+		volatile RuntimeException failAgain;
 		final AtomicInteger asks = new AtomicInteger();
 		final AtomicInteger again = new AtomicInteger();
 		final List<String> notices = new CopyOnWriteArrayList<>();
@@ -104,6 +106,9 @@ class GeoCeDGDxfBatchI0Test {
 			estimates.add(estimate);
 			if (later) {
 				again.incrementAndGet();
+				if (failAgain != null) {
+					throw failAgain;
+				}
 				return answerAgain;
 			}
 			return answer;
@@ -234,8 +239,21 @@ class GeoCeDGDxfBatchI0Test {
 						: app.getLinkedIsoABorder().getPaper().getLabelSimple());
 				f.put("isolated", app.isInsertionIsolated());
 				f.put("companions", undo.companionCount());
+				// BT-65 (section 12.12 G3, G4, G6): Undo temporary files, the system event
+				// queue, the recent-file list and the active frame instance
+				f.put("undoFiles", undoTemporaryFiles());
+				f.put("eventQueue", System.identityHashCode(
+						Toolkit.getDefaultToolkit().getSystemEventQueue()));
+				f.put("recentFiles", recentFiles());
+				GeoGebraFrame active = GeoGebraFrame.getActiveInstance();
+				f.put("activeFrame", active == null ? 0 : System.identityHashCode(active));
 				return new State(f, undo.getCommands());
 			});
+		}
+
+		/** @return the number of history commands */
+		int commandCount() {
+			return commands.size();
 		}
 
 		List<String> diff(State other) {
@@ -265,6 +283,22 @@ class GeoCeDGDxfBatchI0Test {
 		return out.toString();
 	}
 
+	/** @return the Undo temporary files of the inherited file states (G3) */
+	static int undoTemporaryFiles() {
+		File[] files = new File(System.getProperty("java.io.tmpdir")).listFiles(
+				(directory, name) -> name.startsWith("GeoGebraUndoInfo") && name.endsWith(".ggb"));
+		return files == null ? 0 : files.length;
+	}
+
+	/** @return the recent-file list of the application (BT-65) */
+	static List<String> recentFiles() {
+		List<String> out = new ArrayList<>();
+		for (int i = 0; i < org.geogebra.desktop.main.AppD.getFileListSize(); i++) {
+			out.add(String.valueOf(org.geogebra.desktop.main.AppD.getFromFileList(i)));
+		}
+		return out;
+	}
+
 	static String sha(String text) throws Exception {
 		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
 				.digest(text.getBytes(StandardCharsets.UTF_8)));
@@ -280,6 +314,14 @@ class GeoCeDGDxfBatchI0Test {
 		for (String key : List.of("scriptsBlocked", "undoActive", "activeView", "isolated")) {
 			assertEquals(before.fields().get(key), after.fields().get(key), key);
 		}
+		// BT-65: the original system event queue, the same recent files and active frame, and
+		// no Undo temporary file left beside the history (one per command kept or added)
+		for (String key : List.of("eventQueue", "recentFiles", "activeFrame")) {
+			assertEquals(before.fields().get(key), after.fields().get(key), key);
+		}
+		assertEquals((Integer) before.fields().get("undoFiles")
+				+ after.commandCount() - before.commandCount(), after.fields().get("undoFiles"),
+				"Undo temporary files: one per history command");
 	}
 
 	static void assertCompleteRestoration(State before, State after,
@@ -722,11 +764,79 @@ class GeoCeDGDxfBatchI0Test {
 				.getAWTEventListeners()) {
 			Object inner = listener instanceof java.awt.event.AWTEventListenerProxy proxy
 					? proxy.getListener() : listener;
-			inventory.add("awtListener|" + inner.getClass().getName());
+			String kind = awtListenerKind(inner.getClass().getName());
+			inventory.add("awtListener|" + inner.getClass().getName() + "|" + kind);
+			if (kind == null) {
+				violations.add("unclassified AWT listener: " + inner.getClass().getName());
+			}
 		}
 		for (Thread thread : Thread.getAllStackTraces().keySet()) {
-			inventory.add("thread|" + thread.getName() + "|daemon|" + thread.isDaemon());
+			inventory.add("thread|" + thread.getName() + "|daemon|" + thread.isDaemon() + "|"
+					+ threadKind(thread.getName()));
 		}
+		// S3 (gate review F4): the views coupled to the kernel, each classified
+		try {
+			java.lang.reflect.Field field = org.geogebra.common.kernel.Kernel.class
+					.getDeclaredField("views");
+			field.setAccessible(true);
+			List<?> views = new ArrayList<>((List<?>) field.get(app.getKernel()));
+			for (Object view : views) {
+				String kind = viewKind(view);
+				inventory.add("view|" + view.getClass().getName() + "|" + kind);
+				if (kind == null) {
+					violations.add("unclassified view: " + view.getClass().getName());
+				}
+			}
+		} catch (ReflectiveOperationException | RuntimeException failure) {
+			violations.add("views not enumerable: " + failure);
+		}
+		// the whole shortcut space through the process-wide GeoCeDG key dispatcher: nothing
+		// is consumed and the construction does not change
+		String construction = app.getKernel().getConstruction().getCurrentUndoXML(false)
+				.toString();
+		int[] modifiers = {0, KeyEvent.CTRL_DOWN_MASK,
+				KeyEvent.CTRL_DOWN_MASK | KeyEvent.SHIFT_DOWN_MASK, KeyEvent.ALT_DOWN_MASK,
+				KeyEvent.CTRL_DOWN_MASK | KeyEvent.ALT_DOWN_MASK, KeyEvent.SHIFT_DOWN_MASK};
+		List<Integer> codes = new ArrayList<>();
+		for (int code = KeyEvent.VK_A; code <= KeyEvent.VK_Z; code++) {
+			codes.add(code);
+		}
+		for (int code = KeyEvent.VK_0; code <= KeyEvent.VK_9; code++) {
+			codes.add(code);
+		}
+		for (int code = KeyEvent.VK_F1; code <= KeyEvent.VK_F12; code++) {
+			codes.add(code);
+		}
+		codes.addAll(List.of(KeyEvent.VK_DELETE, KeyEvent.VK_BACK_SPACE, KeyEvent.VK_ESCAPE,
+				KeyEvent.VK_ENTER, KeyEvent.VK_TAB, KeyEvent.VK_PLUS, KeyEvent.VK_MINUS,
+				KeyEvent.VK_EQUALS, KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_UP,
+				KeyEvent.VK_DOWN, KeyEvent.VK_PAGE_UP, KeyEvent.VK_PAGE_DOWN));
+		int consumed = 0;
+		for (int modifier : modifiers) {
+			for (int code : codes) {
+				if (app.dispatchKeyEvent(new KeyEvent(app.getMainComponent(), KeyEvent.KEY_PRESSED,
+						System.currentTimeMillis(), modifier, code, KeyEvent.CHAR_UNDEFINED))) {
+					consumed++;
+				}
+			}
+		}
+		boolean unchanged = construction.equals(app.getKernel().getConstruction()
+				.getCurrentUndoXML(false).toString());
+		inventory.add("keySpace|" + modifiers.length * codes.size() + "|consumed|" + consumed
+				+ "|constructionUnchanged|" + unchanged);
+		if (consumed > 0 || !unchanged) {
+			violations.add("a shortcut acted: " + consumed + " consumed, unchanged " + unchanged);
+		}
+		// the scripting API: reachable only through scripts, JavaScript listeners and
+		// external callers, all suspended (checked below)
+		int apiMethods = 0;
+		for (java.lang.reflect.Method method : app.getGgbApi().getClass().getMethods()) {
+			if (method.getDeclaringClass() != Object.class) {
+				apiMethods++;
+			}
+		}
+		inventory.add("api|" + app.getGgbApi().getClass().getName() + "|" + apiMethods
+				+ "|reached only by scripts and listeners");
 		try {
 			java.lang.reflect.Field enabled = org.geogebra.common.plugin.EventDispatcher.class
 					.getDeclaredField("listenersEnabled");
@@ -744,6 +854,82 @@ class GeoCeDGDxfBatchI0Test {
 		if (app.getKernel().isUndoActive() || !app.isBlockUpdateScripts()) {
 			violations.add("undo or scripts active");
 		}
+	}
+
+	/**
+	 * @param name AWT event listener class
+	 * @return its classification (presentation infrastructure that never mutates the
+	 *         document), or null when unclassified
+	 */
+	static String awtListenerKind(String name) {
+		if (name.contains("BasicLookAndFeel$AWTEventHelper")) {
+			return "look-and-feel popup closing";
+		}
+		if (name.contains("DockManagerD")) {
+			return "focus of a docked panel on a click";
+		}
+		if (name.contains("LightweightDispatcher")) {
+			return "dispatch to lightweight components";
+		}
+		if (name.startsWith("sun.awt.") || name.startsWith("javax.swing.")
+				|| name.startsWith("java.awt.")) {
+			return "JDK infrastructure";
+		}
+		return null;
+	}
+
+	/**
+	 * @param name thread name
+	 * @return its classification for the report
+	 */
+	static String threadKind(String name) {
+		if (name.startsWith("AWT-") || name.startsWith("Java2D") || name.equals("TimerQueue")
+				|| name.startsWith("Image ") || name.startsWith("Swing-Shell")) {
+			return "AWT/Swing";
+		}
+		if (name.equals("Reference Handler") || name.equals("Finalizer")
+				|| name.equals("Signal Dispatcher") || name.equals("Common-Cleaner")
+				|| name.equals("Attach Listener") || name.equals("Notification Thread")
+				|| name.equals("DestroyJavaVM") || name.equals("main")
+				|| name.startsWith("process reaper") || name.startsWith("ForkJoinPool")
+				|| name.startsWith("Keep-Alive")) {
+			return "JVM";
+		}
+		if (name.startsWith("geocedg-dxf-batch-") || name.startsWith("dxf-batch-")) {
+			return "batch (token-carrying)";
+		}
+		if (name.startsWith("Test worker") || name.startsWith("/127.0.0.1")
+				|| name.startsWith("junit") || name.contains("Gradle")) {
+			return "test host";
+		}
+		return "other (no document access found)";
+	}
+
+	/**
+	 * @param view a view registered with the kernel
+	 * @return its classification, or null when unclassified
+	 */
+	static String viewKind(Object view) {
+		if (view instanceof org.geogebra.common.euclidian.EuclidianView) {
+			return "display; input through the controller: modal-blocked, tools refused";
+		}
+		if (view instanceof org.geogebra.common.gui.view.algebra.AlgebraView) {
+			return "display; input bar modal-blocked";
+		}
+		if (view instanceof org.geogebra.common.plugin.EventDispatcher) {
+			return "kernel event dispatcher (scripts, JavaScript and Java listeners): disabled";
+		}
+		String name = view.getClass().getName();
+		if (name.contains("ConstructionTableData") || name.contains("ConstructionProtocol")) {
+			return "Construction Protocol rows; add/remove notifications suspended";
+		}
+		if (name.contains("Spreadsheet") || name.contains("Properties") || name.contains("CAS")
+				|| name.contains("Probability") || name.contains("DataAnalysis")
+				|| name.contains("Layer") || name.contains("Inspection")
+				|| name.contains("Navigation") || name.contains("Toolbar")) {
+			return "display; input modal-blocked";
+		}
+		return null;
 	}
 
 	/**

@@ -7,11 +7,16 @@ package org.geocedg.desktop;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.IntConsumer;
+
+import javax.swing.Timer;
 
 import org.geocedg.common.importer.dxf.approximation.DxfConversionSessionReport;
 import org.geocedg.common.importer.dxf.approximation.DxfReferenceConversionService;
 import org.geocedg.common.importer.dxf.batch.DxfBatchEntity;
 import org.geocedg.common.importer.dxf.batch.DxfBatchOutcome;
+import org.geogebra.common.main.undo.UndoCommand;
+import org.geogebra.common.util.debug.Log;
 import org.geogebra.desktop.gui.app.GeoGebraFrame;
 
 /**
@@ -28,17 +33,23 @@ final class GeoCeDGDxfBatchPreparation {
 
 	private final AppGeoCeDG app;
 	private final List<DxfBatchEntity> entities;
+	private final IntConsumer beforePrepare;
 	private AppGeoCeDG helper;
 	private DxfReferenceConversionService service;
 	private int next;
+	private static final int UNDO_RETRY_MS = 50;
+	private static final int UNDO_RETRIES = 200;
 
 	/**
 	 * @param app live document (owner of the helper)
 	 * @param entities constructible entities, in file order
+	 * @param beforePrepare fault seam of the tests, called with each entity index
 	 */
-	GeoCeDGDxfBatchPreparation(AppGeoCeDG app, List<DxfBatchEntity> entities) {
+	GeoCeDGDxfBatchPreparation(AppGeoCeDG app, List<DxfBatchEntity> entities,
+			IntConsumer beforePrepare) {
 		this.app = Objects.requireNonNull(app, "app");
 		this.entities = List.copyOf(entities);
+		this.beforePrepare = Objects.requireNonNull(beforePrepare, "beforePrepare");
 	}
 
 	/**
@@ -73,6 +84,7 @@ final class GeoCeDGDxfBatchPreparation {
 		long start = System.nanoTime();
 		while (next < entities.size()) {
 			DxfBatchEntity entity = entities.get(next);
+			beforePrepare.accept(next);
 			DxfReferenceConversionService.BatchCreation creation = service.createForBatch(
 					entity.stored(), entity.data(), entity.fit());
 			if (creation.isSuccess()) {
@@ -106,7 +118,48 @@ final class GeoCeDGDxfBatchPreparation {
 			AppGeoCeDG released = helper;
 			helper = null;
 			service = null;
+			deleteUndoStates(released);
 			app.releaseInsertionHelper(released);
+		}
+	}
+
+	/**
+	 * Section 12.12 G3 and G4 (gate review, BT-65): the helper stored its initial Undo state
+	 * in a temporary file when it was created; the file is deleted with the helper. A store
+	 * still pending is waited for by a timer of the event thread, never on it.
+	 *
+	 * @param released the helper being released
+	 */
+	static void deleteUndoStates(AppGeoCeDG released) {
+		if (!(released.getKernel().getConstruction().getUndoManager()
+				instanceof GeoCeDGUndoManager undo)) {
+			return;
+		}
+		if (undo.isQuiescent()) {
+			deleteCommands(undo);
+			return;
+		}
+		int[] attempts = {0};
+		Timer retry = new Timer(UNDO_RETRY_MS, null);
+		retry.addActionListener(event -> {
+			if (undo.isQuiescent() || ++attempts[0] >= UNDO_RETRIES) {
+				retry.stop();
+				deleteCommands(undo);
+			}
+		});
+		retry.start();
+	}
+
+	private static void deleteCommands(GeoCeDGUndoManager undo) {
+		synchronized (undo) {
+			for (UndoCommand command : undo.getCommands()) {
+				try {
+					command.delete();
+				} catch (RuntimeException failure) {
+					Log.debug(failure);
+				}
+			}
+			undo.clearUndoInfo();
 		}
 	}
 

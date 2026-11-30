@@ -305,6 +305,18 @@ final class GeoCeDGDxfBatchController {
 		}
 		token = generation;
 		state = State.PROCESSING;
+		try {
+			startAccepted(records);
+		} catch (RuntimeException | Error failure) {
+			// once the guard is open every failure reaches a terminal state, so that the
+			// guard, the suspended animations and the progress dialog are released (gate
+			// review F2: a resource error in the candidate, the digest or the thread start)
+			unexpected(failure);
+		}
+	}
+
+	private void startAccepted(List<DxfSplineReference> records) {
+		faults.afterGuardOpened();
 		// from the acceptance: animations, playback and timers suspended (section 5.3)
 		animationWasRunning = app.getKernel().getAnimationManager().isRunning();
 		if (animationWasRunning) {
@@ -391,13 +403,16 @@ final class GeoCeDGDxfBatchController {
 	// ------------------------------------------------ step 3 (worker, pure)
 
 	private void compute(long myToken) {
+		Runnable next;
 		try {
 			DxfBatchComputation done = DxfBatchComputation.compute(candidate.added(), options,
 					cancel::get);
-			post(myToken, () -> computed(done));
+			next = () -> computed(done);
 		} catch (RuntimeException | Error failure) {
-			post(myToken, () -> unexpected(failure));
+			next = () -> unexpected(failure);
 		}
+		// a failure to post (lack of memory) is retried, as for the recovery verification
+		postRetrying(myToken, next);
 	}
 
 	private void computed(DxfBatchComputation done) {
@@ -411,7 +426,8 @@ final class GeoCeDGDxfBatchController {
 		}
 		state = State.PREPARING;
 		long start = System.nanoTime();
-		preparation = new GeoCeDGDxfBatchPreparation(app, done.constructible());
+		preparation = new GeoCeDGDxfBatchPreparation(app, done.constructible(),
+				faults::beforePrepare);
 		preparation.open(candidate);
 		timed("helper.create", start);
 		progress.show(State.PREPARING, 0, preparation.total());
@@ -425,8 +441,12 @@ final class GeoCeDGDxfBatchController {
 		}
 		State previous = state;
 		state = State.AWAITING_ACCEPTANCE;
-		boolean yes = ui.accept(app, later, true);
-		state = previous;
+		boolean yes;
+		try {
+			yes = ui.accept(app, later, true);
+		} finally {
+			state = previous;
+		}
 		if (!yes) {
 			if (transaction != null && state == State.CONFIRMING) {
 				return false;
@@ -556,22 +576,32 @@ final class GeoCeDGDxfBatchController {
 	 * that the batch still reaches its terminal state and releases the guard.
 	 */
 	private void deliver(long myToken, Runnable body) {
+		if (postRetrying(myToken, body)) {
+			recoveryPosted.set(true);
+		}
+	}
+
+	/**
+	 * Posts the result of a worker thread, retrying a failure to post (lack of memory).
+	 *
+	 * @return whether the result was posted
+	 */
+	private boolean postRetrying(long myToken, Runnable body) {
 		for (int attempt = 1; attempt <= DELIVERY_ATTEMPTS; attempt++) {
 			try {
 				post(myToken, body);
-				recoveryPosted.set(true);
-				return;
+				return true;
 			} catch (RuntimeException | Error failure) {
-				Log.error("DXF batch: the recovery verification result was not posted: "
-						+ failure);
+				Log.error("DXF batch: a worker result was not posted: " + failure);
 			}
 			try {
 				Thread.sleep(200);
 			} catch (InterruptedException interrupted) {
 				Thread.currentThread().interrupt();
-				return;
+				return false;
 			}
 		}
+		return false;
 	}
 
 	private void recoveryVerified(GeoCeDGDxfBatchTransaction.RecoveryArchive archive,
@@ -706,8 +736,12 @@ final class GeoCeDGDxfBatchController {
 		}
 		state = State.AWAITING_ACCEPTANCE;
 		DxfBatchEstimate later = accepted.withAcceptedConfirmation(projected);
-		boolean yes = ui.accept(app, later, true);
-		state = State.CONFIRMING;
+		boolean yes;
+		try {
+			yes = ui.accept(app, later, true);
+		} finally {
+			state = State.CONFIRMING;
+		}
 		if (yes) {
 			accepted = later;
 		}
@@ -724,7 +758,10 @@ final class GeoCeDGDxfBatchController {
 		}
 		GeoCeDGDxfBatchCompanion companion = new GeoCeDGDxfBatchCompanion(
 				app.getDxfReferenceSession(), app::referenceStorePolicy,
-				refusal -> ui.notice(app, app.layerText("DxfBatch.Redo." + refusal)),
+				// a refused Redo is reported after the Undo manager's monitor is released: a
+				// modal notice shown under it would block every store (gate review F8)
+				refusal -> SwingUtilities.invokeLater(() -> ui.notice(app,
+						app.layerText("DxfBatch.Redo." + refusal))),
 				candidate.added());
 		long start = System.nanoTime();
 		try {
@@ -864,15 +901,23 @@ final class GeoCeDGDxfBatchController {
 			}
 			return;
 		}
-		if (state == State.CONFIRMING || state == State.FINALIZING) {
+		if (transaction != null && transaction.isBegun()) {
+			// the history is detached: whatever the interface state, only the certified
+			// restoration may end the batch (gate review F6)
 			restore(why, String.valueOf(failure));
 			return;
 		}
-		closePreparation();
-		if (transaction != null) {
-			releaseRecovery();
+		try {
+			closePreparation();
+			if (transaction != null) {
+				releaseRecovery();
+			}
+		} catch (RuntimeException | Error secondary) {
+			Log.error("DXF batch: while refusing: " + secondary);
+		} finally {
+			// nothing was mutated: refused, and the guard is always released
+			finish(State.REFUSED, why, String.valueOf(failure));
 		}
-		finish(State.REFUSED, why, String.valueOf(failure));
 	}
 
 	private void refuse(DxfBatchCause why, @CheckForNull String text) {

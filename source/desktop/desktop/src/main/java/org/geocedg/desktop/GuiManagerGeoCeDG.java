@@ -202,6 +202,8 @@ final class GuiManagerGeoCeDG extends GuiManager3D {
 		Graphics2View(EuclidianController controller, boolean[] showAxis,
 				boolean showGrid, int viewId, EuclidianSettings settings) {
 			super(controller, showAxis, showGrid, viewId, settings);
+			// the drop route consults the central transaction guard (section 12.11)
+			getJPanel().setTransferHandler(new GeoCeDGEuclidianViewTransferHandler(this));
 		}
 
 		@Override
