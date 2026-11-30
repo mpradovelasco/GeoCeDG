@@ -109,6 +109,11 @@ Scripts, oyentes JavaScript y API: §2, escenario de API.
   aísla con exclusividad afirmada y se compensa: todas las salidas `compensated=true` en D y W.
 - Undo y Redo del lote confirmado conservan el comportamiento heredado (deuda O-23).
 
+> Nota (2026-11-30, puerta I0 → I1): desde O1-B (contrato revisión 12) el preflight del archivo de
+> recuperación se ejecuta en una JVM separada y no toca el índice de color del proceso vivo; la única
+> carga nativa compensada es la de la restauración. Los casos BT-64 (d), (e), (f) y BT-65 tienen ya
+> pruebas registradas: véase el [registro de la puerta](pre_g9b_maint_a_dxf_batch_i0_i1_gate_record.md).
+
 ## 6. Sucesos acotados sin Cancel (§12.9, BT-59)
 
 `GeoCeDGDxfBatchController.timings()` mide cada suceso (recuento | máximo ms | total ms).
@@ -318,6 +323,11 @@ Conclusión: la puerta I0 → I1 queda pendiente sólo de la decisión del autor
 registro de las pruebas W en una selección PHASE con su ejecución. El agente no la declara superada.
 
 ## 11. Limitaciones y trabajo de I1
+
+> Nota (2026-11-30, puerta I0 → I1): BT-33, BT-67 y BT-70 y el registro PHASE de las pruebas W ya no
+> son trabajo pendiente; los cerró la corrección I0-R5 y los recoge el
+> [registro de la puerta](pre_g9b_maint_a_dxf_batch_i0_i1_gate_record.md). El resto de esta sección sigue
+> asignado a I1.
 
 Asignados a I1 de forma explícita por la revisión de I0:
 

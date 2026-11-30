@@ -5049,3 +5049,45 @@ aprobaciones ni resultados anteriores.
   Sin push, promoción a `main`, etiquetas, releases ni paquetes publicados; `selfApproved=false`.
 
 Referencia: [registro O1-B](../validation/pre_g9b_maint_a_dxf_batch_o1b_record.md).
+
+## 2026-11-30 — PRE-G9B-MAINT-A-DXF-BATCH: puerta I0 → I1
+
+Registro aditivo por la autorización del autor del 2026-11-30 («Continuación autorizada de la
+puerta I0 → I1»). No altera fechas, aprobaciones ni resultados anteriores.
+
+- **Registro PHASE** `PRE-G9B-MAINT-A-DXF-BATCH` (`bf46c6c2`) con las pruebas de ventana real en la
+  selección, e inventario JUnit renovado por los productores oficiales.
+- **Primera revisión independiente:** sin defectos de aislamiento, rollback ni Undo, pero la puerta no
+  se cumplía (F1 MATERIAL: el nivel W no recorría las rutas reales; F2–F4 SIGNIFICANT).
+- **Correcciones I0-R5**, dentro del diseño (`676f4e68`, `2e19e87c`, `df7ca2f7`):
+  - toda falla con la guarda abierta llega a un estado terminal, y la restauración certificada
+    termina siempre lo que empieza;
+  - la frescura entre porciones compara también el recuento de objetos;
+  - la ruta de soltar de las vistas Gráficos consulta la guarda central;
+  - el Cancelar retirado de la fase final responde a un clic «use Deshacer»;
+  - se borra el archivo de Undo del anfitrión auxiliar, que quedaba en disco tras cada lote.
+
+  Pruebas nuevas: `GeoCeDGDxfBatchGateTest` (D) y `GeoCeDGDxfBatchRoutesWindowTest` (W: menú y
+  diálogos reales, rutas con el anfitrión vivo y con objetos provisionales, dos ventanas, Cancelar
+  por clic real en cinco momentos, Deshacer, Rehacer y Guardar por menú, reapertura en otra ventana).
+- **Segunda revisión independiente y seguimiento:** sin hallazgos MATERIAL ni SIGNIFICANT abiertos;
+  los menores pasan a I1.
+- **Fallos preexistentes:** `PreG9BCu2AuthorModelConsumerTest` falla igual en `main`; el diagnóstico
+  Revision3 pasa con el archivo del autor. Ninguno afecta a DXF-BATCH.
+- **Candidato** `089ce4cd` (árbol `c3937099`): STATIC, PHASE e INTEGRATION aceptadas; INFRA_UNIT
+  rechazada sólo por el pin preexistente de `assets-manifest.yml`. Diagnóstico nuevo: Checkstyle de
+  las pruebas Desktop se queda sin memoria en esta rama (en `main` no); pasa a I1.
+- **Stash:** las tres entradas `o1b-docs-during-static-*` se conservan, porque contienen líneas que no
+  están en ningún commit.
+- **Estado de salida:** «DXF-BATCH-I0 — VERTICAL PILOT VERIFIED — IMPLEMENTATION CONTINUATION
+  AUTHORIZED»; por la autorización, I1 continúa sin otra aprobación intermedia.
+- **Se conservan:**
+  - versión `1.2.2`;
+  - `FINAL = NOT EXECUTED`;
+  - `INFRA_UNIT = REJECTED` por el pin preexistente;
+  - G9B `DESIGNED — NOT AUTHORIZED`.
+
+  Sin push, promoción a `main`, etiquetas, releases ni paquetes; `selfApproved=false`.
+
+Referencias: [registro de la puerta](../validation/pre_g9b_maint_a_dxf_batch_i0_i1_gate_record.md),
+contrato `cedg-dxf-batch-import/v1` revisión 13 y matriz revisión 12.
