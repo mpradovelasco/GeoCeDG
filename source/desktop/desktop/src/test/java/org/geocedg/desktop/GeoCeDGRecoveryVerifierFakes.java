@@ -171,6 +171,17 @@ public final class GeoCeDGRecoveryVerifierFakes {
 		}
 	}
 
+	/** Answers VALID with a detail outside printable ASCII. */
+	public static final class NonAsciiDetail {
+		/** @param args the private directory */
+		public static void main(String[] args) throws Exception {
+			JSONObject object = response(args[0], "VALID");
+			object.put("detail", "caf" + (char) 0xe9);
+			write(args[0], object.toString());
+			System.exit(0);
+		}
+	}
+
 	/** Answers VALID for a document that is not the live one. */
 	public static final class ForeignDocument {
 		/** @param args the private directory */

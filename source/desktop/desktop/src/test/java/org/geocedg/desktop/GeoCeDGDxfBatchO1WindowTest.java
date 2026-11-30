@@ -267,6 +267,8 @@ class GeoCeDGDxfBatchO1WindowTest {
 		assertEquals("true", r.get("verifierRunning"), r.toString());
 		assertEquals("true", r.get("cancelClicked"), r.toString());
 		assertEquals("CANCELLED/CANCELLED", r.get("cancelState"), r.toString());
+		assertTrue(r.get("cancelOutcome").contains("detail=during the verification"),
+				r.get("cancelOutcome"));
 		assertTrue(r.get("cancelOutcome").startsWith("Outcome[kind=CANCELLED"),
 				r.get("cancelOutcome"));
 		assertEquals("true", r.get("cancelConstructionUnchanged"));

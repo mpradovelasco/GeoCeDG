@@ -54,6 +54,9 @@ public final class GeoCeDG {
 			startClassicDiagnostic(effectiveArguments);
 			return;
 		}
+		// DXF-BATCH O1-B: private directories of recovery verifications whose GeoCeDG ended
+		// before removing them (a copy of a document) are removed in the background
+		GeoCeDGRecoveryVerifier.sweepAbandonedInBackground();
 		CommandLineArguments parsedArguments = new CommandLineArguments(
 				effectiveArguments);
 		if (!parsedArguments.containsArg("settingsfile")) {

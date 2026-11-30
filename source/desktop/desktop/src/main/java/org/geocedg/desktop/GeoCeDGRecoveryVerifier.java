@@ -7,7 +7,6 @@ package org.geocedg.desktop;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryPoolMXBean;
 import java.lang.management.MemoryType;
@@ -17,16 +16,17 @@ import java.nio.charset.Charset;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -36,6 +36,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.annotation.CheckForNull;
@@ -61,8 +62,9 @@ import org.geogebra.desktop.util.LoggerD;
  * protocol error, insufficient memory, launch failure) and a Cancel are reported as failures
  * that leave the document untouched. The process tree ends with the call; the verifier also
  * ends by itself when the live process that asked, or the process that hosts it, ends. The
- * private directory is removed with the call, by the verifier when the live process ended, or
- * by the next verification. There is no time limit: the caller's Cancel ends the wait.
+ * private directory, whose name carries the identity of the live process, is removed with the
+ * call, by the verifier when the live process ended, or by a later sweep (at start-up and
+ * before each verification). There is no time limit: the caller's Cancel ends the wait.
  */
 final class GeoCeDGRecoveryVerifier {
 	/** First argument of {@link GeoCeDG#main} that selects the verifier. */
@@ -72,20 +74,30 @@ final class GeoCeDGRecoveryVerifier {
 	static final String REQUEST = "request.json";
 	static final String RESPONSE = "response.json";
 	static final String ARCHIVE = "archive.cedg";
-	/** Name prefix of the private directory of a verification, in the user temporary folder. */
+	/**
+	 * Name prefix of the private directory of a verification, in the user temporary folder;
+	 * the name continues with the process id and the start of the live process.
+	 */
 	static final String DIRECTORY_PREFIX = "geocedg-recovery-";
 	/** Exit code of a verifier that wrote its response. */
 	static final int EXIT_ANSWERED = 0;
-	/** Exit code of a verifier that ran out of memory (after trying to answer). */
-	static final int EXIT_OUT_OF_MEMORY = 3;
+	/**
+	 * Exit code of a verifier that ran out of memory (after trying to answer); distinct from
+	 * the codes of the Java launcher and of a native abort.
+	 */
+	static final int EXIT_OUT_OF_MEMORY = 87;
 	/** Exit code of a verifier that could not answer, or that ended with its owner or host. */
 	static final int EXIT_UNANSWERED = 2;
 	private static final int MAX_MESSAGE_BYTES = 64 * 1024;
 	private static final int MAX_DETAIL_CHARS = 512;
 	private static final long POLL_MILLIS = 20;
-	/** Age after which a private directory without a readable request is abandoned. */
-	private static final long STALE_MILLIS = TimeUnit.MINUTES.toMillis(10);
+	/** Age after which a private directory whose name names no process is abandoned. */
+	private static final long UNOWNED_STALE_MILLIS = TimeUnit.HOURS.toMillis(24);
+	/** Tolerance of a process start compared between two processes (clock granularity). */
+	private static final long START_TOLERANCE_MILLIS = 1000;
 	private static final int DELETE_ATTEMPTS = 5;
+	private static final Pattern OWNED_DIRECTORY = Pattern.compile(
+			Pattern.quote(DIRECTORY_PREFIX) + "([0-9]{1,18})-([0-9]{1,18})-.*");
 	private static final Pattern SHA256 = Pattern.compile("[0-9a-f]{64}");
 	private static final Pattern OPERATION_ID = Pattern.compile("[A-Za-z0-9._-]{1,128}");
 	private static final Set<String> REQUEST_KEYS = Set.of("protocol", "operationId",
@@ -242,8 +254,18 @@ final class GeoCeDGRecoveryVerifier {
 	private static Optional<ProcessHandle> process(long pid, long startMillis) {
 		return ProcessHandle.of(pid).filter(ProcessHandle::isAlive).filter(process -> {
 			long started = startMillis(process);
-			return startMillis == 0 || started == 0 || started == startMillis;
+			return startMillis == 0 || started == 0
+					|| Math.abs(started - startMillis) <= START_TOLERANCE_MILLIS;
 		});
+	}
+
+	/**
+	 * @param pid process id of the live process
+	 * @param startMillis its start, or 0
+	 * @return the name prefix of its private directories
+	 */
+	static String directoryPrefix(long pid, long startMillis) {
+		return DIRECTORY_PREFIX + pid + "-" + startMillis + "-";
 	}
 
 	/** How the separate JVM is started (tests start other entry points). */
@@ -277,9 +299,15 @@ final class GeoCeDGRecoveryVerifier {
 		clearJavaEnvironment(builder);
 		String heap = heapOption(heapBytes);
 		builder.environment().put("JAVA_TOOL_OPTIONS", (heap == null ? "" : heap + " ")
-				+ "\"-Djava.io.tmpdir=" + directory + "\"");
+				+ "\"-Djava.io.tmpdir=" + directory + "\" \"" + errorFileOption(directory)
+				+ "\"");
 		return builder.start();
 	};
+
+	/** A crash log of the separate JVM stays in its private directory. */
+	private static String errorFileOption(Path directory) {
+		return "-XX:ErrorFile=" + directory.resolve("hs_err_%p.log");
+	}
 
 	/**
 	 * A launch through the current Java runtime.
@@ -302,6 +330,7 @@ final class GeoCeDGRecoveryVerifier {
 				arguments.add(heap);
 			}
 			arguments.add("-Djava.io.tmpdir=" + directory);
+			arguments.add(errorFileOption(directory));
 			arguments.addAll(extraOptions);
 			arguments.addAll(GeoCeDGClassicDiagnosticLaunch.moduleAccessOptions(
 					ManagementFactory.getRuntimeMXBean().getInputArguments()));
@@ -357,7 +386,7 @@ final class GeoCeDGRecoveryVerifier {
 	 * the calling thread, never the event thread, until the verifier ends or the caller
 	 * cancels; the process tree is gone when this returns, and the private directory is
 	 * removed then or as soon as the process ends. The private directories of earlier
-	 * verifications whose live process ended are removed first.
+	 * verifications whose live process ended are removed meanwhile, on another thread.
 	 *
 	 * @param archive archive bytes (never changed)
 	 * @param request request of this archive
@@ -371,14 +400,16 @@ final class GeoCeDGRecoveryVerifier {
 			throw new IllegalStateException("the verification never blocks the event thread");
 		}
 		long start = System.nanoTime();
-		sweepAbandoned();
+		sweepAbandonedInBackground();
 		Path directory;
 		try {
-			directory = Files.createTempDirectory(DIRECTORY_PREFIX);
+			directory = Files.createTempDirectory(
+					directoryPrefix(Owner.PID, Owner.START_MILLIS));
 		} catch (IOException failure) {
 			return Outcome.of(Kind.LAUNCH_FAILED, "private directory: " + failure, -1, 0);
 		}
 		Process process = null;
+		boolean interrupted = false;
 		try {
 			Files.write(directory.resolve(ARCHIVE), archive, StandardOpenOption.CREATE_NEW);
 			Files.writeString(directory.resolve(REQUEST), request.json(),
@@ -399,8 +430,9 @@ final class GeoCeDGRecoveryVerifier {
 			return read(directory, request, process.exitValue(), millis(start));
 		} catch (IOException failure) {
 			return Outcome.of(Kind.LAUNCH_FAILED, String.valueOf(failure), -1, millis(start));
-		} catch (InterruptedException interrupted) {
-			Thread.currentThread().interrupt();
+		} catch (InterruptedException interruption) {
+			// the flag is restored after the process tree ended, which waits
+			interrupted = true;
 			return Outcome.of(Kind.CANCELLED, "interrupted", -1, millis(start));
 		} finally {
 			if (process != null && process.isAlive()) {
@@ -410,6 +442,9 @@ final class GeoCeDGRecoveryVerifier {
 				process.onExit().thenRun(() -> deleteDirectory(directory, DELETE_ATTEMPTS));
 			} else {
 				deleteDirectory(directory, DELETE_ATTEMPTS);
+			}
+			if (interrupted) {
+				Thread.currentThread().interrupt();
 			}
 		}
 	}
@@ -431,7 +466,7 @@ final class GeoCeDGRecoveryVerifier {
 			if (!PROTOCOL.equals(text(object, "protocol"))
 					|| !request.operationId().equals(text(object, "operationId"))
 					|| !request.archiveSha256().equals(text(object, "archiveSha256"))
-					|| detail.length() > MAX_DETAIL_CHARS
+					|| !boundedDetail(detail).equals(detail)
 					|| (answer == Answer.OUT_OF_MEMORY) != (exitCode == EXIT_OUT_OF_MEMORY)
 					|| (answer != Answer.OUT_OF_MEMORY && exitCode != EXIT_ANSWERED)) {
 				return Outcome.of(Kind.PROTOCOL_ERROR, "response does not match the request"
@@ -469,19 +504,37 @@ final class GeoCeDGRecoveryVerifier {
 		}
 	}
 
+	/** Runs {@link #sweepAbandoned} on a daemon thread (at start-up, before a verification). */
+	static void sweepAbandonedInBackground() {
+		Thread sweep = new Thread(GeoCeDGRecoveryVerifier::sweepAbandoned,
+				"geocedg-recovery-sweep");
+		sweep.setDaemon(true);
+		sweep.setPriority(Thread.MIN_PRIORITY);
+		sweep.start();
+	}
+
 	/**
 	 * Removes the private directories of earlier verifications whose live process ended (it
-	 * died before removing them): those whose request names a process that is no longer
-	 * alive, and those without a readable request older than {@link #STALE_MILLIS}.
+	 * died before removing them): plain directories whose name names a process that is no
+	 * longer alive, and plain directories whose name names no process, after
+	 * {@link #UNOWNED_STALE_MILLIS}. Links, junctions and files are never touched, and the
+	 * directories of a live GeoCeDG, whatever its version, are kept.
 	 */
 	static void sweepAbandoned() {
 		List<Path> abandoned = new ArrayList<>();
-		try (DirectoryStream<Path> directories = Files.newDirectoryStream(
+		try (DirectoryStream<Path> entries = Files.newDirectoryStream(
 				Path.of(System.getProperty("java.io.tmpdir")), DIRECTORY_PREFIX + "*")) {
-			for (Path directory : directories) {
-				if (Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)
-						&& abandoned(directory)) {
-					abandoned.add(directory);
+			for (Path entry : entries) {
+				BasicFileAttributes attributes;
+				try {
+					attributes = Files.readAttributes(entry, BasicFileAttributes.class,
+							LinkOption.NOFOLLOW_LINKS);
+				} catch (IOException gone) {
+					continue;
+				}
+				if (attributes.isDirectory() && !attributes.isOther()
+						&& !attributes.isSymbolicLink() && abandoned(entry, attributes)) {
+					abandoned.add(entry);
 				}
 			}
 		} catch (IOException | RuntimeException failure) {
@@ -490,23 +543,19 @@ final class GeoCeDGRecoveryVerifier {
 		abandoned.forEach(directory -> deleteDirectory(directory, 1));
 	}
 
-	private static boolean abandoned(Path directory) {
-		try {
-			Request request = Request.parse(GeoCeDGExpertWorker.readBounded(
-					directory.resolve(REQUEST), MAX_MESSAGE_BYTES));
-			return process(request.ownerPid(), request.ownerStartMillis()).isEmpty();
-		} catch (IOException unreadable) {
-			try {
-				return Files.getLastModifiedTime(directory, LinkOption.NOFOLLOW_LINKS)
-						.toMillis() < System.currentTimeMillis() - STALE_MILLIS;
-			} catch (IOException gone) {
-				return false;
-			}
+	private static boolean abandoned(Path directory, BasicFileAttributes attributes) {
+		Matcher owner = OWNED_DIRECTORY.matcher(directory.getFileName().toString());
+		if (owner.matches()) {
+			return process(Long.parseLong(owner.group(1)), Long.parseLong(owner.group(2)))
+					.isEmpty();
 		}
+		return attributes.lastModifiedTime().toMillis()
+				< System.currentTimeMillis() - UNOWNED_STALE_MILLIS;
 	}
 
 	/**
-	 * @param directory directory to remove with its content (links are removed, not followed)
+	 * @param directory directory to remove with its content; a link or a junction inside is
+	 *            removed itself, never entered
 	 * @param attempts attempts, 100 ms apart (a scanner may hold a file for a moment)
 	 * @return whether it is gone
 	 */
@@ -520,20 +569,55 @@ final class GeoCeDGRecoveryVerifier {
 					return false;
 				}
 			}
-			try (var paths = Files.walk(directory)) {
-				for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
-					Files.deleteIfExists(path);
-				}
+			try {
+				Files.walkFileTree(directory, new TreeRemoval());
 				return true;
-			} catch (NoSuchFileException gone) {
-				return true;
-			} catch (IOException | UncheckedIOException failure) {
+			} catch (IOException failure) {
 				if (attempt == attempts) {
 					Log.debug("recovery verifier: directory not removed: " + failure);
 				}
 			}
 		}
 		return false;
+	}
+
+	/** Removes a tree without following a link or a junction (an "other" directory). */
+	private static final class TreeRemoval extends SimpleFileVisitor<Path> {
+		@Override
+		public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes)
+				throws IOException {
+			if (attributes.isOther()) {
+				Files.deleteIfExists(directory);
+				return FileVisitResult.SKIP_SUBTREE;
+			}
+			return FileVisitResult.CONTINUE;
+		}
+
+		@Override
+		public FileVisitResult visitFile(Path file, BasicFileAttributes attributes)
+				throws IOException {
+			Files.deleteIfExists(file);
+			return FileVisitResult.CONTINUE;
+		}
+
+		@Override
+		public FileVisitResult visitFileFailed(Path file, IOException failure)
+				throws IOException {
+			if (failure instanceof NoSuchFileException) {
+				return FileVisitResult.CONTINUE;
+			}
+			throw failure;
+		}
+
+		@Override
+		public FileVisitResult postVisitDirectory(Path directory, IOException failure)
+				throws IOException {
+			if (failure != null && !(failure instanceof NoSuchFileException)) {
+				throw failure;
+			}
+			Files.deleteIfExists(directory);
+			return FileVisitResult.CONTINUE;
+		}
 	}
 
 	private static long millis(long startNanos) {
@@ -584,8 +668,9 @@ final class GeoCeDGRecoveryVerifier {
 	/**
 	 * Reads one flat JSON object strictly (RFC 8259, restricted to what the protocol uses):
 	 * valid UTF-8; string, non-negative integer, boolean and null values only; no duplicate
-	 * keys, no other separator than {@code :} and {@code ,}, no control character in a
-	 * string, nothing after the object; exactly the given keys.
+	 * keys, no other separator than {@code :} and {@code ,}, no control character (escaped or
+	 * not) and no unpaired surrogate in a string, nothing after the object; exactly the given
+	 * keys.
 	 */
 	static Map<String, Object> strictObject(byte[] raw, Set<String> keys) throws IOException {
 		String json;
@@ -688,7 +773,7 @@ final class GeoCeDGRecoveryVerifier {
 			while (true) {
 				char ch = next();
 				if (ch == '"') {
-					return out.toString();
+					return checked(out.toString());
 				}
 				if (ch < 0x20) {
 					throw new IOException("control character in a string at " + (at - 1));
@@ -709,6 +794,22 @@ final class GeoCeDGRecoveryVerifier {
 				default -> throw new IOException("invalid escape at " + (at - 1));
 				}
 			}
+		}
+
+		/** @return the string, if it has no control character and no unpaired surrogate */
+		private String checked(String value) throws IOException {
+			for (int i = 0; i < value.length(); i++) {
+				char ch = value.charAt(i);
+				boolean paired = Character.isHighSurrogate(ch) && i + 1 < value.length()
+						&& Character.isLowSurrogate(value.charAt(i + 1));
+				if (ch < 0x20 || ch == 0x7f || (Character.isSurrogate(ch) && !paired)) {
+					throw new IOException("control character or unpaired surrogate in a string");
+				}
+				if (paired) {
+					i++;
+				}
+			}
+			return value;
 		}
 
 		private char hex() throws IOException {
@@ -799,6 +900,8 @@ final class GeoCeDGRecoveryVerifier {
 		int code;
 		try {
 			code = run(args, DocumentArchivePreflight::validate);
+		} catch (OutOfMemoryError oom) {
+			code = EXIT_OUT_OF_MEMORY;
 		} catch (Exception | Error unexpected) {
 			code = EXIT_UNANSWERED;
 		}
@@ -911,12 +1014,23 @@ final class GeoCeDGRecoveryVerifier {
 			return;
 		}
 		owner.get().onExit().thenRun(() -> abandon(directory));
-		ProcessHandle.current().parent().ifPresent(host -> host.onExit().thenRun(() -> {
+		Optional<ProcessHandle> host;
+		try {
+			host = ProcessHandle.current().parent();
+		} catch (UnsupportedOperationException unknown) {
+			return;
+		}
+		if (host.isEmpty()) {
+			// the host already ended (a Cancel raced the start): nobody waits for an answer
+			Runtime.getRuntime().halt(EXIT_UNANSWERED);
+			return;
+		}
+		host.get().onExit().thenRun(() -> {
 			if (process(request.ownerPid(), request.ownerStartMillis()).isEmpty()) {
 				abandon(directory);
 			}
 			Runtime.getRuntime().halt(EXIT_UNANSWERED);
-		}));
+		});
 	}
 
 	private static void abandon(Path directory) {

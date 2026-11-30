@@ -291,13 +291,13 @@ final class GeoCeDGDxfBatchTransaction {
 	 *
 	 * @param archive written archive
 	 * @param outcome verification outcome
+	 * @param bytesDigest SHA-256 of the archive bytes after the verification
 	 * @throws BatchFailure {@code BATCH_RECOVERY_SNAPSHOT_FAILED}; nothing was mutated
 	 */
-	void acceptRecovery(RecoveryArchive archive, GeoCeDGRecoveryVerifier.Outcome outcome)
-			throws BatchFailure {
+	void acceptRecovery(RecoveryArchive archive, GeoCeDGRecoveryVerifier.Outcome outcome,
+			String bytesDigest) throws BatchFailure {
 		if (!outcome.valid() || !Objects.equals(outcome.documentId(), archive.liveId())
-				|| !GeoCeDGExpertWorker.sha256(archive.bytes())
-						.equals(archive.request().archiveSha256())) {
+				|| !archive.request().archiveSha256().equals(bytesDigest)) {
 			throw new BatchFailure(DxfBatchCause.BATCH_RECOVERY_SNAPSHOT_FAILED,
 					"recovery archive " + outcome.kind() + " " + outcome.detail(), null);
 		}

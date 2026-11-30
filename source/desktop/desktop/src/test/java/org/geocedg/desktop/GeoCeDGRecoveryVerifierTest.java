@@ -14,11 +14,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Frame;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,6 +31,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -77,7 +81,11 @@ class GeoCeDGRecoveryVerifierTest {
 		return new GeoCeDGRecoveryVerifier.Request(request.operationId(),
 				request.archiveSha256(), request.archiveBytes(), request.locusV2CreationEnabled(),
 				request.extendedDxfEnabled(), request.maxReferences(), request.maxValues(),
-				owner.pid(), owner.info().startInstant().map(Instant::toEpochMilli).orElse(0L));
+				owner.pid(), start(owner));
+	}
+
+	private static long start(ProcessHandle process) {
+		return process.info().startInstant().map(Instant::toEpochMilli).orElse(0L);
 	}
 
 	private static byte[] archive(AppGeoCeDG app) throws Exception {
@@ -158,12 +166,26 @@ class GeoCeDGRecoveryVerifierTest {
 		return found;
 	}
 
-	/** Directories of earlier runs may be swept meanwhile: only new ones are residue. */
+	/**
+	 * Directories of earlier runs may be swept meanwhile, and other test JVMs share the folder:
+	 * only new directories of this process are residue.
+	 */
 	private static void assertNoNewRecoveryDirectory(Set<String> before, String name)
 			throws Exception {
+		String own = GeoCeDGRecoveryVerifier.directoryPrefix(ProcessHandle.current().pid(),
+				start(ProcessHandle.current()));
 		Set<String> added = new TreeSet<>(recoveryDirectories());
 		added.removeAll(before);
+		added.removeIf(path -> !Path.of(path).getFileName().toString().startsWith(own));
 		assertEquals(Set.of(), added, name + ": no private directory remains");
+	}
+
+	private static void junction(Path link, Path target) throws Exception {
+		Process mklink = new ProcessBuilder("cmd", "/c", "mklink", "/J", link.toString(),
+				target.toString()).redirectErrorStream(true).start();
+		mklink.getInputStream().readAllBytes();
+		assertTrue(mklink.waitFor(30, TimeUnit.SECONDS));
+		assertEquals(0, mklink.exitValue(), "junction " + link);
 	}
 
 	/** A private directory prepared as the live process prepares it. */
@@ -289,7 +311,7 @@ class GeoCeDGRecoveryVerifierTest {
 		String json = request.json();
 		assertEquals(request, GeoCeDGRecoveryVerifier.Request.parse(
 				json.getBytes(StandardCharsets.UTF_8)));
-		String quoted = "with \"quotes\", a \\ backslash, a / slash and a control" + (char) 1;
+		String quoted = "with \"quotes\", a \\ backslash, a / slash and " + (char) 0xe9;
 		Map<String, Object> written = new LinkedHashMap<>();
 		written.put("text", quoted);
 		written.put("number", 12L);
@@ -340,6 +362,16 @@ class GeoCeDGRecoveryVerifierTest {
 			}
 		}
 		assertEquals(List.of(), accepted);
+		String escape = "\\" + "u";
+		for (String text : List.of("a" + escape + "0001", "a" + escape + "d800",
+				"a" + escape + "dc00b", "a" + (char) 0x7f)) {
+			assertThrows(IOException.class, () -> GeoCeDGRecoveryVerifier.strictObject(
+					("{\"text\":\"" + text + "\"}").getBytes(StandardCharsets.UTF_8),
+					Set.of("text")), text);
+		}
+		assertEquals("a" + (char) 0xd83d + (char) 0xde00, GeoCeDGRecoveryVerifier.strictObject(
+				("{\"text\":\"a" + escape + "d83d" + escape + "de00\"}")
+						.getBytes(StandardCharsets.UTF_8), Set.of("text")).get("text"));
 		byte[] invalidUtf8 = json.replace("op-1", "op-X").getBytes(StandardCharsets.UTF_8);
 		invalidUtf8[json.indexOf("op-1") + 3] = (byte) 0xc3;
 		assertThrows(IOException.class, () -> GeoCeDGRecoveryVerifier.Request.parse(invalidUtf8));
@@ -373,6 +405,8 @@ class GeoCeDGRecoveryVerifierTest {
 				Map.entry(GeoCeDGRecoveryVerifierFakes.NulTrailing.class,
 						GeoCeDGRecoveryVerifier.Kind.PROTOCOL_ERROR),
 				Map.entry(GeoCeDGRecoveryVerifierFakes.QuotedNumber.class,
+						GeoCeDGRecoveryVerifier.Kind.PROTOCOL_ERROR),
+				Map.entry(GeoCeDGRecoveryVerifierFakes.NonAsciiDetail.class,
 						GeoCeDGRecoveryVerifier.Kind.PROTOCOL_ERROR),
 				Map.entry(GeoCeDGRecoveryVerifierFakes.ValidButFailed.class,
 						GeoCeDGRecoveryVerifier.Kind.PROTOCOL_ERROR),
@@ -506,8 +540,9 @@ class GeoCeDGRecoveryVerifierTest {
 	/**
 	 * Items 4 and 5 through the batch: a Cancel during the verification and every failure of
 	 * the verification (abnormal end, other bytes, rejection, another document, lack of
-	 * memory, launch failure) end the batch before any mutation, with the prior state
-	 * complete, no verifier process and no private directory left.
+	 * memory, launch failure, an exception or an error of the verification thread itself)
+	 * end the batch before any mutation, with the prior state complete, no verifier process
+	 * and no private directory left.
 	 */
 	@Test
 	void theBatchNeverMutatesWithoutAVerifiedArchive(@TempDir Path dir) throws Exception {
@@ -523,8 +558,17 @@ class GeoCeDGRecoveryVerifierTest {
 		launches.put("LaunchFailed", (directory, heap) -> {
 			throw new IOException("no runtime");
 		});
+		launches.put("WorkerException", (directory, heap) -> {
+			throw new IllegalStateException("test: a defect of the launch");
+		});
+		launches.put("WorkerError", (directory, heap) -> {
+			throw new OutOfMemoryError("test: no memory in the live process");
+		});
 		for (Map.Entry<String, GeoCeDGRecoveryVerifier.Launch> entry : launches.entrySet()) {
 			String name = entry.getKey();
+			DxfBatchCause refusal = "WorkerError".equals(name)
+					? DxfBatchCause.BATCH_RESOURCE_EXHAUSTED
+					: DxfBatchCause.BATCH_RECOVERY_SNAPSHOT_FAILED;
 			boolean cancelled = "Cancel".equals(name);
 			AppGeoCeDG app = GeoCeDGDxfBatchI0Test.live("A=(1,1)", "f(x)=x^2");
 			GeoCeDGDxfBatchI0Test.State before = GeoCeDGDxfBatchI0Test.State.of(app);
@@ -555,8 +599,7 @@ class GeoCeDGRecoveryVerifierTest {
 			} else {
 				assertEquals(GeoCeDGDxfBatchController.State.REFUSED, controller.state(),
 						name + " " + controller.detail());
-				assertEquals(DxfBatchCause.BATCH_RECOVERY_SNAPSHOT_FAILED, controller.cause(),
-						name);
+				assertEquals(refusal, controller.cause(), name);
 			}
 			GeoCeDGDxfBatchI0Test.State after = GeoCeDGDxfBatchI0Test.State.of(app);
 			assertEquals(List.of(), before.diff(after), name + ": the document is untouched");
@@ -565,6 +608,73 @@ class GeoCeDGRecoveryVerifierTest {
 			launch.assertEnded(name);
 			assertNoNewRecoveryDirectory(directories, name);
 		}
+	}
+
+	/**
+	 * Item 5: the sweep of abandoned private directories removes only plain directories of an
+	 * ended live process (named by its process id and start) and plain directories without a
+	 * named process older than a day; it keeps the directories of a live process (this one or
+	 * another), files and junctions; removing a directory never enters a junction in it.
+	 */
+	@Test
+	void theSweepRemovesOnlyAbandonedDirectories(@TempDir Path dir) throws Exception {
+		Process other = fake(GeoCeDGRecoveryVerifierFakes.Hang.class)
+				.start(Files.createDirectories(dir.resolve("other")), 0);
+		Process ended = fake(GeoCeDGRecoveryVerifierFakes.Hang.class)
+				.start(Files.createDirectories(dir.resolve("ended")), 0);
+		String endedPrefix = GeoCeDGRecoveryVerifier.directoryPrefix(ended.pid(),
+				start(ended.toHandle()));
+		ended.destroyForcibly();
+		assertTrue(ended.waitFor(10, TimeUnit.SECONDS));
+		Path temporary = Path.of(System.getProperty("java.io.tmpdir"));
+		Path endedDirectory = Files.createTempDirectory(endedPrefix);
+		Files.writeString(endedDirectory.resolve(GeoCeDGRecoveryVerifier.ARCHIVE), "copy");
+		Path otherDirectory = Files.createTempDirectory(GeoCeDGRecoveryVerifier.directoryPrefix(
+				other.pid(), start(other.toHandle())));
+		Path ownDirectory = Files.createTempDirectory(GeoCeDGRecoveryVerifier.directoryPrefix(
+				ProcessHandle.current().pid(), start(ProcessHandle.current())));
+		Path unownedFresh = Files.createTempDirectory(
+				GeoCeDGRecoveryVerifier.DIRECTORY_PREFIX + "unowned-");
+		Path unownedOld = Files.createTempDirectory(
+				GeoCeDGRecoveryVerifier.DIRECTORY_PREFIX + "unowned-");
+		Files.setLastModifiedTime(unownedOld, FileTime.fromMillis(
+				System.currentTimeMillis() - TimeUnit.HOURS.toMillis(25)));
+		Path file = Files.createTempFile(endedPrefix, ".file");
+		Path target = Files.createDirectories(dir.resolve("target"));
+		Path sentinel = Files.writeString(target.resolve("sentinel.txt"), "kept");
+		boolean windows = File.separatorChar == '\\';
+		Path sweptJunction = temporary.resolve(endedPrefix + "junction-" + UUID.randomUUID());
+		if (windows) {
+			junction(sweptJunction, target);
+			junction(endedDirectory.resolve("link"), target);
+		}
+		try {
+			GeoCeDGRecoveryVerifier.sweepAbandoned();
+			assertFalse(Files.exists(endedDirectory, LinkOption.NOFOLLOW_LINKS),
+					"the directory of an ended process is removed");
+			assertTrue(Files.isDirectory(otherDirectory), "another live process keeps it");
+			assertTrue(Files.isDirectory(ownDirectory), "this live process keeps it");
+			assertTrue(Files.isDirectory(unownedFresh), "a recent unowned directory is kept");
+			assertFalse(Files.exists(unownedOld), "an unowned directory older than a day goes");
+			assertTrue(Files.isRegularFile(file), "a file is never swept");
+			assertTrue(Files.isRegularFile(sentinel), "nothing behind a junction is removed");
+			if (windows) {
+				assertTrue(Files.exists(sweptJunction, LinkOption.NOFOLLOW_LINKS),
+						"a junction is never swept");
+			}
+		} finally {
+			other.destroyForcibly();
+			for (Path kept : List.of(endedDirectory, otherDirectory, ownDirectory, unownedFresh,
+					unownedOld)) {
+				GeoCeDGRecoveryVerifier.deleteDirectory(kept, 5);
+			}
+			Files.deleteIfExists(file);
+			if (windows) {
+				// removes the junction itself
+				Files.deleteIfExists(sweptJunction);
+			}
+		}
+		assertTrue(Files.isRegularFile(sentinel), "removing the junctions kept their target");
 	}
 
 	/**

@@ -148,6 +148,10 @@ final class GeoCeDGDxfBatchController {
 	private boolean animationWasRunning;
 	private boolean storeDeferred;
 	private volatile GeoCeDGRecoveryVerifier.Outcome recoveryOutcome;
+	/** The thread of the recovery verification (O1-B), or null. */
+	private volatile Thread verificationWorker;
+	/** Whether the result of the recovery verification was handled (event thread). */
+	private boolean recoveryHandled;
 	private String unit;
 	private boolean locusAllowed;
 	private long confirmationStart;
@@ -522,13 +526,15 @@ final class GeoCeDGDxfBatchController {
 			try {
 				GeoCeDGRecoveryVerifier.Outcome outcome = transaction.verifyRecovery(archive,
 						cancel::get);
-				next = () -> recoveryVerified(archive, outcome, verification);
+				// the digest of the bytes is checked again off the event thread
+				String digest = GeoCeDGExpertWorker.sha256(archive.bytes());
+				next = () -> recoveryVerified(archive, outcome, digest, verification);
 			} catch (RuntimeException failure) {
 				// every verification failure is an outcome: anything else failed the launch
 				GeoCeDGRecoveryVerifier.Outcome launch = GeoCeDGRecoveryVerifier.Outcome.of(
 						GeoCeDGRecoveryVerifier.Kind.LAUNCH_FAILED, String.valueOf(failure),
 						-1, 0);
-				next = () -> recoveryVerified(archive, launch, verification);
+				next = () -> recoveryVerified(archive, launch, "", verification);
 			} catch (Error failure) {
 				// an error of this process (a resource error is BATCH_RESOURCE_EXHAUSTED):
 				// refused before any mutation
@@ -537,6 +543,7 @@ final class GeoCeDGDxfBatchController {
 			deliver(myToken, next);
 		}, "dxf-batch-recovery-verification");
 		worker.setDaemon(true);
+		verificationWorker = worker;
 		worker.start();
 	}
 
@@ -563,7 +570,14 @@ final class GeoCeDGDxfBatchController {
 	}
 
 	private void recoveryVerified(GeoCeDGDxfBatchTransaction.RecoveryArchive archive,
-			GeoCeDGRecoveryVerifier.Outcome outcome, long verificationStart) {
+			GeoCeDGRecoveryVerifier.Outcome outcome, String bytesDigest,
+			long verificationStart) {
+		if (recoveryHandled) {
+			// a result posted twice (a retried post that had been queued) is handled once
+			log.add("repeated recovery verification result discarded");
+			return;
+		}
+		recoveryHandled = true;
 		timed("recovery.verify", verificationStart);
 		recoveryOutcome = outcome;
 		log.add("recovery verification " + outcome.kind() + " wall " + outcome.wallMillis()
@@ -575,7 +589,7 @@ final class GeoCeDGDxfBatchController {
 			return;
 		}
 		try {
-			transaction.acceptRecovery(archive, outcome);
+			transaction.acceptRecovery(archive, outcome, bytesDigest);
 		} catch (GeoCeDGDxfBatchTransaction.BatchFailure failure) {
 			finish(State.REFUSED, failure.cause(), failure.getMessage());
 			return;
@@ -776,6 +790,13 @@ final class GeoCeDGDxfBatchController {
 		}
 		cancel.set(true);
 		log.add("cancel requested in " + state);
+		Thread worker = verificationWorker;
+		if (worker != null && !worker.isAlive() && !recoveryHandled) {
+			// O1-B: the verification thread ended without a result it could post (lack of
+			// memory); nothing else would read the Cancel. Nothing was mutated.
+			finish(State.CANCELLED, DxfBatchCause.CANCELLED,
+					"the recovery verification ended without a result");
+		}
 	}
 
 	private void post(long myToken, Runnable body) {
