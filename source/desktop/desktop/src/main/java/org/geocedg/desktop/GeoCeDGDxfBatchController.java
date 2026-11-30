@@ -1,0 +1,735 @@
+/* GeoCeDG
+ * Copyright (c) 2026 GeoCeDG contributors
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+package org.geocedg.desktop;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+
+import javax.annotation.CheckForNull;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+
+import org.geocedg.common.importer.dxf.DxfImportReport;
+import org.geocedg.common.importer.dxf.DxfReferenceStoreException;
+import org.geocedg.common.importer.dxf.DxfSplineReference;
+import org.geocedg.common.importer.dxf.approximation.DxfConversionOffer;
+import org.geocedg.common.importer.dxf.batch.DxfBatchCause;
+import org.geocedg.common.importer.dxf.batch.DxfBatchComputation;
+import org.geocedg.common.importer.dxf.batch.DxfBatchEntity;
+import org.geocedg.common.importer.dxf.batch.DxfBatchEstimate;
+import org.geocedg.common.importer.dxf.batch.DxfBatchOptions;
+import org.geocedg.common.main.feature.RuntimeFeatureService;
+import org.geocedg.common.math.bspline.BSplineExactConversion;
+import org.geogebra.common.util.debug.Log;
+
+/**
+ * The composite document transaction of one DXF batch with constructions
+ * ({@code cedg-dxf-batch-import/v1} sections 5 and 12): the user-interface state machine of
+ * section 5.3 with its transaction token, the pure worker of step 3, the preparation slices of
+ * step 4 in the auxiliary host, step 5, the recovery archive, {@code E_begin}, the confirmation
+ * slices with provisional objects, the final phase and the certified restoration. Every
+ * document event runs on the event thread and carries the token; an event whose token is not
+ * current, or whose transaction is terminal, is discarded.
+ */
+final class GeoCeDGDxfBatchController {
+
+	/** User-interface states (section 5.3). */
+	enum State {
+		/** steps 1 to 5 */
+		PROCESSING,
+		/** the estimate is shown; the user accepts or cancels */
+		AWAITING_ACCEPTANCE,
+		/** step 4 slices in the auxiliary host */
+		PREPARING,
+		/** step 6 slices: provisional objects */
+		CONFIRMING,
+		/** restoration after a Cancel or a failure */
+		RESTORING,
+		/** the final phase */
+		FINALIZING,
+		/** terminal: the batch is confirmed */
+		COMPLETED,
+		/** terminal: cancelled, nothing changed */
+		CANCELLED,
+		/** terminal: refused before any mutation */
+		REFUSED,
+		/** terminal: a global failure, rolled back */
+		ROLLED_BACK;
+
+		boolean isTerminal() {
+			return this == COMPLETED || this == CANCELLED || this == REFUSED || this == ROLLED_BACK;
+		}
+	}
+
+	/** Interface ports (dialogs in the product, recorders in the tests). */
+	interface Ui {
+		/**
+		 * @param app document
+		 * @param estimate the estimate (DB-32 contents)
+		 * @param again whether a later estimate exceeds the accepted upper bound
+		 * @return whether the user accepts
+		 */
+		boolean accept(AppGeoCeDG app, DxfBatchEstimate estimate, boolean again);
+
+		/**
+		 * @param app document
+		 * @param controller the batch, whose {@link #requestCancel} the Cancel button calls
+		 * @return the progress presentation
+		 */
+		Progress open(AppGeoCeDG app, GeoCeDGDxfBatchController controller);
+
+		/**
+		 * @param app document
+		 * @param controller the terminal batch (report)
+		 */
+		void result(AppGeoCeDG app, GeoCeDGDxfBatchController controller);
+
+		/**
+		 * @param app document
+		 * @param text answer to a Cancel during the final phase or after the end
+		 */
+		void notice(AppGeoCeDG app, String text);
+	}
+
+	/** Progress presentation. */
+	interface Progress {
+		/**
+		 * @param state current state
+		 * @param done entities done in the current step
+		 * @param total entities of the current step
+		 */
+		void show(State state, int done, int total);
+
+		/** Closes the presentation (terminal state). */
+		void close();
+	}
+
+	private static final AtomicLong GENERATION = new AtomicLong();
+	/** Initial slice budget (experimental target, calibrated in the product: DB-25a). */
+	static final long DEFAULT_SLICE_NANOS = TimeUnit.MILLISECONDS.toNanos(100);
+	private static final int STORE_DEFERRAL_MS = 300;
+
+	private final AppGeoCeDG app;
+	private final DxfImportReport report;
+	private final DxfBatchOptions options;
+	private final Ui ui;
+	private final GeoCeDGDxfBatchTransaction.Faults faults;
+	private final long sliceNanos;
+	private final CountDownLatch terminal = new CountDownLatch(1);
+	private final AtomicBoolean cancel = new AtomicBoolean();
+	private final List<String> log = Collections.synchronizedList(new ArrayList<>());
+	private final Map<String, long[]> timings = new LinkedHashMap<>();
+
+	private volatile State state = State.PROCESSING;
+	private volatile long token;
+	private DxfBatchCause cause;
+	private String detail;
+	private Progress progress;
+	private DxfBatchEstimate accepted;
+	private GeoCeDGDxfReferenceSession.BatchCandidate candidate;
+	private DxfBatchComputation computation;
+	private GeoCeDGDxfBatchPreparation preparation;
+	private GeoCeDGDxfBatchTransaction transaction;
+	private boolean animationWasRunning;
+	private boolean storeDeferred;
+	private String unit;
+	private boolean locusAllowed;
+	private long confirmationStart;
+	private int confirmationSlices;
+	private final long started = System.nanoTime();
+
+	/**
+	 * @param app live document
+	 * @param report the read DXF (step 1)
+	 * @param options batch options, mode {@code REFERENCES_AND_CONSTRUCTIONS}
+	 * @param ui interface ports
+	 * @param faults fault seam (tests)
+	 * @param sliceNanos slice budget
+	 */
+	GeoCeDGDxfBatchController(AppGeoCeDG app, DxfImportReport report, DxfBatchOptions options,
+			Ui ui, GeoCeDGDxfBatchTransaction.Faults faults, long sliceNanos) {
+		this.app = Objects.requireNonNull(app, "app");
+		this.report = Objects.requireNonNull(report, "report");
+		this.options = Objects.requireNonNull(options, "options");
+		this.ui = Objects.requireNonNull(ui, "ui");
+		this.faults = Objects.requireNonNull(faults, "faults");
+		this.sliceNanos = sliceNanos;
+	}
+
+	// ------------------------------------------------ accessors (report and tests)
+
+	/** @return current state */
+	State state() {
+		return state;
+	}
+
+	/** @return the terminal cause, or null */
+	@CheckForNull DxfBatchCause cause() {
+		return cause;
+	}
+
+	/** @return a diagnostic detail of the terminal state, or null */
+	@CheckForNull String detail() {
+		return detail;
+	}
+
+	/** @return the read report of step 1 */
+	DxfImportReport importReport() {
+		return report;
+	}
+
+	/** @return the options */
+	DxfBatchOptions options() {
+		return options;
+	}
+
+	/** @return the entities after step 3, or an empty list */
+	List<DxfBatchEntity> entities() {
+		return computation == null ? List.of() : computation.entities();
+	}
+
+	/** @return the transaction once accepted, or null (tests) */
+	@CheckForNull GeoCeDGDxfBatchTransaction transaction() {
+		return transaction;
+	}
+
+	/** @return the preparation (tests) */
+	@CheckForNull GeoCeDGDxfBatchPreparation preparation() {
+		return preparation;
+	}
+
+	/** @return the trace of discarded events and decisions */
+	List<String> log() {
+		synchronized (log) {
+			return new ArrayList<>(log);
+		}
+	}
+
+	/**
+	 * Section 12.9 and BT-59: every bounded event without Cancel is measured and counted.
+	 *
+	 * @return one line per event kind: {@code name|count|max ms|total ms}
+	 */
+	List<String> timings() {
+		List<String> out = new ArrayList<>();
+		synchronized (timings) {
+			for (Map.Entry<String, long[]> entry : timings.entrySet()) {
+				long[] value = entry.getValue();
+				out.add(entry.getKey() + "|" + value[0] + "|" + millis(value[1]) + "|"
+						+ millis(value[2]));
+			}
+		}
+		return out;
+	}
+
+	private static String millis(long nanos) {
+		return String.format(Locale.ROOT, "%.1f", nanos / 1e6);
+	}
+
+	private void timed(String event, long startNanos) {
+		long nanos = System.nanoTime() - startNanos;
+		synchronized (timings) {
+			long[] value = timings.computeIfAbsent(event, key -> new long[3]);
+			value[0]++;
+			value[1] = Math.max(value[1], nanos);
+			value[2] += nanos;
+		}
+	}
+
+	/**
+	 * @param seconds wait limit
+	 * @return whether a terminal state was reached
+	 * @throws InterruptedException if interrupted
+	 */
+	boolean awaitTerminal(long seconds) throws InterruptedException {
+		return terminal.await(seconds, TimeUnit.SECONDS);
+	}
+
+	// ------------------------------------------------ steps 1 and 1b
+
+	/** Starts the batch on the event thread: estimate, acceptance, then the worker. */
+	void start() {
+		if (GeoCeDGDxfBatchGuard.isOpen(app) || app.isDocumentLocked()) {
+			refuse(DxfBatchCause.BATCH_DOCUMENT_CHANGED, "another operation holds the document");
+			return;
+		}
+		if (!RuntimeFeatureService.mayCreateLocusV2(app.getKernel().getConstruction())) {
+			refuse(DxfBatchCause.CONSTRUCTION_MODE_UNAVAILABLE, null);
+			return;
+		}
+		List<DxfSplineReference> records = report.records();
+		if (records.isEmpty()) {
+			refuse(DxfBatchCause.NO_ADMITTED_REFERENCES, null);
+			return;
+		}
+		unit = GeoCeDGDxfReferenceImport.documentUnit(app);
+		locusAllowed = true;
+		DxfBatchEstimate estimate = upperBound(records);
+		if (estimate.exceedsMemory()) {
+			refuse(DxfBatchCause.BATCH_MEMORY_LIMIT_EXCEEDED, null);
+			return;
+		}
+		state = State.AWAITING_ACCEPTANCE;
+		if (!ui.accept(app, estimate, false)) {
+			finish(State.CANCELLED, DxfBatchCause.CANCELLED, "at the acceptance dialog");
+			return;
+		}
+		accepted = estimate;
+		token = GENERATION.incrementAndGet();
+		GeoCeDGDxfBatchGuard.open(app);
+		state = State.PROCESSING;
+		// from the acceptance: animations, playback and timers suspended (section 5.3)
+		animationWasRunning = app.getKernel().getAnimationManager().isRunning();
+		if (animationWasRunning) {
+			app.getKernel().getAnimationManager().stopAnimation();
+		}
+		try {
+			// step 2: the minting authority of reference ids mints the batch's ids
+			candidate = app.getDxfReferenceSession().prepareBatchCandidate(records,
+					undo().retainedReferenceIds(), app.referenceStorePolicy());
+		} catch (DxfReferenceStoreException rejection) {
+			finish(State.REFUSED, "STRING_TOO_LONG".equals(rejection.storeCause().name())
+					? DxfBatchCause.STRING_TOO_LONG : DxfBatchCause.STORE_BUDGET_EXCEEDED,
+					rejection.getMessage());
+			return;
+		}
+		transaction = new GeoCeDGDxfBatchTransaction(app, candidate, faults);
+		progress = ui.open(app, this);
+		progress.show(State.PROCESSING, 0, records.size());
+		long myToken = token;
+		Thread worker = new Thread(() -> compute(myToken), "geocedg-dxf-batch-" + myToken);
+		worker.setDaemon(true);
+		worker.start();
+	}
+
+	private GeoCeDGUndoManager undo() {
+		return (GeoCeDGUndoManager) app.getKernel().getConstruction().getUndoManager();
+	}
+
+	private DxfBatchEstimate upperBound(List<DxfSplineReference> records) {
+		int conversions = 0;
+		int approximations = 0;
+		int kept = 0;
+		long objects = 0;
+		for (DxfSplineReference record : records) {
+			DxfConversionOffer offer = DxfConversionOffer.of(record);
+			if (offer == DxfConversionOffer.CONVERT) {
+				conversions++;
+				objects += record.data().controlPointCount() + 4L;
+			} else if (offer == DxfConversionOffer.APPROXIMATE && options.approximation()) {
+				approximations++;
+				objects += options.pointLimit() + 4L;
+			} else {
+				kept++;
+			}
+		}
+		double[] range = GeoCeDGDxfBatchDialogs.toleranceRange(report, options);
+		return estimate(new DxfBatchEstimate.Counts(records.size(), report.rejected().size(),
+				conversions, approximations, kept, objects, conversions + approximations,
+				documentObjects(), false, range[0], range[1]));
+	}
+
+	private DxfBatchEstimate exact(DxfBatchComputation done) {
+		int conversions = 0;
+		int approximations = 0;
+		int kept = 0;
+		double low = Double.NaN;
+		double high = Double.NaN;
+		for (DxfBatchEntity entity : done.entities()) {
+			if (entity.isConstructible() && entity.fit() == null) {
+				conversions++;
+			} else if (entity.isConstructible()) {
+				approximations++;
+				low = Double.isNaN(low) ? entity.tolerance() : Math.min(low, entity.tolerance());
+				high = Double.isNaN(high) ? entity.tolerance() : Math.max(high, entity.tolerance());
+			} else {
+				kept++;
+			}
+		}
+		return estimate(new DxfBatchEstimate.Counts(done.entities().size(),
+				report.rejected().size(), conversions, approximations, kept, done.objectCount(),
+				conversions + approximations, documentObjects(), true, low, high));
+	}
+
+	private DxfBatchEstimate estimate(DxfBatchEstimate.Counts counts) {
+		Runtime runtime = Runtime.getRuntime();
+		long available = runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory());
+		return DxfBatchEstimate.of(counts, available);
+	}
+
+	private long documentObjects() {
+		return app.getKernel().getConstruction().getGeoSetConstructionOrder().size();
+	}
+
+	// ------------------------------------------------ step 3 (worker, pure)
+
+	private void compute(long myToken) {
+		try {
+			DxfBatchComputation done = DxfBatchComputation.compute(candidate.added(), options,
+					cancel::get);
+			post(myToken, () -> computed(done));
+		} catch (RuntimeException | Error failure) {
+			post(myToken, () -> unexpected(failure));
+		}
+	}
+
+	private void computed(DxfBatchComputation done) {
+		computation = done;
+		if (done.isCancelled() || cancel.get()) {
+			finish(State.CANCELLED, DxfBatchCause.CANCELLED, "during the computation");
+			return;
+		}
+		if (!reaccept(exact(done))) {
+			return;
+		}
+		state = State.PREPARING;
+		long start = System.nanoTime();
+		preparation = new GeoCeDGDxfBatchPreparation(app, done.constructible());
+		preparation.open(candidate);
+		timed("helper.create", start);
+		progress.show(State.PREPARING, 0, preparation.total());
+		post(token, this::prepareSlice);
+	}
+
+	/** DB-32: a later estimate above the accepted upper bound asks again. */
+	private boolean reaccept(DxfBatchEstimate later) {
+		if (!later.exceeds(accepted)) {
+			return true;
+		}
+		State previous = state;
+		state = State.AWAITING_ACCEPTANCE;
+		boolean yes = ui.accept(app, later, true);
+		state = previous;
+		if (!yes) {
+			if (transaction != null && state == State.CONFIRMING) {
+				return false;
+			}
+			closePreparation();
+			finish(State.CANCELLED, DxfBatchCause.CANCELLED, "at the new acceptance");
+			return false;
+		}
+		accepted = later;
+		return true;
+	}
+
+	// ------------------------------------------------ step 4 (event thread, helper)
+
+	private void prepareSlice() {
+		if (cancel.get()) {
+			closePreparation();
+			finish(State.CANCELLED, DxfBatchCause.CANCELLED, "during the preparation");
+			return;
+		}
+		long start = System.nanoTime();
+		boolean done = preparation.slice(sliceNanos);
+		timed("preparation.slice", start);
+		progress.show(State.PREPARING, preparation.prepared(), preparation.total());
+		post(token, done ? this::validate : this::prepareSlice);
+	}
+
+	private void closePreparation() {
+		if (preparation != null) {
+			preparation.close();
+		}
+	}
+
+	// ------------------------------------------------ step 5 and the recovery archive
+
+	private void validate() {
+		long start = System.nanoTime();
+		closePreparation();
+		timed("helper.release", start);
+		if (cancel.get()) {
+			finish(State.CANCELLED, DxfBatchCause.CANCELLED, "after the preparation");
+			return;
+		}
+		List<DxfBatchEntity> constructible = computation.constructible();
+		for (DxfBatchEntity entity : constructible) {
+			if (entity.definitionDigest() == null || entity.block() == null
+					|| entity.objectCount() != entity.data().controlPointCount() + 4) {
+				finish(State.REFUSED, DxfBatchCause.BATCH_VALIDATION_FAILED,
+						"entity " + entity.ordinal());
+				return;
+			}
+			if (BSplineExactConversion.countNegativeZeros(entity.data()) != 0) {
+				finish(State.REFUSED, DxfBatchCause.BATCH_VALIDATION_FAILED,
+						"negative zero in entity " + entity.ordinal());
+				return;
+			}
+		}
+		DxfBatchEstimate refined = exact(computation);
+		if (refined.exceedsMemory()) {
+			finish(State.REFUSED, DxfBatchCause.BATCH_MEMORY_LIMIT_EXCEEDED, null);
+			return;
+		}
+		if (!reaccept(refined)) {
+			return;
+		}
+		transaction.setEntities(constructible);
+		progress.show(State.PROCESSING, 0, 0);
+		post(token, this::captureRecovery);
+	}
+
+	private void captureRecovery() {
+		if (cancel.get()) {
+			finish(State.CANCELLED, DxfBatchCause.CANCELLED, "before the recovery archive");
+			return;
+		}
+		long start = System.nanoTime();
+		try {
+			transaction.captureRecovery("dxf-batch-" + token);
+		} catch (GeoCeDGDxfBatchTransaction.BatchFailure failure) {
+			finish(State.REFUSED, failure.cause(), failure.getMessage());
+			return;
+		} finally {
+			timed("recovery.capture", start);
+		}
+		post(token, this::begin);
+	}
+
+	// ------------------------------------------------ E_begin and the confirmation
+
+	private void begin() {
+		if (cancel.get()) {
+			releaseRecovery();
+			finish(State.CANCELLED, DxfBatchCause.CANCELLED, "before the confirmation");
+			return;
+		}
+		boolean unitUnchanged = Objects.equals(unit, GeoCeDGDxfReferenceImport.documentUnit(app))
+				&& locusAllowed == RuntimeFeatureService.mayCreateLocusV2(
+						app.getKernel().getConstruction());
+		GeoCeDGDxfBatchTransaction.Barrier barrier;
+		long start = System.nanoTime();
+		try {
+			barrier = transaction.begin(unitUnchanged);
+		} catch (GeoCeDGDxfBatchTransaction.BatchFailure failure) {
+			releaseRecovery();
+			finish(State.REFUSED, failure.cause(), failure.getMessage());
+			return;
+		} finally {
+			timed("E_begin", start);
+		}
+		if (barrier == GeoCeDGDxfBatchTransaction.Barrier.STORE_PENDING) {
+			if (!storeDeferred) {
+				// DB-29: one deferral after a bounded wait, then refusal before any mutation
+				storeDeferred = true;
+				long myToken = token;
+				Timer timer = new Timer(STORE_DEFERRAL_MS, event -> post(myToken, this::begin));
+				timer.setRepeats(false);
+				timer.start();
+				return;
+			}
+			releaseRecovery();
+			finish(State.REFUSED, DxfBatchCause.BATCH_STORE_PENDING, null);
+			return;
+		}
+		state = State.CONFIRMING;
+		confirmationStart = System.nanoTime();
+		progress.show(State.CONFIRMING, 0, transaction.total());
+		post(token, this::confirmSlice);
+	}
+
+	private void releaseRecovery() {
+		try {
+			transaction.rollback();
+		} catch (GeoCeDGDxfBatchTransaction.BatchFailure impossible) {
+			Log.debug(impossible);
+		}
+	}
+
+	private void confirmSlice() {
+		if (cancel.get()) {
+			restore(DxfBatchCause.CANCELLED, "during the confirmation");
+			return;
+		}
+		boolean done;
+		long start = System.nanoTime();
+		try {
+			done = transaction.slice(sliceNanos);
+		} catch (GeoCeDGDxfBatchTransaction.BatchFailure failure) {
+			restore(failure.cause(), failure.getMessage());
+			return;
+		} finally {
+			timed("confirmation.slice", start);
+		}
+		confirmationSlices++;
+		progress.show(State.CONFIRMING, transaction.created(), transaction.total());
+		if (!done && confirmationSlices >= 2 && !remainingTimeAccepted()) {
+			restore(DxfBatchCause.CANCELLED, "at the new acceptance during the confirmation");
+			return;
+		}
+		if (done) {
+			state = State.FINALIZING;
+			progress.show(State.FINALIZING, transaction.total(), transaction.total());
+			post(token, this::finalPhase);
+		} else {
+			post(token, this::confirmSlice);
+		}
+	}
+
+	/** DB-32 during the confirmation: the remaining-time estimate against the accepted bound. */
+	private boolean remainingTimeAccepted() {
+		double elapsed = (System.nanoTime() - confirmationStart) / 1e9;
+		int created = transaction.created();
+		if (created == 0) {
+			return true;
+		}
+		double projected = elapsed * transaction.total() / created;
+		if (projected <= accepted.confirmationHighSeconds()) {
+			return true;
+		}
+		state = State.AWAITING_ACCEPTANCE;
+		DxfBatchEstimate later = accepted.withAcceptedConfirmation(projected);
+		boolean yes = ui.accept(app, later, true);
+		state = State.CONFIRMING;
+		if (yes) {
+			accepted = later;
+		}
+		log.add("remaining-time estimate " + projected + " s asked again: " + yes);
+		return yes;
+	}
+
+	private void finalPhase() {
+		GeoCeDGDxfBatchCompanion companion = new GeoCeDGDxfBatchCompanion(
+				app.getDxfReferenceSession(), app::referenceStorePolicy,
+				refusal -> ui.notice(app, app.layerText("DxfBatch.Redo." + refusal)),
+				candidate.added());
+		long start = System.nanoTime();
+		try {
+			transaction.finish(companion);
+		} catch (GeoCeDGDxfBatchTransaction.BatchFailure failure) {
+			timed("E_final", start);
+			restore(failure.cause(), failure.getMessage());
+			return;
+		}
+		timed("E_final", start);
+		// the refresh after the critical section is its own bounded event (section 12.9)
+		post(token, this::refreshAfterLinearization);
+	}
+
+	/**
+	 * Section 12.5 step 3: the refresh after the critical section, its own bounded event
+	 * (measured, BT-59); success is declared after it (section 5).
+	 */
+	private void refreshAfterLinearization() {
+		long start = System.nanoTime();
+		transaction.refreshProtocol();
+		timed("refresh.afterLP", start);
+		finish(State.COMPLETED, null, null);
+	}
+
+	private void restore(DxfBatchCause why, @CheckForNull String text) {
+		state = State.RESTORING;
+		progress.show(State.RESTORING, 0, 0);
+		// repainted before the restoration starts
+		post(token, () -> {
+			long start = System.nanoTime();
+			try {
+				transaction.rollback();
+				timed("E_rollback", start);
+				finish(why == DxfBatchCause.CANCELLED ? State.CANCELLED : State.ROLLED_BACK, why,
+						text);
+			} catch (GeoCeDGDxfBatchTransaction.BatchFailure failure) {
+				timed("E_rollback", start);
+				finish(State.ROLLED_BACK, DxfBatchCause.BATCH_RESTORATION_FAILED,
+						failure.getMessage());
+			}
+		});
+	}
+
+	// ------------------------------------------------ cancellation, token, terminal
+
+	/** The Cancel button, a dismissal of the dialog or Escape: an event-thread request. */
+	void requestCancel() {
+		if (state == State.FINALIZING || state.isTerminal()) {
+			ui.notice(app, app.layerText(state == State.FINALIZING ? "DxfBatch.Finalizing.UseUndo"
+					: "DxfBatch.Finished.UseUndo"));
+			return;
+		}
+		if (state == State.RESTORING) {
+			return;
+		}
+		cancel.set(true);
+		log.add("cancel requested in " + state);
+	}
+
+	private void post(long myToken, Runnable body) {
+		SwingUtilities.invokeLater(() -> {
+			if (myToken != token) {
+				log.add("stale event discarded " + myToken + "/" + token);
+				return;
+			}
+			if (state.isTerminal()) {
+				log.add("event after the terminal state discarded");
+				return;
+			}
+			try {
+				body.run();
+			} catch (RuntimeException | Error failure) {
+				unexpected(failure);
+			}
+		});
+	}
+
+	private void unexpected(Throwable failure) {
+		Log.error("DXF batch: unexpected failure " + failure);
+		DxfBatchCause why = failure instanceof VirtualMachineError
+				? DxfBatchCause.BATCH_RESOURCE_EXHAUSTED : DxfBatchCause.BATCH_INTERNAL_ERROR;
+		if (transaction != null && transaction.isLinearized()) {
+			// after the linearization point nothing fails the transaction: never a rollback;
+			// the batch is confirmed and Undo reverts it (section 12.5 step 3)
+			transaction.completeAfterLinearization();
+			finish(State.COMPLETED, null, "after the linearization point: " + failure);
+			return;
+		}
+		if (state == State.CONFIRMING || state == State.FINALIZING) {
+			restore(why, String.valueOf(failure));
+			return;
+		}
+		closePreparation();
+		if (transaction != null) {
+			releaseRecovery();
+		}
+		finish(State.REFUSED, why, String.valueOf(failure));
+	}
+
+	private void refuse(DxfBatchCause why, @CheckForNull String text) {
+		finish(State.REFUSED, why, text);
+	}
+
+	private void finish(State end, @CheckForNull DxfBatchCause why, @CheckForNull String text) {
+		state = end;
+		cause = why;
+		detail = text;
+		closePreparation();
+		if (animationWasRunning) {
+			animationWasRunning = false;
+			app.getKernel().getAnimationManager().startAnimation();
+		}
+		GeoCeDGDxfBatchGuard.close(app);
+		if (progress != null) {
+			progress.close();
+		}
+		log.add("terminal " + end + " " + why + " after "
+				+ (System.nanoTime() - started) / 1_000_000 + " ms");
+		terminal.countDown();
+		ui.result(app, this);
+	}
+
+	/** @return a fresh token value (tests: a stale transaction) */
+	static long currentGeneration() {
+		return GENERATION.get();
+	}
+}

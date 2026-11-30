@@ -165,7 +165,7 @@ public final class GeoCeDGEuclidianController
 	 * event reached the view despite the modal dialog.
 	 */
 	private boolean isInsertionIsolated() {
-		return app instanceof AppGeoCeDG geoCeDG && geoCeDG.isInsertionIsolated();
+		return app instanceof AppGeoCeDG geoCeDG && geoCeDG.isDocumentLocked();
 	}
 
 	private GeoCeDGControlLayoutWorkspace controlLayoutWorkspace() {

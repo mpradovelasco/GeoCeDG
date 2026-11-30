@@ -268,6 +268,148 @@ public final class GeoCeDGDxfReferenceSession implements DxfReferenceStoreSnapsh
 		install(DxfReferenceStoreSnapshot.EMPTY);
 	}
 
+	// ------------------------------------------------ DXF-BATCH (store section 7.3)
+
+	/**
+	 * A prepared batch candidate: the live snapshot it extends, the candidate and the
+	 * references it adds. Never published until the batch's final phase.
+	 *
+	 * @param base live snapshot the candidate was built from
+	 * @param candidate base plus the batch's records
+	 * @param added the batch's references with their new ids, in file order
+	 */
+	record BatchCandidate(DxfReferenceStoreSnapshot base, DxfReferenceStoreSnapshot candidate,
+			List<DxfStoredReference> added) {
+	}
+
+	/** A reference retained across the Undo of a batch: its current record and index. */
+	record Retained(DxfStoredReference stored, int index) {
+	}
+
+	/**
+	 * {@code cedg-dxf-batch-import/v1} section 7 and store section 7.3: this session, the
+	 * minting authority of reference ids, mints the batch's ids against every id of the live
+	 * store, of the batch and of the records retained for Redo, checks the strings and the
+	 * budget of the whole candidate, and publishes nothing.
+	 *
+	 * @param records admitted records in file order
+	 * @param retainedForRedo ids retained for Redo by batch companions
+	 * @param policy station budget
+	 * @return the prepared candidate
+	 * @throws DxfReferenceStoreException {@code STRING_TOO_LONG} or
+	 *             {@code STORE_BUDGET_EXCEEDED}; nothing changed
+	 */
+	BatchCandidate prepareBatchCandidate(List<DxfSplineReference> records,
+			Set<DxfReferenceId> retainedForRedo, DxfReferenceStorePolicy policy)
+			throws DxfReferenceStoreException {
+		for (DxfSplineReference record : records) {
+			DxfReferenceStoreCodec.requireStoredStrings(record);
+		}
+		DxfReferenceStoreSnapshot base = snapshot;
+		Set<DxfReferenceId> used = new HashSet<>(retainedForRedo);
+		for (DxfStoredReference stored : base.references()) {
+			used.add(stored.id());
+		}
+		List<DxfStoredReference> next = new ArrayList<>(base.references());
+		List<DxfStoredReference> added = new ArrayList<>();
+		for (DxfSplineReference record : records) {
+			DxfReferenceId id = DxfReferenceId.mint(random, used::contains);
+			used.add(id);
+			DxfStoredReference stored = DxfStoredReference.admitted(id, record);
+			next.add(stored);
+			added.add(stored);
+		}
+		DxfReferenceStoreSnapshot candidate = DxfReferenceStoreSnapshot.of(next);
+		DxfReferenceStoreCodec.usage(candidate).require(policy);
+		return new BatchCandidate(base, candidate, List.copyOf(added));
+	}
+
+	/**
+	 * Publishes a prepared candidate by a non-throwing swap in the batch's final phase; the
+	 * document becomes modified.
+	 *
+	 * @param prepared candidate whose base is the live snapshot
+	 */
+	void publishBatch(BatchCandidate prepared) {
+		if (prepared.base() != snapshot) {
+			throw new IllegalStateException("the store changed since the batch was prepared");
+		}
+		publish(prepared.candidate(), true);
+	}
+
+	/**
+	 * Undo across a batch (store section 7.3): removes the listed references still present,
+	 * by one swap, and retains their current records and indices; a reference removed
+	 * meanwhile is not retained.
+	 *
+	 * @param ids the batch's ids
+	 * @return the retained records
+	 */
+	List<Retained> removeForBatchUndo(Set<DxfReferenceId> ids) {
+		List<Retained> retained = new ArrayList<>();
+		List<DxfStoredReference> next = new ArrayList<>();
+		List<DxfStoredReference> current = snapshot.references();
+		for (int i = 0; i < current.size(); i++) {
+			DxfStoredReference stored = current.get(i);
+			if (ids.contains(stored.id())) {
+				retained.add(new Retained(stored, i));
+			} else {
+				next.add(stored);
+			}
+		}
+		if (!retained.isEmpty()) {
+			publish(DxfReferenceStoreSnapshot.of(next), false);
+		}
+		return retained;
+	}
+
+	/**
+	 * Redo across a batch (DB-6): the refusal, checked before loading.
+	 *
+	 * @param retained records retained by the Undo
+	 * @param policy station budget
+	 * @return {@code BATCH_REDO_ID_CONFLICT}, {@code STORE_BUDGET_EXCEEDED} or null
+	 */
+	@CheckForNull String batchRedoRefusal(List<Retained> retained, DxfReferenceStorePolicy policy) {
+		Set<DxfReferenceId> live = new HashSet<>();
+		for (DxfStoredReference stored : snapshot.references()) {
+			live.add(stored.id());
+		}
+		for (Retained entry : retained) {
+			if (live.contains(entry.stored().id())) {
+				return "BATCH_REDO_ID_CONFLICT";
+			}
+		}
+		try {
+			DxfReferenceStoreCodec.usage(reinserted(retained)).require(policy);
+		} catch (DxfReferenceStoreException rejection) {
+			return "STORE_BUDGET_EXCEEDED";
+		}
+		return null;
+	}
+
+	/**
+	 * Redo across a batch: reinserts the retained records at their indices, clamped,
+	 * ascending (DB-7), by one swap, with the same ids.
+	 *
+	 * @param retained records retained by the Undo
+	 */
+	void reinsertForBatchRedo(List<Retained> retained) {
+		if (!retained.isEmpty()) {
+			publish(reinserted(retained), false);
+		}
+	}
+
+	private DxfReferenceStoreSnapshot reinserted(List<Retained> retained) {
+		List<DxfStoredReference> next = new ArrayList<>(snapshot.references());
+		List<Retained> ordered = new ArrayList<>(retained);
+		ordered.sort((left, right) -> Integer.compare(left.index(), right.index()));
+		for (Retained entry : ordered) {
+			next.add(Math.min(entry.index(), next.size()), entry.stored());
+		}
+		return DxfReferenceStoreSnapshot.of(next);
+	}
+
 	private boolean change(DxfReferenceId id, UnaryOperator<DxfStoredReference> edit,
 			@CheckForNull DxfReferenceStorePolicy policy) throws DxfReferenceStoreException {
 		List<DxfStoredReference> next = new ArrayList<>();

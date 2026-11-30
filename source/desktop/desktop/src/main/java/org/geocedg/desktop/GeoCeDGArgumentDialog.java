@@ -276,7 +276,7 @@ public final class GeoCeDGArgumentDialog implements ErrorHandler, EventListener 
 		if (focusListener != null) {
 			return true;
 		}
-		if (finished || app.isInsertionIsolated() || isOpen(app)
+		if (finished || app.isDocumentLocked() || isOpen(app)
 				|| !(owner(app) instanceof RootPaneContainer main)
 				|| app.getEuclidianView1().getEuclidianController()
 						instanceof GeoCeDGEuclidianController controller

@@ -227,6 +227,139 @@ public final class DxfReferenceConversionService {
 		return report;
 	}
 
+	/**
+	 * Result of the additive batch-creation mode ({@code cedg-dxf-batch-import/v1} section 12.5,
+	 * amendment B-AX-1): the route R2 objects with their block, created and self-checked in the
+	 * construction of this service's kernel, without the per-entity XML capture, Undo store or
+	 * live rollback of the manual operation. On failure the created objects are reported so that
+	 * the caller (the batch transaction) removes them or rolls the whole batch back.
+	 */
+	public static final class BatchCreation {
+		private final DxfConversionCause cause;
+		private final String detail;
+		private final List<GeoElement> created;
+		private final AlgoBSpline algorithm;
+		private final String digest;
+		private final List<Map.Entry<String, String>> block;
+
+		private BatchCreation(@CheckForNull DxfConversionCause cause, @CheckForNull String detail,
+				List<GeoElement> created, @CheckForNull AlgoBSpline algorithm,
+				@CheckForNull String digest, @CheckForNull List<Map.Entry<String, String>> block) {
+			this.cause = cause;
+			this.detail = detail;
+			this.created = Collections.unmodifiableList(new ArrayList<>(created));
+			this.algorithm = algorithm;
+			this.digest = digest;
+			this.block = block == null ? null : List.copyOf(block);
+		}
+
+		/** @return whether the construction was created, verified and self-checked */
+		public boolean isSuccess() {
+			return cause == null;
+		}
+
+		/** @return the typed cause of a failure, or null */
+		public @CheckForNull DxfConversionCause getCause() {
+			return cause;
+		}
+
+		/** @return a diagnostic detail, or null */
+		public @CheckForNull String getDetail() {
+			return detail;
+		}
+
+		/** @return every object created, in creation order (also on failure) */
+		public List<GeoElement> getCreated() {
+			return created;
+		}
+
+		/** @return the curve, or null on failure */
+		public @CheckForNull GeoElement getCurve() {
+			return algorithm == null ? null : algorithm.getOutput(0);
+		}
+
+		/** @return the definition digest, or null on failure */
+		public @CheckForNull String getDefinitionDigest() {
+			return digest;
+		}
+
+		/** @return the attached provenance block, or null on failure */
+		public @CheckForNull List<Map.Entry<String, String>> getBlock() {
+			return block;
+		}
+	}
+
+	/**
+	 * Additive batch-creation mode (amendment B-AX-1): route R2, the provenance block and the
+	 * persistence self-check of section 12.3, in the construction of this service's kernel and
+	 * on its event thread. No construction XML is captured, no Undo step is stored and nothing
+	 * is rolled back here; nothing is recorded in the session report. The manual operations
+	 * above are unchanged.
+	 *
+	 * @param stored the reference (its id, record and provenance)
+	 * @param data exact data to create (conversion, or fit result without {@code -0.0})
+	 * @param fit the fit of an approximation, or null for an exact conversion
+	 * @return the creation, successful or with its typed cause and created objects
+	 */
+	public BatchCreation createForBatch(DxfStoredReference stored, BSplineData data,
+			@CheckForNull BSplineFitResult fit) {
+		Objects.requireNonNull(stored, "stored");
+		Objects.requireNonNull(data, "data");
+		Operation operation = fit == null ? Operation.EXACT_CONVERSION : Operation.APPROXIMATION;
+		Construction construction = kernel.getConstruction();
+		List<GeoElement> created = new ArrayList<>();
+		try {
+			AlgoBSpline algorithm = buildRouteR2(construction, data, created);
+			hook.afterObjectsCreated(Collections.unmodifiableList(created));
+			BSplineDefinition2D definition = algorithm.getCapturedDefinition();
+			if (definition == null || !definition.isValid()) {
+				return new BatchCreation(DxfConversionCause.CONSTRUCTION_REJECTED,
+						"undefined revision", created, null, null, null);
+			}
+			String difference = differs(data, definition.getData());
+			if (difference != null) {
+				return new BatchCreation(DxfConversionCause.CONSTRUCTION_REJECTED, difference,
+						created, null, null, null);
+			}
+			String digest = definition.getDefinitionDigestHex();
+			BSplineReferenceProvenance provenance = provenance(stored);
+			List<Map.Entry<String, String>> block = operation == Operation.EXACT_CONVERSION
+					? BSplineProvenanceFactory.exactConversion(provenance, digest)
+					: BSplineProvenanceFactory.approximation(provenance, digest, fit,
+							BSplineParamLsqConstants.V1);
+			BSplineProvenanceFactory.attach(algorithm, block);
+			BSplinePersistenceSelfCheck.Report check = BSplinePersistenceSelfCheck.check(
+					algorithm, created, data, block);
+			if (!check.isExact() || hook.forceSelfCheckFailure()) {
+				return new BatchCreation(DxfConversionCause.PERSISTENCE_NOT_EXACT,
+						check.isExact() ? "self-check failure injected" : check.getDifference(),
+						created, null, null, null);
+			}
+			return new BatchCreation(null, null, created, algorithm, digest, block);
+		} catch (RuntimeException failure) {
+			Log.debug("DXF batch creation failed: " + failure);
+			return new BatchCreation(DxfConversionCause.CONSTRUCTION_REJECTED,
+					String.valueOf(failure), created, null, null, null);
+		}
+	}
+
+	/**
+	 * Removes the objects of one failed batch creation from this service's construction, in
+	 * reverse creation order (atomicity of one prepared entity in the auxiliary host).
+	 *
+	 * @param creation a creation of {@link #createForBatch}
+	 */
+	public void removeBatchObjects(BatchCreation creation) {
+		Construction construction = kernel.getConstruction();
+		List<GeoElement> created = creation.getCreated();
+		for (int i = created.size() - 1; i >= 0; i--) {
+			GeoElement geo = created.get(i);
+			if (geo.isLabelSet() && geo.getConstruction() == construction) {
+				geo.remove();
+			}
+		}
+	}
+
 	private DxfConversionResult record(DxfConversionResult result) {
 		report.add(result);
 		return result;

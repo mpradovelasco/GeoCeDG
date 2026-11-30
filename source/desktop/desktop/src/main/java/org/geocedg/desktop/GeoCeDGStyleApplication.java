@@ -72,7 +72,7 @@ final class GeoCeDGStyleApplication {
 	 */
 	Result apply(File file) {
 		String name = file == null ? "" : file.getName();
-		if (app.isInsertionIsolated()) {
+		if (app.isDocumentLocked()) {
 			return refused(name, "Insert.Reject.Isolated");
 		}
 		String refusal = GeoCeDGDocumentPolicy.insertionRefusal(file);

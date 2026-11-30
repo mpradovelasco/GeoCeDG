@@ -52,7 +52,7 @@ final class GeoCeDGCopyPaste extends CopyPasteD {
 	}
 
 	private static boolean isIsolated(App app) {
-		return app instanceof AppGeoCeDG geoCeDG && geoCeDG.isInsertionIsolated();
+		return app instanceof AppGeoCeDG geoCeDG && geoCeDG.isDocumentLocked();
 	}
 
 	@Override

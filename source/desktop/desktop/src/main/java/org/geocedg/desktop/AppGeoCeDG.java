@@ -1196,7 +1196,7 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
 	/** The graphics clipboard is a consumer of the picture service (AQ-X4, DQ-B6). */
 	@Override
 	public void copyGraphicsViewToClipboard(EuclidianView copyView) {
-		if (isInsertionIsolated()) {
+		if (isDocumentLocked()) {
 			// P7: no export of the uncertified drawing
 			return;
 		}
@@ -1750,8 +1750,27 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
 		return super.getTmpPerspective() != null;
 	}
 
+	/**
+	 * DXF batch: the document is never closed in a provisional state; exit is refused while a
+	 * batch of any document is open ({@code cedg-dxf-batch-import/v1} section 12.11). With the
+	 * saved flag unchanged the inherited exit reaches {@link #exitFrame} without the save
+	 * prompt, so both are guarded.
+	 */
+	@Override
+	public void exit() {
+		if (GeoCeDGDxfBatchGuard.isAnyOpen()) {
+			showInsertionMessage(layerText("DxfBatch.Busy"));
+			return;
+		}
+		super.exit();
+	}
+
 	@Override
 	protected void exitFrame() {
+		if (GeoCeDGDxfBatchGuard.isOpen(this)) {
+			showInsertionMessage(layerText("DxfBatch.Busy"));
+			return;
+		}
 		clearDxfReferences();
 		GeoCeDGWorkspaceController.saveCurrentLayout(this);
 		super.exitFrame();
@@ -2158,6 +2177,23 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
 		return insertionIsolation != null && insertionIsolation.isActive();
 	}
 
+	/**
+	 * The central guard of the document operations: refused while a serious insertion
+	 * failure isolates the drawing (P7) or while a DXF batch transaction of this document is
+	 * open ({@code cedg-dxf-batch-import/v1} section 12.11).
+	 *
+	 * @return whether document operations are refused now
+	 */
+	boolean isDocumentLocked() {
+		return isInsertionIsolated() || GeoCeDGDxfBatchGuard.isOpen(this);
+	}
+
+	/** @return the visible reason of a refused document operation */
+	String documentLockText() {
+		return isInsertionIsolated() ? layerText("Insert.Isolation.Refused")
+				: layerText("DxfBatch.Busy");
+	}
+
 	GeoCeDGInsertionSourceChooser getInsertionSourceChooser() {
 		if (insertionSourceChooser == null) {
 			insertionSourceChooser = GeoCeDGInsertionSourceChooser.swing();
@@ -2261,16 +2297,22 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
 	 */
 	@Override
 	public boolean saveCurrentFile() {
-		if (isInsertionIsolated()) {
+		if (isDocumentLocked()) {
 			return false;
 		}
 		return super.saveCurrentFile();
 	}
 
-	/** P7 isolation: the dialog keys stay with the dialog; no global key handling. */
+	/**
+	 * P7 isolation: the dialog keys stay with the dialog; no global key handling. The same
+	 * holds for every GeoCeDG dispatcher of the process (every window and every hidden helper)
+	 * while a DXF batch of any document is open: no shortcut acts, and the inherited Escape
+	 * handling, which hides any dialog, never reaches the batch's progress dialog, whose own
+	 * Escape binding is a Cancel ({@code cedg-dxf-batch-import/v1} section 12.11).
+	 */
 	@Override
 	public boolean dispatchKeyEvent(KeyEvent event) {
-		if (isInsertionIsolated()) {
+		if (isInsertionIsolated() || GeoCeDGDxfBatchGuard.isAnyOpen()) {
 			return false;
 		}
 		return GeoCeDGArgumentDialog.dispatchKey(event) || GeoCeDGGuideSearch.dispatchKey(event)
@@ -2739,9 +2781,9 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
 	}
 
 	private boolean saveNativeDocument(File file, boolean saveAs) {
-		if (isInsertionIsolated()) {
-			// P7: the uncertified drawing is never written
-			showInsertionMessage(layerText("Insert.Isolation.Refused"));
+		if (isDocumentLocked()) {
+			// P7: the uncertified drawing is never written; DXF batch: no partial persistence
+			showInsertionMessage(documentLockText());
 			return false;
 		}
 		if (!GeoCeDGDocumentPolicy.isNative(file)) {

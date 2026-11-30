@@ -27,6 +27,7 @@ import org.geogebra.common.euclidian.EuclidianConstants;
 import org.geogebra.common.awt.GPoint;
 import org.geogebra.common.euclidian.EuclidianController;
 import org.geogebra.common.euclidian.EuclidianView;
+import org.geogebra.common.gui.view.consprotocol.ConstructionProtocolView;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.main.MyError.Errors;
 import org.geogebra.common.main.settings.EuclidianSettings;
@@ -55,6 +56,7 @@ final class GuiManagerGeoCeDG extends GuiManager3D {
 	private GeoCeDGWorkspaceController workspaceController;
 	private ArrayList<GeoElement> contextGeos;
 	private JComponent referencePointPanel;
+	private ConstructionProtocolView constructionProtocol;
 
 	GuiManagerGeoCeDG(AppD app) {
 		super(app);
@@ -147,6 +149,24 @@ final class GuiManagerGeoCeDG extends GuiManager3D {
 			actionRegistry = new GeoCeDGActionRegistry(getApp());
 		}
 		return actionRegistry;
+	}
+
+	@Override
+	public ConstructionProtocolView getConstructionProtocolView() {
+		ConstructionProtocolView view = super.getConstructionProtocolView();
+		constructionProtocol = view;
+		return view;
+	}
+
+	/**
+	 * DXF-BATCH ({@code cedg-dxf-batch-import/v1} section 12.5 step 3): the Construction
+	 * Protocol is refreshed after the linearization point only if its view exists; this
+	 * accessor never creates it.
+	 *
+	 * @return the Construction Protocol view if it was ever created, else null
+	 */
+	ConstructionProtocolView existingConstructionProtocolView() {
+		return constructionProtocol;
 	}
 
 	GeoCeDGWorkspaceController getWorkspaceController() {
@@ -409,8 +429,8 @@ final class GuiManagerGeoCeDG extends GuiManager3D {
 			return;
 		}
 		AppGeoCeDG app = (AppGeoCeDG) getApp();
-		if (app.isInsertionIsolated()) {
-			app.showInsertionMessage(app.layerText("Insert.Isolation.Refused"));
+		if (app.isDocumentLocked()) {
+			app.showInsertionMessage(app.documentLockText());
 			return;
 		}
 		List<File> accepted = new ArrayList<>();
@@ -428,9 +448,9 @@ final class GuiManagerGeoCeDG extends GuiManager3D {
 
 	@Override
 	public boolean save() {
-		if (((AppGeoCeDG) getApp()).isInsertionIsolated()) {
+		if (((AppGeoCeDG) getApp()).isDocumentLocked()) {
 			((AppGeoCeDG) getApp()).showInsertionMessage(
-					((AppGeoCeDG) getApp()).layerText("Insert.Isolation.Refused"));
+					((AppGeoCeDG) getApp()).documentLockText());
 			return false;
 		}
 		getApp().setWaitCursor();
@@ -450,9 +470,9 @@ final class GuiManagerGeoCeDG extends GuiManager3D {
 
 	@Override
 	public boolean saveAs() {
-		if (((AppGeoCeDG) getApp()).isInsertionIsolated()) {
+		if (((AppGeoCeDG) getApp()).isDocumentLocked()) {
 			((AppGeoCeDG) getApp()).showInsertionMessage(
-					((AppGeoCeDG) getApp()).layerText("Insert.Isolation.Refused"));
+					((AppGeoCeDG) getApp()).documentLockText());
 			return false;
 		}
 		getApp().needThumbnailFor3D();

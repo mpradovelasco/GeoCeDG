@@ -23,6 +23,7 @@ import org.geocedg.common.importer.dxf.DxfReferenceStoreException;
 import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
 import org.geocedg.common.importer.dxf.DxfSplineReader;
 import org.geocedg.common.importer.dxf.DxfStoredReference;
+import org.geocedg.common.importer.dxf.batch.DxfBatchOptions;
 import org.geocedg.common.kernel.units.UnitState;
 import org.geocedg.common.kernel.units.UnitToken;
 
@@ -57,14 +58,48 @@ final class GeoCeDGDxfReferenceImport {
 		void open(AppGeoCeDG app);
 	}
 
+	/**
+	 * DXF-BATCH (DB-13): the mode choice after the transformation dialog, references only
+	 * preselected; {@code null} cancels.
+	 */
+	interface ModePrompt {
+		@CheckForNull DxfBatchOptions ask(AppGeoCeDG app, DxfImportReport report);
+	}
+
 	private final AppGeoCeDG app;
 	private Chooser chooser = GeoCeDGDxfReferenceDialogs::chooseFile;
 	private TransformPrompt transformPrompt = GeoCeDGDxfReferenceDialogs::askTransform;
 	private Presenter presenter = GeoCeDGDxfReferenceDialogs::showText;
 	private Manager manager = GeoCeDGDxfReferenceDialogs::openManager;
+	private ModePrompt modePrompt = GeoCeDGDxfBatchDialogs::askOptions;
+	private GeoCeDGDxfBatchController.Ui batchUi = GeoCeDGDxfBatchDialogs.SWING;
+	private GeoCeDGDxfBatchTransaction.Faults batchFaults = GeoCeDGDxfBatchTransaction.Faults.NONE;
+	private long sliceNanos = GeoCeDGDxfBatchController.DEFAULT_SLICE_NANOS;
+	private GeoCeDGDxfBatchController lastBatch;
 
 	GeoCeDGDxfReferenceImport(AppGeoCeDG app) {
 		this.app = app;
+	}
+
+	/**
+	 * Test seam of the DXF batch: mode prompt, interface ports, faults and slice budget.
+	 *
+	 * @param prompt mode prompt
+	 * @param ui batch interface ports
+	 * @param faults fault seam
+	 * @param slice slice budget in nanoseconds
+	 */
+	void setBatchPorts(ModePrompt prompt, GeoCeDGDxfBatchController.Ui ui,
+			GeoCeDGDxfBatchTransaction.Faults faults, long slice) {
+		this.modePrompt = prompt;
+		this.batchUi = ui;
+		this.batchFaults = faults;
+		this.sliceNanos = slice;
+	}
+
+	/** @return the last batch started from this flow, or null (tests) */
+	@CheckForNull GeoCeDGDxfBatchController lastBatch() {
+		return lastBatch;
 	}
 
 	void setPorts(Chooser chooser, TransformPrompt prompt, Presenter presenter,
@@ -73,6 +108,8 @@ final class GeoCeDGDxfReferenceImport {
 		this.transformPrompt = prompt;
 		this.presenter = presenter;
 		this.manager = manager;
+		// the injected flow keeps the existing import: references only, no mode dialog
+		this.modePrompt = (owner, report) -> DxfBatchOptions.defaults();
 	}
 
 	/**
@@ -81,8 +118,13 @@ final class GeoCeDGDxfReferenceImport {
 	 */
 	void run() {
 		File file = chooser.choose(app);
+		GeoCeDGDxfBatchController before = lastBatch;
 		if (file != null) {
 			importFile(file);
+		}
+		if (lastBatch != before) {
+			// a DXF batch runs as its own transaction: the manager is offered by its result
+			return;
 		}
 		if (!app.getDxfReferenceSession().isEmpty()) {
 			manager.open(app);
@@ -137,6 +179,18 @@ final class GeoCeDGDxfReferenceImport {
 		DxfImportReport report = transform.isIdentity() ? preview
 				: DxfSplineReader.read(bytes, file.getName(), transform, unit,
 						DxfImportLimits.DEFAULT);
+		// DXF-BATCH (cedg-dxf-batch-import/v1 section 6.1, DB-13): the mode choice; the
+		// references-only mode is exactly the import below
+		DxfBatchOptions options = modePrompt.ask(app, report);
+		if (options == null) {
+			return null;
+		}
+		if (options.mode() == DxfBatchOptions.Mode.REFERENCES_AND_CONSTRUCTIONS) {
+			lastBatch = new GeoCeDGDxfBatchController(app, report, options, batchUi, batchFaults,
+					sliceNanos);
+			lastBatch.start();
+			return report;
+		}
 		// PRE-G9B-MAINT-A-DXF0-RC (cedg-reference-store/v1 sections 5.3, 6, 7): new ids, the
 		// whole import checked against the string limit and the budget, rejected as a whole
 		DxfReferenceStoreSnapshot before = app.getDxfReferenceSession().snapshot();

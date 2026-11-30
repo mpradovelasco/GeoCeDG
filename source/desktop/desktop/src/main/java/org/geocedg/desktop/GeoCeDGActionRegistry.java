@@ -193,9 +193,9 @@ public final class GeoCeDGActionRegistry {
 	}
 
 	private String unavailableReason(ActionDefinition definition) {
-		if (app instanceof AppGeoCeDG geoCeDG && geoCeDG.isInsertionIsolated()) {
+		if (app instanceof AppGeoCeDG geoCeDG && geoCeDG.isDocumentLocked()) {
 			// PRE-G9B-R6-plus-F3 P7: only the isolation dialog's exits are available
-			return text("Insert.Isolation.Refused");
+			return geoCeDG.documentLockText();
 		}
 		if ("gated-g9u2".equals(definition.availability())) {
 			return text("GeoCeDG.Workspace.Unavailable.G9U2");

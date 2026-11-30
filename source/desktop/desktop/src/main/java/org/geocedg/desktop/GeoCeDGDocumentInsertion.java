@@ -232,7 +232,7 @@ final class GeoCeDGDocumentInsertion {
 		if (clipboardImageActive || awaitingAngularConfirmation || activeExpertReview != null) {
 			return text("ClipboardImage.Busy");
 		}
-		if (app.isInsertionIsolated()) { return text("Insert.Isolation.Refused"); }
+		if (app.isDocumentLocked()) { return app.documentLockText(); }
 		if (!app.getKernel().isUndoActive()
 				|| !(app.getUndoManager() instanceof GeoCeDGUndoManager)) {
 			return text("Insert.Reject.UndoUnavailable");
@@ -833,7 +833,7 @@ final class GeoCeDGDocumentInsertion {
 		if (!app.getKernel().getConstruction().getControlLayout().isEmpty()) {
 			throw new IOException(text("Insert.Reject.ControlLayoutReceiver"));
 		}
-		if (activeExpertReview != null || awaitingAngularConfirmation || app.isInsertionIsolated()
+		if (activeExpertReview != null || awaitingAngularConfirmation || app.isDocumentLocked()
 				|| !app.getKernel().isUndoActive() || !(app.getUndoManager() instanceof GeoCeDGUndoManager undo)
 				|| !awaitQuiescence(undo)) {
 			throw new IOException("Receiver cannot start an expert review");
@@ -1022,8 +1022,8 @@ final class GeoCeDGDocumentInsertion {
 			throw new IllegalStateException("Insert File runs on the event dispatch thread");
 		}
 		String name = file == null ? "" : file.getName();
-		if (app.isInsertionIsolated()) {
-			return rejected(name, "Insert.Reject.Isolated", "");
+		if (app.isDocumentLocked()) {
+			return rejected(name, app.isInsertionIsolated() ? "Insert.Reject.Isolated" : "DxfBatch.Busy", "");
 		}
 		if (awaitingAngularConfirmation) {
 			return rejected(name, "Insert.Angle.Pending", "");
@@ -1297,7 +1297,7 @@ final class GeoCeDGDocumentInsertion {
 		}
 
 		boolean isCurrent(AppGeoCeDG app) {
-			if (changed || app.isInsertionIsolated() || !app.getKernel().isUndoActive()
+			if (changed || app.isDocumentLocked() || !app.getKernel().isUndoActive()
 					|| app.getKernel().getConstruction().getUndoManager() != undo
 					|| app.getMainComponent().isDisplayable() != displayable
 					|| app.getMode() != tool
@@ -1373,7 +1373,7 @@ final class GeoCeDGDocumentInsertion {
 		}
 
 		boolean isCurrent() {
-			return !changed && !app.isInsertionIsolated()
+			return !changed && !app.isDocumentLocked()
 					&& undo.getHistoryActivity() == historyActivity
 					&& app.getKernel().getConstruction() == construction
 					&& construction.getProtectedLabelRevision() == protectedLabelRevision

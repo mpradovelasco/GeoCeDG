@@ -1,0 +1,723 @@
+/* GeoCeDG
+ * Copyright (c) 2026 GeoCeDG contributors
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+package org.geocedg.desktop;
+
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+import javax.annotation.CheckForNull;
+
+import org.geocedg.common.importer.dxf.DxfReferenceStoreSnapshot;
+import org.geocedg.common.importer.dxf.approximation.DxfConversionSessionReport;
+import org.geocedg.common.importer.dxf.approximation.DxfReferenceConversionService;
+import org.geocedg.common.importer.dxf.batch.DxfBatchCause;
+import org.geocedg.common.importer.dxf.batch.DxfBatchEntity;
+import org.geocedg.common.kernel.bspline.BSplineProvenanceApplicability;
+import org.geocedg.common.kernel.bspline.BSplineProvenanceInspection;
+import org.geogebra.common.euclidian.EuclidianView;
+import org.geogebra.common.gui.view.consprotocol.ConstructionProtocolView;
+import org.geogebra.common.kernel.Kernel;
+import org.geogebra.common.kernel.geos.GeoElement;
+import org.geogebra.common.main.undo.UndoCommand;
+import org.geogebra.common.plugin.EuclidianStyleConstants;
+import org.geogebra.common.util.debug.Log;
+import org.geogebra.desktop.main.undo.UndoManagerD.PreparedUndoBaseline;
+
+/**
+ * The confirmation of one DXF batch in the live document ({@code cedg-dxf-batch-import/v1}
+ * sections 12.4 to 12.12, ADR 0046 decisions 2, 2a, 5, 6 and 9): the verified recovery archive
+ * of the end of step 5, {@code E_begin} (freshness, generation barrier, temporary baseline,
+ * certificate, suspensions), the confirmation slices with provisional objects, the final phase
+ * whose critical section ends at the linearization point, and the certified restoration after
+ * a Cancel or a failure. Every method runs on the event thread, inside one event of the
+ * transaction; the controller posts them with the transaction token.
+ */
+final class GeoCeDGDxfBatchTransaction {
+
+	/** Fault-injection seam of the tests; production uses {@link #NONE}. */
+	interface Faults {
+		/** No injection. */
+		Faults NONE = new Faults() {
+		};
+
+		/** @param index entity index; called before each live creation */
+		default void beforeCreate(int index) {
+			// no injection
+		}
+
+		/** @return whether the verification of entity {@code index} is reported failed */
+		default boolean failVerification(int index) {
+			return false;
+		}
+
+		/** Called inside the monitor before the synchronous record. */
+		default void beforeRecord() throws IOException {
+			// no injection
+		}
+
+		/** Called inside the monitor after the re-check, before the splice. */
+		default void beforeSplice() {
+			// no injection
+		}
+
+		/** Called after the linearization point and the store swap, before the resumption. */
+		default void afterLinearization() {
+			// no injection
+		}
+
+		/** Called before the restoration load. */
+		default void beforeRestoration() {
+			// no injection
+		}
+
+		/** Called before the restoration certificate is checked. */
+		default void beforeCertificate() {
+			// no injection
+		}
+	}
+
+	/** A typed global failure of the transaction. */
+	static final class BatchFailure extends Exception {
+		private static final long serialVersionUID = 1L;
+		private final DxfBatchCause cause;
+
+		BatchFailure(DxfBatchCause cause, String detail, @CheckForNull Throwable origin) {
+			super(cause + ": " + detail, origin);
+			this.cause = cause;
+		}
+
+		DxfBatchCause cause() {
+			return cause;
+		}
+	}
+
+	/** Undo capacity of the inherited manager (prefix pruned like any new step). */
+	private static final int CAPACITY = 100;
+	/** Share of the line opacity kept by a provisional object. */
+	private static final float PROVISIONAL_OPACITY = 0.45f;
+
+	private final AppGeoCeDG app;
+	private final GeoCeDGUndoManager undo;
+	private final GeoCeDGDxfReferenceSession.BatchCandidate candidate;
+	private List<DxfBatchEntity> entities = List.of();
+	private final Faults faults;
+	private final DxfReferenceConversionService liveService;
+
+	// freshness, captured at the acceptance after the suspension of animations and timers
+	private final String acceptedDigest;
+	private final long acceptedActivity;
+
+	// end of step 5
+	private GeoCeDGRecoverySnapshot recovery;
+	private final List<GeoCeDGDxfBatchColorIsolation.Outcome> colourOutcomes = new ArrayList<>();
+
+	// E_begin
+	private GeoCeDGDocumentInsertion.Certificate certificate;
+	private GeoCeDGDocumentInsertion.HistoryRecord history;
+	private GeoCeDGUndoManager.HeldHistory held;
+	private UndoCommand baseline;
+	private long begunActivity;
+	private String uuid;
+	private String tube;
+	private File file;
+	private boolean saved;
+	private List<String> selection;
+	private int mode;
+	private int activeView;
+	private int step;
+	private boolean scriptsBlocked;
+	private int maxLayer;
+	private String parallelLabel;
+	private String perpendicularLabel;
+	private boolean begun;
+	private boolean linearized;
+	private boolean protocolNotifications;
+
+	// slices
+	private int next;
+	private final List<GeoElement> created = new ArrayList<>();
+	private final Map<GeoElement, int[]> provisional = new IdentityHashMap<>();
+	private UndoCommand batchCommand;
+
+	/**
+	 * Created at the acceptance, after the suspension of animations and timers: the freshness
+	 * values are captured here (section 5.3).
+	 *
+	 * @param app live document
+	 * @param candidate prepared store candidate (its base is the live snapshot)
+	 * @param faults fault seam
+	 */
+	GeoCeDGDxfBatchTransaction(AppGeoCeDG app, GeoCeDGDxfReferenceSession.BatchCandidate candidate,
+			Faults faults) {
+		this.app = Objects.requireNonNull(app, "app");
+		this.undo = (GeoCeDGUndoManager) app.getKernel().getConstruction().getUndoManager();
+		this.candidate = Objects.requireNonNull(candidate, "candidate");
+		this.faults = Objects.requireNonNull(faults, "faults");
+		this.liveService = new DxfReferenceConversionService(app.getKernel(),
+				app.getDxfReferenceSession(), new DxfConversionSessionReport(),
+				DxfReferenceConversionService.CreationHook.NONE);
+		this.acceptedDigest = constructionDigest(app);
+		this.acceptedActivity = undo.getHistoryActivity();
+	}
+
+	/** @param prepared the prepared entities to create, in file order (after step 5) */
+	void setEntities(List<DxfBatchEntity> prepared) {
+		entities = List.copyOf(prepared);
+	}
+
+	/** @return digest of the live construction XML (freshness) */
+	static String constructionDigest(AppGeoCeDG app) {
+		return sha256(app.getKernel().getConstruction().getCurrentUndoXML(false).toString());
+	}
+
+	private static String sha256(String text) {
+		try {
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+					.digest(text.getBytes(StandardCharsets.UTF_8)));
+		} catch (NoSuchAlgorithmException impossible) {
+			throw new IllegalStateException(impossible);
+		}
+	}
+
+	// ------------------------------------------------ end of step 5: recovery archive
+
+	/**
+	 * Section 12.4: writes and verifies the recovery archive of the prior document in its own
+	 * event, before any mutation, with the colour-index isolation around its preflight load.
+	 *
+	 * @param operationId operation id of the archive
+	 * @throws BatchFailure {@code BATCH_RECOVERY_SNAPSHOT_FAILED}; nothing was mutated
+	 */
+	void captureRecovery(String operationId) throws BatchFailure {
+		try {
+			GeoCeDGDxfBatchColorIsolation.run(app,
+					() -> recovery = GeoCeDGRecoverySnapshot.capture(app, operationId),
+					colourOutcomes::add);
+		} catch (Exception failure) {
+			throw new BatchFailure(DxfBatchCause.BATCH_RECOVERY_SNAPSHOT_FAILED,
+					"recovery archive", failure);
+		}
+	}
+
+	// ------------------------------------------------ E_begin
+
+	/** Result of the barrier: begun, or a pending store (deferral or refusal, DB-29). */
+	enum Barrier { BEGUN, STORE_PENDING }
+
+	/**
+	 * Section 12.5 step 1: freshness, generation barrier, temporary baseline, certificate,
+	 * session capture and suspensions.
+	 *
+	 * @param unitUnchanged whether the construction unit and the Locus V2 permission are as at
+	 *            the start of the batch
+	 * @return BEGUN, or STORE_PENDING (nothing was mutated)
+	 * @throws BatchFailure {@code BATCH_DOCUMENT_CHANGED}; nothing was mutated
+	 */
+	Barrier begin(boolean unitUnchanged) throws BatchFailure {
+		if (!unitUnchanged || !acceptedDigest.equals(constructionDigest(app))
+				|| undo.getHistoryActivity() != acceptedActivity
+				|| app.getDxfReferenceSession().snapshot() != candidate.base()) {
+			throw new BatchFailure(DxfBatchCause.BATCH_DOCUMENT_CHANGED, "freshness", null);
+		}
+		GeoCeDGDocumentInsertion.Certificate before = GeoCeDGDocumentInsertion.Certificate.of(app);
+		requireRecoveryMatches(before);
+		synchronized (undo) {
+			if (undo.isDegraded() || !undo.isQuiescent()) {
+				return Barrier.STORE_PENDING;
+			}
+			history = GeoCeDGDocumentInsertion.HistoryRecord.of(undo);
+			held = undo.detach();
+			try (PreparedUndoBaseline prepared = undo.prepareUndoBaseline()) {
+				undo.commitUndoBaseline(prepared);
+			} catch (IOException | RuntimeException failure) {
+				List<UndoCommand> temporary = undo.getCommands();
+				undo.attach(held.getCommands(), held.getCursor());
+				for (UndoCommand command : temporary) {
+					command.delete();
+				}
+				throw new BatchFailure(DxfBatchCause.BATCH_CONFIRMATION_FAILED,
+						"temporary baseline", failure);
+			}
+			baseline = undo.getCommands().get(0);
+			begunActivity = undo.getHistoryActivity();
+		}
+		certificate = before;
+		Kernel kernel = app.getKernel();
+		uuid = app.getUniqueId();
+		tube = app.getTubeId();
+		file = app.getCurrentFile();
+		saved = app.isSaved();
+		selection = new ArrayList<>();
+		for (GeoElement geo : app.getSelectionManager().getSelectedGeos()) {
+			selection.add(geo.getLabelSimple());
+		}
+		mode = app.getMode();
+		EuclidianView view = app.getActiveEuclidianView();
+		activeView = view == null ? -1 : view.getViewID();
+		step = kernel.getConstructionStep();
+		scriptsBlocked = app.isBlockUpdateScripts();
+		maxLayer = app.getMaxLayerUsed();
+		GeoCeDGLineReferenceMemory memory = referenceMemory();
+		parallelLabel = label(memory == null ? null
+				: memory.peek(GeoCeDGLineReferenceMemory.Slot.PARALLEL));
+		perpendicularLabel = label(memory == null ? null
+				: memory.peek(GeoCeDGLineReferenceMemory.Slot.PERPENDICULAR));
+		// suspensions until the end of the final phase or of the restoration
+		kernel.setUndoActive(false);
+		protocolNotifications = true;
+		kernel.setNotifyConstructionProtocolViewAboutAddRemoveActive(false);
+		app.getEventDispatcher().disableListeners();
+		app.setBlockUpdateScripts(true);
+		begun = true;
+		return Barrier.BEGUN;
+	}
+
+	private void requireRecoveryMatches(GeoCeDGDocumentInsertion.Certificate before)
+			throws BatchFailure {
+		if (recovery == null) {
+			throw new BatchFailure(DxfBatchCause.BATCH_RECOVERY_SNAPSHOT_FAILED, "no archive",
+					null);
+		}
+		try {
+			byte[] archive = recovery.getArchive();
+			String id = GeoCeDGRecoverySnapshot.documentId(archive);
+			String xml = mainXml(archive);
+			if (!Objects.equals(id, before.uuid) || xml == null
+					|| !GeoCeDGDocumentInsertion.Certificate.normalize(xml).equals(before.xml)) {
+				throw new BatchFailure(DxfBatchCause.BATCH_DOCUMENT_CHANGED,
+						"the recovery archive no longer matches the document", null);
+			}
+		} catch (GeoCeDGRecoverySnapshot.SnapshotException | IOException failure) {
+			throw new BatchFailure(DxfBatchCause.BATCH_RECOVERY_SNAPSHOT_FAILED, "archive",
+					failure);
+		}
+	}
+
+	private static @CheckForNull String mainXml(byte[] archive) throws IOException {
+		try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(archive))) {
+			ZipEntry entry;
+			while ((entry = zip.getNextEntry()) != null) {
+				if ("geogebra.xml".equals(entry.getName())) {
+					return new String(zip.readAllBytes(), StandardCharsets.UTF_8);
+				}
+			}
+			return null;
+		}
+	}
+
+	// ------------------------------------------------ E_slice
+
+	/**
+	 * Section 12.5 step 2: creates prepared entities in the live document by route R2 until
+	 * the slice budget is reached, each verified bit for bit against its preparation, with the
+	 * self-check repeated on the live objects; the objects are provisional and distinguished.
+	 *
+	 * @param budgetNanos slice budget
+	 * @return whether every entity is created
+	 * @throws BatchFailure {@code BATCH_INTEGRITY_FAILED} or {@code BATCH_DOCUMENT_CHANGED}
+	 */
+	boolean slice(long budgetNanos) throws BatchFailure {
+		requireUnchangedBetweenSlices();
+		long start = System.nanoTime();
+		while (next < entities.size()) {
+			DxfBatchEntity entity = entities.get(next);
+			faults.beforeCreate(next);
+			DxfReferenceConversionService.BatchCreation creation = liveService.createForBatch(
+					entity.stored(), entity.data(), entity.fit());
+			created.addAll(creation.getCreated());
+			GeoElement curve = creation.getCurve();
+			if (!creation.isSuccess() || curve == null || faults.failVerification(next)
+					|| !Objects.equals(creation.getDefinitionDigest(), entity.definitionDigest())
+					|| !Objects.equals(creation.getBlock(), entity.block())
+					|| !curve.isDefined()
+					|| BSplineProvenanceInspection.ofElement(curve).getApplicability()
+							!= BSplineProvenanceApplicability.APPLICABLE) {
+				throw new BatchFailure(DxfBatchCause.BATCH_INTEGRITY_FAILED,
+						"entity " + entity.ordinal() + " " + creation.getCause() + " "
+								+ creation.getDetail(), null);
+			}
+			markProvisional(creation.getCreated());
+			entity.confirmed(curve.getLabelSimple());
+			next++;
+			if (System.nanoTime() - start >= budgetNanos) {
+				break;
+			}
+		}
+		app.getKernel().notifyRepaint();
+		return next >= entities.size();
+	}
+
+	/** @return entities created so far */
+	int created() {
+		return next;
+	}
+
+	/** @return entities to create */
+	int total() {
+		return entities.size();
+	}
+
+	private void requireUnchangedBetweenSlices() throws BatchFailure {
+		if (undo.getHistoryActivity() != begunActivity
+				|| app.getDxfReferenceSession().snapshot() != candidate.base()) {
+			throw new BatchFailure(DxfBatchCause.BATCH_DOCUMENT_CHANGED, "between slices", null);
+		}
+	}
+
+	/** Visual distinction of the provisional objects (section 12.11), set at creation. */
+	private void markProvisional(List<GeoElement> objects) {
+		for (GeoElement geo : objects) {
+			provisional.put(geo, new int[] {geo.getLineType(), geo.getLineOpacity()});
+			geo.setLineType(EuclidianStyleConstants.LINE_TYPE_DASHED_SHORT);
+			geo.setLineOpacity(Math.round(PROVISIONAL_OPACITY * geo.getLineOpacity()));
+		}
+	}
+
+	/** Definitive appearance before the record, without a per-object view notification. */
+	private void removeProvisionalAppearance() {
+		for (Map.Entry<GeoElement, int[]> entry : provisional.entrySet()) {
+			entry.getKey().setLineType(entry.getValue()[0]);
+			entry.getKey().setLineOpacity(entry.getValue()[1]);
+		}
+		provisional.clear();
+	}
+
+	/** @return whether the given object is a provisional object of this batch */
+	boolean isProvisional(GeoElement geo) {
+		return provisional.containsKey(geo);
+	}
+
+	// ------------------------------------------------ E_final
+
+	/**
+	 * Section 12.5 step 3: the final phase. Its critical section is minimal by content: the
+	 * appearance reset, then in one hold of the manager's monitor the synchronous record, its
+	 * verification, the quiescence re-check and the splice (linearization point), every
+	 * temporary command outside the final history deleted, the companion registered; after
+	 * the monitor the store swap, the identity, the modified flag and the resumptions.
+	 *
+	 * @param companion the batch's companion
+	 * @throws BatchFailure {@code BATCH_CONFIRMATION_FAILED} before the linearization point
+	 */
+	void finish(GeoCeDGDxfBatchCompanion companion) throws BatchFailure {
+		requireUnchangedBetweenSlices();
+		removeProvisionalAppearance();
+		synchronized (undo) {
+			try {
+				faults.beforeRecord();
+				batchCommand = undo.storeBatchCommand();
+			} catch (IOException | RuntimeException failure) {
+				throw new BatchFailure(DxfBatchCause.BATCH_CONFIRMATION_FAILED, "record", failure);
+			}
+			List<UndoCommand> temporary = undo.getCommands();
+			if (temporary.size() != 2 || temporary.get(0) != baseline
+					|| temporary.get(1) != batchCommand) {
+				throw new BatchFailure(DxfBatchCause.BATCH_CONFIRMATION_FAILED,
+						"temporary history " + temporary.size(), null);
+			}
+			if (!undo.isQuiescent()) {
+				throw new BatchFailure(DxfBatchCause.BATCH_CONFIRMATION_FAILED,
+						"store pending at the linearization point", null);
+			}
+			faults.beforeSplice();
+			// ---- linearization point
+			List<UndoCommand> result = new ArrayList<>(held.getPrefix());
+			result.add(batchCommand);
+			List<UndoCommand> pruned = new ArrayList<>();
+			while (result.size() > CAPACITY) {
+				pruned.add(result.remove(0));
+			}
+			RuntimeException refresh = undo.attach(result, result.size());
+			linearized = true;
+			if (refresh != null) {
+				Log.debug(refresh);
+			}
+			for (UndoCommand command : temporary) {
+				if (!result.contains(command)) {
+					command.delete();
+				}
+			}
+			for (UndoCommand command : pruned) {
+				command.delete();
+			}
+			for (UndoCommand redo : held.getRedo()) {
+				redo.delete();
+			}
+			undo.registerBatchCompanion(batchCommand, companion);
+		}
+		app.getDxfReferenceSession().publishBatch(candidate);
+		app.setUniqueId(uuid);
+		app.setUnsaved();
+		faults.afterLinearization();
+		resume();
+		if (recovery != null) {
+			recovery.release();
+		}
+	}
+
+	/** @return the batch command after the linearization point, or null */
+	@CheckForNull UndoCommand batchCommand() {
+		return batchCommand;
+	}
+
+	/**
+	 * @return whether the linearization point was passed: the batch is confirmed, nothing
+	 *         may roll it back and Undo is the way to revert it (section 12.5 step 3)
+	 */
+	boolean isLinearized() {
+		return linearized;
+	}
+
+	/**
+	 * Section 12.5 step 3: an unexpected failure after the linearization point cannot fail
+	 * the transaction; every suspension still held is resumed and the recovery archive is
+	 * released. Never a rollback.
+	 */
+	void completeAfterLinearization() {
+		if (begun) {
+			resume();
+		}
+		if (recovery != null) {
+			recovery.release();
+		}
+	}
+
+	/**
+	 * Section 12.5 step 3 and BT-59, after the critical section: the Construction Protocol,
+	 * which was not notified of the additions during the transaction (B8, section 12.11),
+	 * receives the objects created by the batch, in creation order, as one batched addition
+	 * (one table update at its end); the other views were notified object by object. Nothing is
+	 * done when the view was never created. The event is not divided: the Desktop table
+	 * recomputes every row at the end of each batched addition
+	 * ({@code ConstructionProtocolViewD.updateAll}), so slices would repeat a cost that grows
+	 * with the resulting document; its duration is measured and reported (section 12.9).
+	 */
+	void refreshProtocol() {
+		if (!(app.getGuiManager() instanceof GuiManagerGeoCeDG gui)) {
+			return;
+		}
+		ConstructionProtocolView view = gui.existingConstructionProtocolView();
+		if (view == null) {
+			return;
+		}
+		ConstructionProtocolView.ConstructionTableData data = view.getData();
+		data.startBatchUpdate();
+		try {
+			for (GeoElement geo : created) {
+				data.add(geo);
+			}
+		} finally {
+			data.endBatchUpdate();
+		}
+		gui.updateNavBars();
+	}
+
+	// ------------------------------------------------ E_rollback
+
+	/**
+	 * Section 12.8: restores the complete prior state from the temporary baseline and
+	 * certifies it before the end is declared; with any failure, the last resort.
+	 *
+	 * @throws BatchFailure {@code BATCH_RESTORATION_FAILED} (last resort entered)
+	 */
+	void rollback() throws BatchFailure {
+		if (!begun) {
+			releaseRecovery();
+			return;
+		}
+		try {
+			faults.beforeRestoration();
+			GeoCeDGDxfBatchColorIsolation.run(app, () -> undo.restoreBatchBaseline(baseline),
+					colourOutcomes::add);
+			app.getEventDispatcher().disableListeners();
+			synchronized (undo) {
+				List<UndoCommand> temporary = undo.getCommands();
+				try (PreparedUndoBaseline closing = undo.prepareUndoBaseline()) {
+					undo.commitUndoBaseline(closing);
+				}
+				temporary.addAll(undo.getCommands());
+				RuntimeException refresh = undo.attach(held.getCommands(), held.getCursor());
+				if (refresh != null) {
+					Log.debug(refresh);
+				}
+				for (UndoCommand command : temporary) {
+					if (!held.getCommands().contains(command)) {
+						command.delete();
+					}
+				}
+			}
+			provisional.clear();
+			restoreSession();
+			resume();
+			faults.beforeCertificate();
+			String mismatch = certify();
+			if (mismatch != null) {
+				throw new IllegalStateException("restoration certificate: " + mismatch);
+			}
+			releaseRecovery();
+		} catch (Exception | Error failure) {
+			lastResort();
+			throw new BatchFailure(DxfBatchCause.BATCH_RESTORATION_FAILED, "restoration", failure);
+		}
+	}
+
+	private void restoreSession() {
+		app.getDxfReferenceSession().install(candidate.base());
+		app.setUniqueId(uuid);
+		app.setTubeId(tube);
+		if (!Objects.equals(app.getCurrentFile(), file)) {
+			app.setCurrentFile(file);
+		}
+		app.getSelectionManager().clearSelectedGeos(false);
+		for (String name : selection) {
+			GeoElement geo = app.getKernel().lookupLabel(name);
+			if (geo != null) {
+				app.getSelectionManager().addSelectedGeo(geo, false, false);
+			}
+		}
+		app.setMode(mode);
+		if (activeView >= 0) {
+			app.setActiveView(activeView);
+		}
+		app.getKernel().setConstructionStep(step);
+		app.restoreMaxLayerUsed(maxLayer);
+		GeoCeDGLineReferenceMemory memory = referenceMemory();
+		if (memory != null) {
+			rememberByLabel(memory, GeoCeDGLineReferenceMemory.Slot.PARALLEL, parallelLabel);
+			rememberByLabel(memory, GeoCeDGLineReferenceMemory.Slot.PERPENDICULAR,
+					perpendicularLabel);
+		}
+		if (saved) {
+			app.setSaved();
+		} else {
+			app.setUnsaved();
+		}
+	}
+
+	private void rememberByLabel(GeoCeDGLineReferenceMemory memory,
+			GeoCeDGLineReferenceMemory.Slot slot, @CheckForNull String name) {
+		GeoElement geo = name == null ? null : app.getKernel().lookupLabel(name);
+		if (geo != null) {
+			memory.remember(slot, geo);
+		}
+	}
+
+	/**
+	 * The restoration certificate (section 12.8): the serializable checks of the Insert File
+	 * certificate, the store, the history and the session state; never object identity.
+	 *
+	 * @return the first differences, or null
+	 */
+	@CheckForNull String certify() {
+		List<String> differences = new ArrayList<>(certificate.serializableDifferences(
+				GeoCeDGDocumentInsertion.Certificate.of(app)));
+		if (app.getDxfReferenceSession().snapshot() != candidate.base()) {
+			differences.add("store");
+		}
+		String historyMismatch = history.mismatch(undo, held);
+		if (historyMismatch != null) {
+			differences.add("history " + historyMismatch);
+		}
+		List<String> nowSelected = new ArrayList<>();
+		for (GeoElement geo : app.getSelectionManager().getSelectedGeos()) {
+			nowSelected.add(geo.getLabelSimple());
+		}
+		if (!nowSelected.equals(selection)) {
+			differences.add("selection");
+		}
+		if (app.getMode() != mode) {
+			differences.add("mode");
+		}
+		if (app.getKernel().getConstructionStep() != step) {
+			differences.add("construction protocol step");
+		}
+		if (app.getMaxLayerUsed() != maxLayer) {
+			differences.add("highest layer used");
+		}
+		if (app.isBlockUpdateScripts() != scriptsBlocked) {
+			differences.add("script blocking");
+		}
+		GeoCeDGLineReferenceMemory memory = referenceMemory();
+		if (memory != null && (!Objects.equals(parallelLabel,
+				label(memory.peek(GeoCeDGLineReferenceMemory.Slot.PARALLEL)))
+				|| !Objects.equals(perpendicularLabel,
+						label(memory.peek(GeoCeDGLineReferenceMemory.Slot.PERPENDICULAR))))) {
+			differences.add("line-reference memory");
+		}
+		return differences.isEmpty() ? null : String.join("; ", differences);
+	}
+
+	private void lastResort() {
+		try {
+			if (recovery != null) {
+				recovery.retainForIsolation();
+				GeoCeDGUndoManager.HeldHistory keptAside = null;
+				synchronized (undo) {
+					if (undo.getCommands().isEmpty() || undo.getCommands().get(0) == baseline) {
+						keptAside = held;
+					}
+				}
+				app.getInsertionIsolation().enter(recovery, app.layerText("DxfBatch.Title"),
+						keptAside);
+			}
+		} catch (RuntimeException failure) {
+			Log.error("DXF batch: the last resort could not be entered: " + failure);
+		}
+	}
+
+	private void releaseRecovery() {
+		if (recovery != null) {
+			recovery.release();
+			recovery = null;
+		}
+	}
+
+	/** Resumes every suspension of {@code E_begin}. */
+	private void resume() {
+		Kernel kernel = app.getKernel();
+		app.setBlockUpdateScripts(scriptsBlocked);
+		app.getEventDispatcher().enableListeners();
+		if (protocolNotifications) {
+			kernel.setNotifyConstructionProtocolViewAboutAddRemoveActive(true);
+		}
+		kernel.setUndoActive(true);
+		begun = false;
+	}
+
+	/** @return the colour-index outcomes of every load the transaction performed */
+	List<GeoCeDGDxfBatchColorIsolation.Outcome> colourOutcomes() {
+		return List.copyOf(colourOutcomes);
+	}
+
+	/** @return the store base of the batch (tests) */
+	DxfReferenceStoreSnapshot base() {
+		return candidate.base();
+	}
+
+	private @CheckForNull GeoCeDGLineReferenceMemory referenceMemory() {
+		if (app.getActiveEuclidianView() != null && app.getActiveEuclidianView()
+				.getEuclidianController() instanceof GeoCeDGEuclidianController controller) {
+			return controller.getReferenceMemory();
+		}
+		return null;
+	}
+
+	private static @CheckForNull String label(@CheckForNull GeoElement geo) {
+		return geo == null ? null : geo.getLabelSimple();
+	}
+}

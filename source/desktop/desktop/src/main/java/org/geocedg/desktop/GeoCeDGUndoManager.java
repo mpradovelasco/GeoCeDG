@@ -14,6 +14,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,6 +23,9 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.zip.ZipInputStream;
 
+import javax.annotation.CheckForNull;
+
+import org.geocedg.common.importer.dxf.DxfReferenceId;
 import org.geocedg.common.kernel.locus.NativeTransactionalState2D;
 import org.geocedg.common.kernel.locus.NativeTransactionalState2D.UndoTemplate;
 import org.geogebra.common.io.MyXMLio;
@@ -77,6 +81,11 @@ class GeoCeDGUndoManager extends UndoManagerD {
 	private long historyActivity;
 	// Lazily initialized: this manager may be called during application bootstrap.
 	private Map<StringBuilder, UndoTemplate> pendingNativeStates;
+	// DXF-BATCH (cedg-dxf-batch-import/v1 section 12.6): lazily initialized side table.
+	private Map<UndoCommand, GeoCeDGDxfBatchCompanion> batchCompanions;
+	private List<HeldHistory> heldHistories;
+	private boolean batchRestoration;
+	private boolean loadFailed;
 
 	/**
 	 * R12: creation defaults are not part of construction-only Undo XML. Native
@@ -447,6 +456,16 @@ class GeoCeDGUndoManager extends UndoManagerD {
 
 	@Override
 	protected void handleUndoLoadFailure(AppState state, Throwable failure) {
+		loadFailed = true;
+		if (batchRestoration) {
+			// cedg-dxf-batch-import/v1 section 12.7 step 3: every load failure of a batch
+			// restoration is reported, for every state class; never the inherited fallback to
+			// the current position
+			app.getEventDispatcher().enableListeners();
+			throw failure instanceof UndoStateLoadFailure ? (UndoStateLoadFailure) failure
+					: new UndoStateLoadFailure("Batch restoration could not read the baseline",
+							failure);
+		}
 		if (state instanceof NativeFileAppState) {
 			app.getEventDispatcher().enableListeners();
 			throw failure instanceof UndoStateLoadFailure ? (UndoStateLoadFailure) failure
@@ -458,13 +477,131 @@ class GeoCeDGUndoManager extends UndoManagerD {
 	@Override
 	public synchronized void undo() {
 		historyActivity++;
+		UndoCommand leaving = currentCommand();
+		GeoCeDGDxfBatchCompanion companion = companionOf(leaving);
+		loadFailed = false;
 		runOwnedHistoryOperation(super::undo);
+		if (companion != null && !loadFailed && currentCommand() != leaving) {
+			// crossing rule (section 12.6): after the previous state loaded successfully
+			companion.afterUndo();
+		}
+		retainCompanions();
 	}
 
 	@Override
 	public synchronized void redo() {
 		historyActivity++;
+		UndoCommand entering = nextCommand();
+		GeoCeDGDxfBatchCompanion companion = companionOf(entering);
+		if (companion != null && !companion.mayRedo()) {
+			// DB-6: refused before loading; nothing changed, cursor included
+			return;
+		}
+		loadFailed = false;
 		runOwnedHistoryOperation(super::redo);
+		if (companion != null && !loadFailed && currentCommand() == entering) {
+			companion.afterRedo();
+		}
+		retainCompanions();
+	}
+
+	// ------------------------------------------------ DXF-BATCH (ADR 0046, section 12)
+
+	private @CheckForNull UndoCommand currentCommand() {
+		int cursor = getCursor();
+		return cursor >= 1 && cursor <= undoInfoList.size() ? undoInfoList.get(cursor - 1) : null;
+	}
+
+	private @CheckForNull UndoCommand nextCommand() {
+		int cursor = getCursor();
+		return cursor >= 0 && cursor < undoInfoList.size() ? undoInfoList.get(cursor) : null;
+	}
+
+	private @CheckForNull GeoCeDGDxfBatchCompanion companionOf(@CheckForNull UndoCommand command) {
+		return command == null || batchCompanions == null ? null : batchCompanions.get(command);
+	}
+
+	/**
+	 * Registers the store-delta companion of a batch command (section 12.6). It is held in
+	 * this side table, keyed by the identity of the command, never in the construction XML.
+	 *
+	 * @param command the batch command, already in the live history
+	 * @param companion its companion
+	 */
+	synchronized void registerBatchCompanion(UndoCommand command,
+			GeoCeDGDxfBatchCompanion companion) {
+		if (batchCompanions == null) {
+			batchCompanions = new IdentityHashMap<>();
+		}
+		batchCompanions.put(command, companion);
+		retainCompanions();
+	}
+
+	/** @return the reference ids retained for Redo by the companions of the history (section 7) */
+	synchronized Set<DxfReferenceId> retainedReferenceIds() {
+		Set<DxfReferenceId> ids = new HashSet<>();
+		if (batchCompanions != null) {
+			for (GeoCeDGDxfBatchCompanion companion : batchCompanions.values()) {
+				ids.addAll(companion.retainedIds());
+			}
+		}
+		return ids;
+	}
+
+	/** @return the number of live companions (tests: no leak) */
+	synchronized int companionCount() {
+		return batchCompanions == null ? 0 : batchCompanions.size();
+	}
+
+	/**
+	 * Drops every companion whose command is neither in the live history nor in a held
+	 * history: an entry never outlives its command (S0 P02).
+	 */
+	private void retainCompanions() {
+		if (batchCompanions == null || batchCompanions.isEmpty()) {
+			return;
+		}
+		Set<UndoCommand> alive = Collections.newSetFromMap(new IdentityHashMap<>());
+		alive.addAll(undoInfoList);
+		if (heldHistories != null) {
+			for (HeldHistory held : heldHistories) {
+				alive.addAll(held.getCommands());
+			}
+		}
+		batchCompanions.keySet().removeIf(command -> !alive.contains(command));
+	}
+
+	/**
+	 * The batch command stored synchronously into the current (temporary) history through the
+	 * inherited protected members (section 12.5 step 3 (b), B5b); no asynchronous task.
+	 *
+	 * @return the stored command
+	 * @throws IOException if the state cannot be written
+	 */
+	synchronized UndoCommand storeBatchCommand() throws IOException {
+		UndoCommand command = new UndoCommand(createUndoState(captureUndoXML()));
+		storeAndNotifyUnsaved(command);
+		return command;
+	}
+
+	/**
+	 * Restores the temporary baseline of a batch (section 12.7 step 3): the cursor is set to
+	 * the baseline first, so no batch command can be current, and every load failure is
+	 * reported instead of the inherited fallback.
+	 *
+	 * @param baseline the first command of the temporary history
+	 */
+	synchronized void restoreBatchBaseline(UndoCommand baseline) {
+		if (undoInfoList.isEmpty() || undoInfoList.get(0) != baseline) {
+			throw new UndoStateLoadFailure("The temporary baseline is not the first command", null);
+		}
+		restoreUndoCursor(1);
+		batchRestoration = true;
+		try {
+			loadUndoInfo(baseline.getAppState(), null);
+		} finally {
+			batchRestoration = false;
+		}
 	}
 
 	private void runOwnedHistoryOperation(Runnable operation) {
@@ -536,6 +673,9 @@ class GeoCeDGUndoManager extends UndoManagerD {
 		} finally {
 			exitSynchronous();
 		}
+		synchronized (this) {
+			retainCompanions();
+		}
 	}
 
 	/**
@@ -555,6 +695,7 @@ class GeoCeDGUndoManager extends UndoManagerD {
 		degraded = false;
 		epoch++;
 		historyActivity++;
+		retainCompanions();
 	}
 
 	/**
@@ -565,6 +706,9 @@ class GeoCeDGUndoManager extends UndoManagerD {
 	@Override
 	public void pruneStateList() {
 		super.pruneStateList();
+		synchronized (this) {
+			retainCompanions();
+		}
 		if (!isSynchronousCaller()) {
 			STORE_SUCCEEDED.set(Boolean.TRUE);
 		}
@@ -646,6 +790,11 @@ class GeoCeDGUndoManager extends UndoManagerD {
 	 */
 	synchronized HeldHistory detach() {
 		HeldHistory held = new HeldHistory(new ArrayList<>(undoInfoList), getCursor());
+		if (heldHistories == null) {
+			heldHistories = new ArrayList<>();
+		}
+		// the companions of a held history stay alive until it is attached again
+		heldHistories.add(held);
 		clearUndoInfo();
 		return held;
 	}
@@ -677,6 +826,12 @@ class GeoCeDGUndoManager extends UndoManagerD {
 				throw refreshFailure;
 			}
 			return refreshFailure;
+		} finally {
+			// the attached list is the history now: no held history keeps companions alive
+			if (heldHistories != null) {
+				heldHistories.clear();
+			}
+			retainCompanions();
 		}
 	}
 

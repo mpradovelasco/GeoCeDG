@@ -107,7 +107,7 @@ final class GeoCeDGLiveInspectionSnapshot implements AutoCloseable {
 
 	private static void requireQuiescent(AppGeoCeDG app, Construction construction,
 			GeoCeDGUndoManager undo) throws IOException {
-		if (app.isIniting() || app.isInsertionIsolated() || construction.isFileLoading()
+		if (app.isIniting() || app.isDocumentLocked() || construction.isFileLoading()
 				|| !app.getKernel().isNotifyViewsActive()
 				|| app.getKernel().isSaving() || app.getKernel().isAnimationRunning()
 				|| app.getKernel().isAnimationPaused() || app.getKernel().wantAnimationStarted()

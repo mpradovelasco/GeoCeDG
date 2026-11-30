@@ -519,7 +519,7 @@ final class GeoCeDGControlLayoutWorkspace {
 	}
 
 	boolean eligibleContext() {
-		return styleEditor == null && live() && !app.isInsertionIsolated()
+		return styleEditor == null && live() && !app.isDocumentLocked()
 				&& app.getActiveEuclidianView() == view
 				&& view.getEuclidianController() instanceof GeoCeDGEuclidianController controller
 				&& app.getMode() == EuclidianConstants.MODE_MOVE
