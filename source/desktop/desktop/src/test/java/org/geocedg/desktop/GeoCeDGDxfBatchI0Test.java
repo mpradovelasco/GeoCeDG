@@ -465,7 +465,7 @@ class GeoCeDGDxfBatchI0Test {
 		assertCompleteRestoration(before, after, controller);
 		assertNoProcessResidue(before, after);
 		assertFalse(controller.transaction().colourOutcomes().isEmpty(),
-				"the recovery preflight and the restoration were isolated");
+				"the restoration was isolated (the recovery preflight is in another JVM, O1-B)");
 	}
 
 	/** Cancel on the last slice, and Cancel during the final phase; BT-7, BT-40. */
@@ -1013,7 +1013,7 @@ class GeoCeDGDxfBatchI0Test {
 				events.put(parts[0], parts);
 			}
 			byCount.put(count, events);
-			for (String once : List.of("helper.create", "helper.release", "recovery.capture",
+			for (String once : List.of("helper.create", "helper.release", "recovery.write",
 					"E_begin", "E_final")) {
 				assertEquals("1", events.get(once)[1], once + " occurs once");
 			}
@@ -1030,7 +1030,7 @@ class GeoCeDGDxfBatchI0Test {
 					app.getGuiManager()).getConstructionProtocolView().getData()),
 					"the divided refresh equals a rebuild");
 		}
-		for (String fixed : List.of("helper.create", "helper.release", "recovery.capture",
+		for (String fixed : List.of("helper.create", "helper.release", "recovery.write",
 				"E_begin")) {
 			double small = Double.parseDouble(byCount.get(8).get(fixed)[2]);
 			double large = Double.parseDouble(byCount.get(64).get(fixed)[2]);

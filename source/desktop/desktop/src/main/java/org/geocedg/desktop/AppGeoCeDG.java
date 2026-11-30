@@ -2805,11 +2805,27 @@ public final class AppGeoCeDG extends App3D implements DrawingScaleHolder,
 	@Override
 	protected AppConfig createDocumentPreflightConfig() {
 		AppConfigGeoCeDG config = (AppConfigGeoCeDG) getConfig();
-		AppConfigGeoCeDG preflight = new AppConfigGeoCeDG(config.getRuntimeFeatureService()
+		return documentPreflightConfig(config.getRuntimeFeatureService()
 				.isLocusV2CreationEnabled(), config.getRuntimeFeatureService()
-						.isExtendedDxfEnabled());
+						.isExtendedDxfEnabled(), config.getReferenceStorePolicy());
+	}
+
+	/**
+	 * The fresh product configuration of a document preflight, from the values of the live
+	 * configuration it depends on; also used by the separate recovery-archive verifier JVM
+	 * (DXF-BATCH O1-B), so that both build it the same way.
+	 *
+	 * @param locusV2CreationEnabled runtime feature of the live configuration
+	 * @param extendedDxfEnabled runtime feature of the live configuration
+	 * @param referenceStorePolicy store budget of the live configuration
+	 * @return a new preflight configuration
+	 */
+	static AppConfigGeoCeDG documentPreflightConfig(boolean locusV2CreationEnabled,
+			boolean extendedDxfEnabled, DxfReferenceStorePolicy referenceStorePolicy) {
+		AppConfigGeoCeDG preflight = new AppConfigGeoCeDG(locusV2CreationEnabled,
+				extendedDxfEnabled);
 		// PRE-G9B-MAINT-A-DXF0-RC: the preflight applies the same station budget
-		preflight.setReferenceStorePolicy(config.getReferenceStorePolicy());
+		preflight.setReferenceStorePolicy(referenceStorePolicy);
 		return preflight;
 	}
 

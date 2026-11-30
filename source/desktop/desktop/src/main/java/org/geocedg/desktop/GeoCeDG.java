@@ -34,6 +34,14 @@ public final class GeoCeDG {
 	 */
 	public static void main(String[] args) {
 		String[] effectiveArguments = args == null ? new String[0] : args;
+		if (GeoCeDGRecoveryVerifier.isDispatch(effectiveArguments)) {
+			// DXF-BATCH O1-B: the separate JVM of the native verification of a recovery
+			// archive; it runs before any GeoCeDG preference, profile or frame exists and
+			// never continues into GeoCeDG start-up.
+			GeoCeDGRecoveryVerifier.main(Arrays.copyOfRange(effectiveArguments,
+					1, effectiveArguments.length));
+			return;
+		}
 		if (GeoCeDGExpertWorker.isDispatch(effectiveArguments)) {
 			GeoCeDGExpertInspection.main(Arrays.copyOfRange(effectiveArguments,
 					1, effectiveArguments.length));

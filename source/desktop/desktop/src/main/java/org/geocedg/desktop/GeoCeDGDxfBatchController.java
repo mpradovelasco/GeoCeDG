@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -120,6 +121,8 @@ final class GeoCeDGDxfBatchController {
 	/** Initial slice budget (experimental target, calibrated in the product: DB-25a). */
 	static final long DEFAULT_SLICE_NANOS = TimeUnit.MILLISECONDS.toNanos(100);
 	private static final int STORE_DEFERRAL_MS = 300;
+	/** Attempts to post the result of the recovery verification (O1-B). */
+	private static final int DELIVERY_ATTEMPTS = 10;
 
 	private final AppGeoCeDG app;
 	private final DxfImportReport report;
@@ -144,6 +147,7 @@ final class GeoCeDGDxfBatchController {
 	private GeoCeDGDxfBatchTransaction transaction;
 	private boolean animationWasRunning;
 	private boolean storeDeferred;
+	private volatile GeoCeDGRecoveryVerifier.Outcome recoveryOutcome;
 	private String unit;
 	private boolean locusAllowed;
 	private long confirmationStart;
@@ -487,21 +491,101 @@ final class GeoCeDGDxfBatchController {
 		post(token, this::captureRecovery);
 	}
 
+	/**
+	 * Section 12.4 (O1-B, author decision of 2026-11-30): the recovery archive is written in
+	 * this event and verified by the native preflight of a separate JVM, on a worker thread;
+	 * the dialog shows the preparation of the recovery copy with Cancel available and the
+	 * interface stays responsive. Any outcome but an accepted archive refuses the batch before
+	 * any mutation; a Cancel ends the separate JVM and the batch.
+	 */
 	private void captureRecovery() {
 		if (cancel.get()) {
 			finish(State.CANCELLED, DxfBatchCause.CANCELLED, "before the recovery archive");
 			return;
 		}
 		long start = System.nanoTime();
+		GeoCeDGDxfBatchTransaction.RecoveryArchive archive;
 		try {
-			transaction.captureRecovery("dxf-batch-" + token);
+			// unique across processes: the private directory is the binding, the id its label
+			archive = transaction.writeRecovery("dxf-batch-" + token + "-" + UUID.randomUUID());
 		} catch (GeoCeDGDxfBatchTransaction.BatchFailure failure) {
 			finish(State.REFUSED, failure.cause(), failure.getMessage());
 			return;
 		} finally {
-			timed("recovery.capture", start);
+			timed("recovery.write", start);
+		}
+		progress.show(State.PROCESSING, 0, 0);
+		long myToken = token;
+		long verification = System.nanoTime();
+		Thread worker = new Thread(() -> {
+			Runnable next;
+			try {
+				GeoCeDGRecoveryVerifier.Outcome outcome = transaction.verifyRecovery(archive,
+						cancel::get);
+				next = () -> recoveryVerified(archive, outcome, verification);
+			} catch (RuntimeException failure) {
+				// every verification failure is an outcome: anything else failed the launch
+				GeoCeDGRecoveryVerifier.Outcome launch = GeoCeDGRecoveryVerifier.Outcome.of(
+						GeoCeDGRecoveryVerifier.Kind.LAUNCH_FAILED, String.valueOf(failure),
+						-1, 0);
+				next = () -> recoveryVerified(archive, launch, verification);
+			} catch (Error failure) {
+				// an error of this process (a resource error is BATCH_RESOURCE_EXHAUSTED):
+				// refused before any mutation
+				next = () -> unexpected(failure);
+			}
+			deliver(myToken, next);
+		}, "dxf-batch-recovery-verification");
+		worker.setDaemon(true);
+		worker.start();
+	}
+
+	/**
+	 * Posts the result of a worker thread; a failure to post (lack of memory) is retried, so
+	 * that the batch still reaches its terminal state and releases the guard.
+	 */
+	private void deliver(long myToken, Runnable body) {
+		for (int attempt = 1; attempt <= DELIVERY_ATTEMPTS; attempt++) {
+			try {
+				post(myToken, body);
+				return;
+			} catch (RuntimeException | Error failure) {
+				Log.error("DXF batch: the recovery verification result was not posted: "
+						+ failure);
+			}
+			try {
+				Thread.sleep(200);
+			} catch (InterruptedException interrupted) {
+				Thread.currentThread().interrupt();
+				return;
+			}
+		}
+	}
+
+	private void recoveryVerified(GeoCeDGDxfBatchTransaction.RecoveryArchive archive,
+			GeoCeDGRecoveryVerifier.Outcome outcome, long verificationStart) {
+		timed("recovery.verify", verificationStart);
+		recoveryOutcome = outcome;
+		log.add("recovery verification " + outcome.kind() + " wall " + outcome.wallMillis()
+				+ " ms, startup " + outcome.startupMillis() + " ms, verify "
+				+ outcome.verifyMillis() + " ms, heap peak " + outcome.heapPeakBytes()
+				+ " B, cancel " + outcome.cancelMillis() + " ms, exit " + outcome.exitCode());
+		if (outcome.kind() == GeoCeDGRecoveryVerifier.Kind.CANCELLED || cancel.get()) {
+			finish(State.CANCELLED, DxfBatchCause.CANCELLED, "during the recovery verification");
+			return;
+		}
+		try {
+			transaction.acceptRecovery(archive, outcome);
+		} catch (GeoCeDGDxfBatchTransaction.BatchFailure failure) {
+			finish(State.REFUSED, failure.cause(), failure.getMessage());
+			return;
 		}
 		post(token, this::begin);
+	}
+
+	/** @return the outcome of the recovery verification, or null (tests, report) */
+	@CheckForNull GeoCeDGRecoveryVerifier.Outcome recoveryOutcome() {
+		return recoveryOutcome;
 	}
 
 	// ------------------------------------------------ E_begin and the confirmation

@@ -77,18 +77,49 @@ final class GeoCeDGRecoverySnapshot {
 	 */
 	static GeoCeDGRecoverySnapshot capture(AppGeoCeDG app, String operationId)
 			throws SnapshotException {
-		byte[] bytes;
-		try {
-			ByteArrayOutputStream out = new ByteArrayOutputStream();
-			app.getXMLio().writeGeoGebraFile(out, false);
-			bytes = out.toByteArray();
-		} catch (IOException | RuntimeException failure) {
-			throw new SnapshotException("native archive could not be written", failure);
-		}
+		byte[] bytes = write(app);
 		String liveId = app.getUniqueId();
 		verify(bytes, app, liveId);
 		return new GeoCeDGRecoverySnapshot(operationId, bytes, liveId, app.getCurrentFile(),
 				app.isSaved());
+	}
+
+	/**
+	 * @param app document
+	 * @return the complete native archive of the live document, not yet verified
+	 * @throws SnapshotException when it cannot be written
+	 */
+	static byte[] write(AppGeoCeDG app) throws SnapshotException {
+		try {
+			ByteArrayOutputStream out = new ByteArrayOutputStream();
+			app.getXMLio().writeGeoGebraFile(out, false);
+			return out.toByteArray();
+		} catch (IOException | RuntimeException failure) {
+			throw new SnapshotException("native archive could not be written", failure);
+		}
+	}
+
+	/**
+	 * DXF-BATCH O1-B: the snapshot of an archive written by {@link #write} and verified by the
+	 * native preflight of a separate JVM ({@link GeoCeDGRecoveryVerifier}); the identity is
+	 * checked here as {@link #verify} does.
+	 *
+	 * @param operationId operation id
+	 * @param bytes the verified archive
+	 * @param liveId identity of the live document at the write
+	 * @param currentFile current file at the write
+	 * @param saved saved flag at the write
+	 * @return the verified snapshot
+	 * @throws SnapshotException when the archive does not carry the live identity
+	 */
+	static GeoCeDGRecoverySnapshot externallyVerified(String operationId, byte[] bytes,
+			String liveId, File currentFile, boolean saved) throws SnapshotException {
+		String archivedId = documentId(bytes);
+		if (liveId == null || !liveId.equals(archivedId)) {
+			throw new SnapshotException("native archive identity " + archivedId
+					+ " differs from " + liveId, null);
+		}
+		return new GeoCeDGRecoverySnapshot(operationId, bytes, liveId, currentFile, saved);
 	}
 
 	/**

@@ -580,7 +580,7 @@ class GeoCeDGDxfBatchWindowTest {
 		assertEquals(completionRows[1], completionRows[0], "protocol rows after the completion");
 		assertTrue(Integer.parseInt(completionRows[0]) > Integer.parseInt(cancelRows[1]));
 		// every bounded event without Cancel measured in the real window (section 12.9, BT-59)
-		for (String event : List.of("helper.create", "helper.release", "recovery.capture",
+		for (String event : List.of("helper.create", "helper.release", "recovery.write",
 				"E_begin", "E_final")) {
 			assertTrue(r.get("timings2").contains(event + "|1|"), event + ": " + r.get("timings2"));
 		}

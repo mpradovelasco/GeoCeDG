@@ -17,6 +17,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -30,6 +31,7 @@ import org.geocedg.common.importer.dxf.batch.DxfBatchEntity;
 import org.geocedg.common.kernel.bspline.BSplineProvenanceApplicability;
 import org.geocedg.common.kernel.bspline.BSplineProvenanceInspection;
 import org.geocedg.common.kernel.sheet.AlgoIsoABorder;
+import org.geocedg.common.main.settings.config.AppConfigGeoCeDG;
 import org.geogebra.common.euclidian.EuclidianView;
 import org.geogebra.common.gui.view.consprotocol.ConstructionProtocolView;
 import org.geogebra.common.kernel.Kernel;
@@ -86,6 +88,13 @@ final class GeoCeDGDxfBatchTransaction {
 		/** Called at the start of the refresh after the critical section. */
 		default void beforeRefresh() {
 			// no injection
+		}
+
+		/**
+		 * @return how the separate verifier JVM is started (O1-B), or null for the product
+		 */
+		default @CheckForNull GeoCeDGRecoveryVerifier.Launch recoveryLaunch() {
+			return null;
 		}
 
 		/**
@@ -224,18 +233,78 @@ final class GeoCeDGDxfBatchTransaction {
 	// ------------------------------------------------ end of step 5: recovery archive
 
 	/**
-	 * Section 12.4: writes and verifies the recovery archive of the prior document in its own
-	 * event, before any mutation, with the colour-index isolation around its preflight load.
+	 * The recovery archive written by the live process, before its verification (O1-B).
+	 *
+	 * @param operationId operation id
+	 * @param bytes archive bytes
+	 * @param liveId identity of the live document
+	 * @param currentFile current file
+	 * @param saved saved flag
+	 * @param request verification request of these bytes
+	 */
+	record RecoveryArchive(String operationId, byte[] bytes, String liveId, File currentFile,
+			boolean saved, GeoCeDGRecoveryVerifier.Request request) {
+	}
+
+	/**
+	 * Section 12.4 (O1-B, author decision of 2026-11-30): writes the recovery archive of the
+	 * prior document in the current event of the event thread, before any mutation. Nothing is
+	 * loaded in this process; its native verification runs in a separate JVM
+	 * ({@link #verifyRecovery}).
 	 *
 	 * @param operationId operation id of the archive
+	 * @return the written archive
 	 * @throws BatchFailure {@code BATCH_RECOVERY_SNAPSHOT_FAILED}; nothing was mutated
 	 */
-	void captureRecovery(String operationId) throws BatchFailure {
+	RecoveryArchive writeRecovery(String operationId) throws BatchFailure {
 		try {
-			GeoCeDGDxfBatchColorIsolation.run(app,
-					() -> recovery = GeoCeDGRecoverySnapshot.capture(app, operationId),
-					colourOutcomes::add);
-		} catch (Exception failure) {
+			byte[] bytes = GeoCeDGRecoverySnapshot.write(app);
+			return new RecoveryArchive(operationId, bytes, app.getUniqueId(),
+					app.getCurrentFile(), app.isSaved(), GeoCeDGRecoveryVerifier.Request.of(
+							operationId, bytes, (AppConfigGeoCeDG) app.getConfig()));
+		} catch (GeoCeDGRecoverySnapshot.SnapshotException | RuntimeException failure) {
+			throw new BatchFailure(DxfBatchCause.BATCH_RECOVERY_SNAPSHOT_FAILED,
+					"recovery archive", failure);
+		}
+	}
+
+	/**
+	 * O1-B: the native verification of the written archive in a separate JVM. Runs on a worker
+	 * thread, never on the event thread, and never touches the document or the state of this
+	 * process.
+	 *
+	 * @param archive written archive
+	 * @param cancelled the batch Cancel
+	 * @return the outcome
+	 */
+	GeoCeDGRecoveryVerifier.Outcome verifyRecovery(RecoveryArchive archive,
+			BooleanSupplier cancelled) {
+		GeoCeDGRecoveryVerifier.Launch launch = faults.recoveryLaunch();
+		return GeoCeDGRecoveryVerifier.verify(archive.bytes(), archive.request(), cancelled,
+				launch == null ? GeoCeDGRecoveryVerifier.PRODUCT : launch);
+	}
+
+	/**
+	 * O1-B, on the event thread: the archive becomes the verified recovery snapshot only when
+	 * the separate JVM accepted exactly its bytes (the digest it echoed is the digest of the
+	 * request, and the bytes still have that digest) and the archive carries the live identity.
+	 *
+	 * @param archive written archive
+	 * @param outcome verification outcome
+	 * @throws BatchFailure {@code BATCH_RECOVERY_SNAPSHOT_FAILED}; nothing was mutated
+	 */
+	void acceptRecovery(RecoveryArchive archive, GeoCeDGRecoveryVerifier.Outcome outcome)
+			throws BatchFailure {
+		if (!outcome.valid() || !Objects.equals(outcome.documentId(), archive.liveId())
+				|| !GeoCeDGExpertWorker.sha256(archive.bytes())
+						.equals(archive.request().archiveSha256())) {
+			throw new BatchFailure(DxfBatchCause.BATCH_RECOVERY_SNAPSHOT_FAILED,
+					"recovery archive " + outcome.kind() + " " + outcome.detail(), null);
+		}
+		try {
+			recovery = GeoCeDGRecoverySnapshot.externallyVerified(archive.operationId(),
+					archive.bytes(), archive.liveId(), archive.currentFile(), archive.saved());
+		} catch (GeoCeDGRecoverySnapshot.SnapshotException failure) {
 			throw new BatchFailure(DxfBatchCause.BATCH_RECOVERY_SNAPSHOT_FAILED,
 					"recovery archive", failure);
 		}
