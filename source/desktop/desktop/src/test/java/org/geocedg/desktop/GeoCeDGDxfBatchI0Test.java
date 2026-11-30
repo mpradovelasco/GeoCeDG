@@ -143,9 +143,21 @@ class GeoCeDGDxfBatchI0Test {
 				.withApproximation(true);
 	}
 
+	/**
+	 * The last resort opens a modal isolation dialog that would block a test JVM: a scripted
+	 * presentation closes it at once, so that a failed restoration ends as ROLLED_BACK with
+	 * its detail instead of hanging (the F3 recovery tests do the same).
+	 */
+	static AppGeoCeDG scriptedIsolation(AppGeoCeDG app) {
+		app.getInsertionIsolation().setPresentation(new PreG9BR6PlusF3RecoveryTest.Scripted());
+		app.getInsertionIsolation().setCloser(closing -> {
+		});
+		return app;
+	}
+
 	static AppGeoCeDG live(String... commands) throws Exception {
 		return PreG9BR6PlusF3Fixtures.onEdt(() -> {
-			AppGeoCeDG app = G9U1TestApp.create();
+			AppGeoCeDG app = scriptedIsolation(G9U1TestApp.create());
 			for (String command : commands) {
 				G9U1TestApp.eval(app, command);
 			}
@@ -213,6 +225,13 @@ class GeoCeDGDxfBatchI0Test {
 				f.put("awtListeners", Toolkit.getDefaultToolkit().getAWTEventListeners().length);
 				f.put("guard", GeoCeDGDxfBatchGuard.isAnyOpen());
 				f.put("locked", app.isDocumentLocked());
+				f.put("activeView", app.getActiveEuclidianView() == null ? -1
+						: app.getActiveEuclidianView().getViewID());
+				f.put("scriptsBlocked", app.isBlockUpdateScripts());
+				f.put("undoActive", app.getKernel().isUndoActive());
+				f.put("isoALink", app.getLinkedIsoABorder() == null ? "none"
+						: app.getLinkedIsoABorder().getPaper().getLabelSimple());
+				f.put("isolated", app.isInsertionIsolated());
 				f.put("companions", undo.companionCount());
 				return new State(f, undo.getCommands());
 			});
@@ -256,6 +275,10 @@ class GeoCeDGDxfBatchI0Test {
 				"AWT listeners");
 		assertEquals(false, after.fields().get("guard"), "guard closed");
 		assertEquals(false, after.fields().get("locked"), "document unlocked");
+		// every suspension lifted with its prior value, on every terminal state
+		for (String key : List.of("scriptsBlocked", "undoActive", "activeView", "isolated")) {
+			assertEquals(before.fields().get(key), after.fields().get(key), key);
+		}
 	}
 
 	static void assertCompleteRestoration(State before, State after,
@@ -451,7 +474,8 @@ class GeoCeDGDxfBatchI0Test {
 		State before = State.of(app);
 		RecordingUi ui = new RecordingUi();
 		ui.onShow = (state, done) -> {
-			if (state == GeoCeDGDxfBatchController.State.CONFIRMING && done == 4) {
+			// during the last slice (5 constructible entities): the final phase must not start
+			if (state == GeoCeDGDxfBatchController.State.CONFIRMING && done == 5) {
 				ui.controller.requestCancel();
 			}
 		};
@@ -726,7 +750,7 @@ class GeoCeDGDxfBatchI0Test {
 	@Test
 	void aControlLayoutDocumentKeepsItsLayoutAndNativeInputs() throws Exception {
 		AppGeoCeDG app = PreG9BR6PlusF3Fixtures.onEdt(() -> {
-			AppGeoCeDG created = G9U1TestApp.create();
+			AppGeoCeDG created = scriptedIsolation(G9U1TestApp.create());
 			PreG9BR6PlusF3Fixtures.must(created, "A=(1,1)");
 			PreG9BR6PlusF3Fixtures.must(created, "NativeCircle=Circle(A,2)");
 			PreG9BR6PlusF3Fixtures.must(created, "NativePlace=Point(NativeCircle)");
@@ -805,7 +829,7 @@ class GeoCeDGDxfBatchI0Test {
 	@Test
 	void scriptsListenersAndTheApiDoNotReachTheProvisionalState() throws Exception {
 		AppGeoCeDG app = PreG9BR6PlusF3Fixtures.onEdt(() -> {
-			AppGeoCeDG created = G9U1TestApp.create();
+			AppGeoCeDG created = scriptedIsolation(G9U1TestApp.create());
 			PreG9BR6PlusF3Fixtures.must(created, "A=(1,1)");
 			PreG9BR6PlusF3Fixtures.must(created, "Witness=0");
 			created.getKernel().setLibraryJavaScript("function batchAdd(name) {"
@@ -923,6 +947,12 @@ class GeoCeDGDxfBatchI0Test {
 	@Test
 	void aFailureAfterTheLinearizationPointNeverRollsBack() throws Exception {
 		AppGeoCeDG app = live("A=(1,1)");
+		var protocol = PreG9BR6PlusF3Fixtures.onEdt(() -> {
+			var data = ((org.geogebra.desktop.gui.GuiManagerD) app.getGuiManager())
+					.getConstructionProtocolView().getData();
+			data.attachView();
+			return data;
+		});
 		boolean scripts = app.isBlockUpdateScripts();
 		State before = State.of(app);
 		GeoCeDGDxfBatchController controller = run(app, SMALL, "Z", new RecordingUi(),
@@ -934,7 +964,11 @@ class GeoCeDGDxfBatchI0Test {
 				}, ONE_ENTITY);
 		assertEquals(GeoCeDGDxfBatchController.State.COMPLETED, controller.state(),
 				String.valueOf(controller.detail()));
+		assertEquals(DxfBatchCause.BATCH_INTERNAL_ERROR, controller.cause(),
+				"the failure is reported with its cause, never hidden (BT-50 c)");
 		assertTrue(String.valueOf(controller.detail()).contains("after the linearization point"));
+		int rows = PreG9BR6PlusF3Fixtures.onEdt(protocol::getRowCount);
+		assertEquals(rows, rebuiltRows(protocol), "the Protocol is refreshed on this path too");
 		State after = State.of(app);
 		assertEquals(before.commands().size() + 1, after.commands().size(), "the batch step stays");
 		assertEquals(SMALL.size(), app.getDxfReferenceSession().size());
@@ -996,6 +1030,149 @@ class GeoCeDGDxfBatchI0Test {
 			assertTrue(large <= 3 * small + 150, fixed + " grows with the batch: " + small
 					+ " ms at 8, " + large + " ms at 64");
 		}
+	}
+
+	/**
+	 * Section 12.8 (review M1): a document whose export area is linked to an ISO-A sheet; the
+	 * native reload of the restoration rebuilds every object, and the link is re-resolved by
+	 * label and certified, as is the active view, before the cancellation is declared.
+	 */
+	@Test
+	void theRestorationRelinksTheIsoASheetAndKeepsTheActiveView() throws Exception {
+		AppGeoCeDG app = PreG9BR6PlusF3Fixtures.onEdt(() -> {
+			AppGeoCeDG created = scriptedIsolation(G9U1TestApp.create());
+			created.getDocumentUnits().replace(org.geocedg.common.kernel.units.UnitState.of(
+					org.geocedg.common.kernel.units.UnitToken.MM, null, null));
+			created.setDrawingScale(org.geocedg.desktop.export.DrawingScale.of(1, 50));
+			PreG9BR6PlusE3IsoABorderDesktopTest.FakePrompt prompt =
+					new PreG9BR6PlusE3IsoABorderDesktopTest.FakePrompt();
+			prompt.sheet = new GeoCeDGIsoABorderPrompt.SheetRequest(3, true,
+					org.geocedg.desktop.export.DrawingScale.of(1, 50), true, true);
+			prompt.activate = true;
+			created.setIsoABorderPrompt(prompt);
+			GeoElement point = PreG9BR6PlusF3Fixtures.must(created, "P=(0,0)");
+			created.getIsoABorderTool().create((GeoPoint) point, false);
+			PreG9BR6PlusF3Fixtures.baseline(created);
+			return created;
+		});
+		String linked = PreG9BR6PlusF3Fixtures.onEdt(() -> app.getLinkedIsoABorder() == null
+				? null : app.getLinkedIsoABorder().getPaper().getLabelSimple());
+		assertNotNull(linked, "the sheet is the linked export producer");
+		State before = State.of(app);
+		RecordingUi ui = new RecordingUi();
+		ui.onShow = (state, done) -> {
+			if (state == GeoCeDGDxfBatchController.State.CONFIRMING && done == 2) {
+				ui.controller.requestCancel();
+			}
+		};
+		GeoCeDGDxfBatchController controller = run(app, SMALL, "O", ui,
+				GeoCeDGDxfBatchTransaction.Faults.NONE, ONE_ENTITY);
+		assertEquals(GeoCeDGDxfBatchController.State.CANCELLED, controller.state(),
+				String.valueOf(controller.detail()));
+		State after = State.of(app);
+		assertCompleteRestoration(before, after, controller);
+		assertNoProcessResidue(before, after);
+		assertEquals(linked, after.fields().get("isoALink"), "the link is re-resolved by label");
+	}
+
+	/**
+	 * The last resort (review S2; BT-33, BT-63): a restoration that cannot be completed or
+	 * certified is never declared a cancellation; the document enters the Insert File
+	 * isolation with the verified recovery archive, whose copy is the prior document.
+	 */
+	@Test
+	void anUncertifiableRestorationEntersTheLastResort(@TempDir Path dir) throws Exception {
+		for (String where : List.of("beforeRestoration", "beforeCertificate")) {
+			AppGeoCeDG app = live("A=(1,1)", "c=Circle(A,2)");
+			String prior = construction(app);
+			PreG9BR6PlusF3RecoveryTest.Scripted isolation = new PreG9BR6PlusF3RecoveryTest.Scripted();
+			File copy = dir.resolve(where + "-copy.cedg").toFile();
+			isolation.copyTargets.add(copy);
+			isolation.exits.add(GeoCeDGInsertionIsolation.Exit.SAVE_COPY);
+			isolation.exits.add(GeoCeDGInsertionIsolation.Exit.CLOSE);
+			AtomicInteger closed = new AtomicInteger();
+			PreG9BR6PlusF3Fixtures.onEdt(() -> {
+				app.getInsertionIsolation().setPresentation(isolation);
+				app.getInsertionIsolation().setCloser(closing -> closed.incrementAndGet());
+			});
+			RecordingUi ui = new RecordingUi();
+			ui.onShow = (state, done) -> {
+				if (state == GeoCeDGDxfBatchController.State.CONFIRMING && done == 2) {
+					ui.controller.requestCancel();
+				}
+			};
+			GeoCeDGDxfBatchController controller = run(app, SMALL, "R" + where.length(), ui,
+					new GeoCeDGDxfBatchTransaction.Faults() {
+						@Override
+						public void beforeRestoration() {
+							if ("beforeRestoration".equals(where)) {
+								throw new IllegalStateException("injected restoration failure");
+							}
+						}
+
+						@Override
+						public void beforeCertificate() {
+							if ("beforeCertificate".equals(where)) {
+								throw new IllegalStateException("injected certificate failure");
+							}
+						}
+					}, ONE_ENTITY);
+			assertEquals(GeoCeDGDxfBatchController.State.ROLLED_BACK, controller.state(), where);
+			assertEquals(DxfBatchCause.BATCH_RESTORATION_FAILED, controller.cause(), where);
+			assertTrue(isolation.choices >= 2, where + ": the isolation was entered");
+			assertTrue(copy.isFile(), where + ": verified copy written");
+			assertEquals(1, closed.get(), where + ": closed through the isolation exit");
+			AppGeoCeDG reopened = PreG9BR6PlusF3Fixtures.onEdt(() -> {
+				AppGeoCeDG other = G9U1TestApp.create();
+				assertTrue(other.loadFile(copy, false));
+				return other;
+			});
+			assertEquals(prior, construction(reopened),
+					where + ": the copy is the prior document");
+			assertFalse(app.isInsertionIsolated(), where + ": isolation ended");
+			assertFalse(GeoCeDGDxfBatchGuard.isOpen(app), where + ": guard closed");
+			assertTrue(app.getKernel().isUndoActive(), where + ": Undo resumed");
+		}
+	}
+
+	/** The construction element of the normalized document XML (as the F3 recovery tests). */
+	private static String construction(AppGeoCeDG app) throws Exception {
+		String xml = PreG9BR6PlusF3Fixtures.onEdt(
+				() -> GeoCeDGDocumentInsertion.Certificate.normalize(app.getXML()));
+		int start = xml.indexOf("<construction");
+		int end = xml.lastIndexOf("</construction>");
+		return start < 0 || end < 0 ? xml : xml.substring(start, end);
+	}
+
+	/**
+	 * Review N2 (section 5.3): the per-document generation. A second batch started on the
+	 * document while one is open is refused, and its terminal state never closes the guard of
+	 * the open batch.
+	 */
+	@Test
+	void aSecondBatchOnTheSameDocumentIsRefusedAndNeverUnlocksIt() throws Exception {
+		AppGeoCeDG app = live("A=(1,1)");
+		State before = State.of(app);
+		Map<String, Object> observed = new LinkedHashMap<>();
+		RecordingUi ui = new RecordingUi();
+		ui.onShow = (state, done) -> {
+			if (state == GeoCeDGDxfBatchController.State.CONFIRMING && done == 2
+					&& observed.isEmpty()) {
+				GeoCeDGDxfBatchController second = new GeoCeDGDxfBatchController(app,
+						GeoCeDGDxfBatchTestCorpus.read(app, List.of(P6), "S2"), constructions(),
+						new RecordingUi(), GeoCeDGDxfBatchTransaction.Faults.NONE, ONE_ENTITY);
+				second.start();
+				observed.put("second", second.state() + "/" + second.cause());
+				observed.put("lockedAfter", app.isDocumentLocked());
+				ui.controller.requestCancel();
+			}
+		};
+		GeoCeDGDxfBatchController controller = run(app, SMALL, "Q2", ui,
+				GeoCeDGDxfBatchTransaction.Faults.NONE, ONE_ENTITY);
+		assertEquals("REFUSED/BATCH_DOCUMENT_CHANGED", observed.get("second"));
+		assertEquals(true, observed.get("lockedAfter"), "the open batch keeps the document locked");
+		assertEquals(GeoCeDGDxfBatchController.State.CANCELLED, controller.state());
+		assertCompleteRestoration(before, State.of(app), controller);
 	}
 
 	private static KeyEvent key(AppGeoCeDG app) {

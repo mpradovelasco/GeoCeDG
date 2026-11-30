@@ -344,7 +344,9 @@ final class GeoCeDGDxfBatchDialogs implements GeoCeDGDxfBatchController.Ui {
 	static String summary(AppGeoCeDG app, GeoCeDGDxfBatchController controller) {
 		String cause = controller.cause() == null ? "" : controller.cause().name();
 		String head = switch (controller.state()) {
-		case COMPLETED -> app.layerText("DxfBatch.Result.Completed");
+		case COMPLETED -> controller.cause() == null
+				? app.layerText("DxfBatch.Result.Completed")
+				: app.layerText("DxfBatch.Result.CompletedWithError", cause);
 		case CANCELLED -> app.layerText("DxfBatch.Result.Cancelled");
 		case REFUSED -> app.layerText("DxfBatch.Result.Refused", cause);
 		default -> "BATCH_RESTORATION_FAILED".equals(cause)

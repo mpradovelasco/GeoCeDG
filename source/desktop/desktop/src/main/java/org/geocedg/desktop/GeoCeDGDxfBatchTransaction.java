@@ -29,9 +29,11 @@ import org.geocedg.common.importer.dxf.batch.DxfBatchCause;
 import org.geocedg.common.importer.dxf.batch.DxfBatchEntity;
 import org.geocedg.common.kernel.bspline.BSplineProvenanceApplicability;
 import org.geocedg.common.kernel.bspline.BSplineProvenanceInspection;
+import org.geocedg.common.kernel.sheet.AlgoIsoABorder;
 import org.geogebra.common.euclidian.EuclidianView;
 import org.geogebra.common.gui.view.consprotocol.ConstructionProtocolView;
 import org.geogebra.common.kernel.Kernel;
+import org.geogebra.common.kernel.geos.GProperty;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.main.undo.UndoCommand;
 import org.geogebra.common.plugin.EuclidianStyleConstants;
@@ -146,6 +148,8 @@ final class GeoCeDGDxfBatchTransaction {
 	private String perpendicularLabel;
 	private boolean begun;
 	private boolean linearized;
+	private boolean undoWasActive;
+	private @CheckForNull String linkedSheetLabel;
 	private boolean protocolNotifications;
 
 	// slices
@@ -277,9 +281,13 @@ final class GeoCeDGDxfBatchTransaction {
 				: memory.peek(GeoCeDGLineReferenceMemory.Slot.PARALLEL));
 		perpendicularLabel = label(memory == null ? null
 				: memory.peek(GeoCeDGLineReferenceMemory.Slot.PERPENDICULAR));
-		// suspensions until the end of the final phase or of the restoration
+		// the ISO-A sheet link, re-resolved by label after a restoration (section 12.8)
+		linkedSheetLabel = linkedSheetLabel();
+		// suspensions until the end of the final phase or of the restoration; the prior
+		// values are restored, never forced (section 12.7)
+		undoWasActive = kernel.isUndoActive();
+		protocolNotifications = kernel.isNotifyConstructionProtocolViewAboutAddRemoveActive();
 		kernel.setUndoActive(false);
-		protocolNotifications = true;
 		kernel.setNotifyConstructionProtocolViewAboutAddRemoveActive(false);
 		app.getEventDispatcher().disableListeners();
 		app.setBlockUpdateScripts(true);
@@ -342,6 +350,8 @@ final class GeoCeDGDxfBatchTransaction {
 			created.addAll(creation.getCreated());
 			GeoElement curve = creation.getCurve();
 			if (!creation.isSuccess() || curve == null || faults.failVerification(next)
+					// the exact object count of the estimate and the admission (N_b, section 9)
+					|| creation.getCreated().size() != entity.objectCount()
 					|| !Objects.equals(creation.getDefinitionDigest(), entity.definitionDigest())
 					|| !Objects.equals(creation.getBlock(), entity.block())
 					|| !curve.isDefined()
@@ -385,6 +395,8 @@ final class GeoCeDGDxfBatchTransaction {
 			provisional.put(geo, new int[] {geo.getLineType(), geo.getLineOpacity()});
 			geo.setLineType(EuclidianStyleConstants.LINE_TYPE_DASHED_SHORT);
 			geo.setLineOpacity(Math.round(PROVISIONAL_OPACITY * geo.getLineOpacity()));
+			// drawables cache their stroke: the display-only views are told once per object
+			geo.updateVisualStyle(GProperty.LINE_STYLE);
 		}
 	}
 
@@ -498,16 +510,24 @@ final class GeoCeDGDxfBatchTransaction {
 	}
 
 	/**
-	 * Section 12.5 step 3 and BT-59, after the critical section: the Construction Protocol,
-	 * which was not notified of the additions during the transaction (B8, section 12.11),
-	 * receives the objects created by the batch, in creation order, as one batched addition
-	 * (one table update at its end); the other views were notified object by object. Nothing is
-	 * done when the view was never created. The event is not divided: the Desktop table
+	 * Section 12.5 step 3 and BT-59, after the critical section: the views redraw the
+	 * definitive appearance of the created objects, and the Construction Protocol, which was
+	 * not notified of the additions during the transaction (B8, section 12.11), receives the
+	 * objects created by the batch, in creation order, as one batched addition (one table
+	 * update at its end); the other views were notified object by object. Nothing is done for
+	 * the Protocol when its view was never created. The event is not divided: the Desktop table
 	 * recomputes every row at the end of each batched addition
 	 * ({@code ConstructionProtocolViewD.updateAll}), so slices would repeat a cost that grows
 	 * with the resulting document; its duration is measured and reported (section 12.9).
 	 */
-	void refreshProtocol() {
+	void refreshAfterLinearization() {
+		// the definitive appearance was set without notification in the critical section
+		for (GeoElement geo : created) {
+			if (geo.isLabelSet()) {
+				geo.updateVisualStyle(GProperty.LINE_STYLE);
+			}
+		}
+		app.getKernel().notifyRepaint();
 		if (!(app.getGuiManager() instanceof GuiManagerGeoCeDG gui)) {
 			return;
 		}
@@ -563,6 +583,8 @@ final class GeoCeDGDxfBatchTransaction {
 			}
 			provisional.clear();
 			restoreSession();
+			// the suspensions are lifted with their captured values first: the document XML
+			// of the certificate carries the script blocking (its scripting element)
 			resume();
 			faults.beforeCertificate();
 			String mismatch = certify();
@@ -571,6 +593,11 @@ final class GeoCeDGDxfBatchTransaction {
 			}
 			releaseRecovery();
 		} catch (Exception | Error failure) {
+			Log.error("DXF batch: restoration not completed or not certified: " + failure);
+			if (begun) {
+				// the Insert File isolation captures and restores the session state itself
+				resume();
+			}
 			lastResort();
 			throw new BatchFailure(DxfBatchCause.BATCH_RESTORATION_FAILED, "restoration", failure);
 		}
@@ -602,11 +629,35 @@ final class GeoCeDGDxfBatchTransaction {
 			rememberByLabel(memory, GeoCeDGLineReferenceMemory.Slot.PERPENDICULAR,
 					perpendicularLabel);
 		}
+		relinkSheet();
 		if (saved) {
 			app.setSaved();
 		} else {
 			app.setUnsaved();
 		}
+	}
+
+	/**
+	 * Section 12.8: the native reload rebuilds every object, so the ISO-A sheet link held by
+	 * the export area session is stale; it is re-resolved by the label of the paper captured
+	 * at {@code E_begin}, without any prompt.
+	 */
+	private void relinkSheet() {
+		if (linkedSheetLabel == null) {
+			return;
+		}
+		GeoElement paper = app.getKernel().lookupLabel(linkedSheetLabel);
+		AlgoIsoABorder border = paper == null ? null : AlgoIsoABorder.ownerOf(paper);
+		if (border != null) {
+			app.getExportAreaSession().useIsoABorder(app.getEuclidianView1().getViewID(),
+					border);
+		}
+	}
+
+	private @CheckForNull String linkedSheetLabel() {
+		AlgoIsoABorder linked = app.getLinkedIsoABorder();
+		return linked == null || linked.getPaper() == null ? null
+				: linked.getPaper().getLabelSimple();
 	}
 
 	private void rememberByLabel(GeoCeDGLineReferenceMemory memory,
@@ -649,8 +700,12 @@ final class GeoCeDGDxfBatchTransaction {
 		if (app.getMaxLayerUsed() != maxLayer) {
 			differences.add("highest layer used");
 		}
-		if (app.isBlockUpdateScripts() != scriptsBlocked) {
-			differences.add("script blocking");
+		EuclidianView view = app.getActiveEuclidianView();
+		if ((view == null ? -1 : view.getViewID()) != activeView) {
+			differences.add("active view");
+		}
+		if (!Objects.equals(linkedSheetLabel(), linkedSheetLabel)) {
+			differences.add("ISO-A sheet link");
 		}
 		GeoCeDGLineReferenceMemory memory = referenceMemory();
 		if (memory != null && (!Objects.equals(parallelLabel,
@@ -687,15 +742,13 @@ final class GeoCeDGDxfBatchTransaction {
 		}
 	}
 
-	/** Resumes every suspension of {@code E_begin}. */
+	/** Resumes every suspension of {@code E_begin} with the values captured there. */
 	private void resume() {
 		Kernel kernel = app.getKernel();
 		app.setBlockUpdateScripts(scriptsBlocked);
 		app.getEventDispatcher().enableListeners();
-		if (protocolNotifications) {
-			kernel.setNotifyConstructionProtocolViewAboutAddRemoveActive(true);
-		}
-		kernel.setUndoActive(true);
+		kernel.setNotifyConstructionProtocolViewAboutAddRemoveActive(protocolNotifications);
+		kernel.setUndoActive(undoWasActive);
 		begun = false;
 	}
 

@@ -287,8 +287,13 @@ final class GeoCeDGDxfBatchController {
 			return;
 		}
 		accepted = estimate;
-		token = GENERATION.incrementAndGet();
-		GeoCeDGDxfBatchGuard.open(app);
+		long generation = GENERATION.incrementAndGet();
+		if (!GeoCeDGDxfBatchGuard.open(app, generation)) {
+			// another batch opened on this document while the acceptance dialog was shown
+			refuse(DxfBatchCause.BATCH_DOCUMENT_CHANGED, "another operation holds the document");
+			return;
+		}
+		token = generation;
 		state = State.PROCESSING;
 		// from the acceptance: animations, playback and timers suspended (section 5.3)
 		animationWasRunning = app.getKernel().getAnimationManager().isRunning();
@@ -602,6 +607,12 @@ final class GeoCeDGDxfBatchController {
 	}
 
 	private void finalPhase() {
+		if (cancel.get()) {
+			// a Cancel requested during the last slice, before the final phase, is processed
+			// right after that event (section 12.9): complete rollback
+			restore(DxfBatchCause.CANCELLED, "before the final phase");
+			return;
+		}
 		GeoCeDGDxfBatchCompanion companion = new GeoCeDGDxfBatchCompanion(
 				app.getDxfReferenceSession(), app::referenceStorePolicy,
 				refusal -> ui.notice(app, app.layerText("DxfBatch.Redo." + refusal)),
@@ -625,7 +636,7 @@ final class GeoCeDGDxfBatchController {
 	 */
 	private void refreshAfterLinearization() {
 		long start = System.nanoTime();
-		transaction.refreshProtocol();
+		transaction.refreshAfterLinearization();
 		timed("refresh.afterLP", start);
 		finish(State.COMPLETED, null, null);
 	}
@@ -667,7 +678,9 @@ final class GeoCeDGDxfBatchController {
 
 	private void post(long myToken, Runnable body) {
 		SwingUtilities.invokeLater(() -> {
-			if (myToken != token) {
+			// the per-document generation (section 5.3): an event of a batch that is no
+			// longer the document's open batch is discarded
+			if (myToken != token || !GeoCeDGDxfBatchGuard.isCurrent(app, myToken)) {
 				log.add("stale event discarded " + myToken + "/" + token);
 				return;
 			}
@@ -689,9 +702,15 @@ final class GeoCeDGDxfBatchController {
 				? DxfBatchCause.BATCH_RESOURCE_EXHAUSTED : DxfBatchCause.BATCH_INTERNAL_ERROR;
 		if (transaction != null && transaction.isLinearized()) {
 			// after the linearization point nothing fails the transaction: never a rollback;
-			// the batch is confirmed and Undo reverts it (section 12.5 step 3)
+			// the batch is confirmed and Undo reverts it; the failure is reported with its
+			// cause, never hidden (section 12.5 step 3, BT-50 c)
 			transaction.completeAfterLinearization();
-			finish(State.COMPLETED, null, "after the linearization point: " + failure);
+			try {
+				transaction.refreshAfterLinearization();
+			} catch (RuntimeException refreshFailure) {
+				Log.error("DXF batch: refresh after the linearization point: " + refreshFailure);
+			}
+			finish(State.COMPLETED, why, "after the linearization point: " + failure);
 			return;
 		}
 		if (state == State.CONFIRMING || state == State.FINALIZING) {
@@ -718,7 +737,7 @@ final class GeoCeDGDxfBatchController {
 			animationWasRunning = false;
 			app.getKernel().getAnimationManager().startAnimation();
 		}
-		GeoCeDGDxfBatchGuard.close(app);
+		GeoCeDGDxfBatchGuard.close(app, token);
 		if (progress != null) {
 			progress.close();
 		}

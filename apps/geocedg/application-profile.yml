@@ -5056,6 +5056,7 @@
     "DxfBatch.Finished.UseUndo": {"en": "The import has finished; use Undo to revert it.", "es": "La importación ha terminado; use Deshacer para revertirla."},
     "DxfBatch.Busy": {"en": "A DXF batch import is in progress. Wait for it or cancel it first.", "es": "Hay una importación DXF por lotes en curso. Espere a que termine o cancélela antes."},
     "DxfBatch.Result.Completed": {"en": "Import completed.", "es": "Importación completada."},
+    "DxfBatch.Result.CompletedWithError": {"en": "Import completed, but an error occurred after the confirmation (%0). The batch is in the document; Undo reverts it.", "es": "Importación completada, pero tras la confirmación se produjo un error (%0). El lote está en el documento; Deshacer lo revierte."},
     "DxfBatch.Result.Cancelled": {"en": "Import cancelled; the document is unchanged.", "es": "Importación cancelada; el documento no ha cambiado."},
     "DxfBatch.Result.Refused": {"en": "Import refused (%0); the document is unchanged.", "es": "Importación rechazada (%0); el documento no ha cambiado."},
     "DxfBatch.Result.RolledBack": {"en": "Import rolled back after an error (%0); the document is unchanged.", "es": "Importación revertida tras un error (%0); el documento no ha cambiado."},

@@ -183,6 +183,26 @@ class GeoCeDGDxfBatchWindowTest {
 			return null;
 		}
 
+		/**
+		 * @param app document
+		 * @param label object label
+		 * @return the dash array of the stroke the Graphics view draws for the object
+		 *         ("none" without a drawable, "solid" without dashes)
+		 */
+		static String drawnDash(AppGeoCeDG app, String label) throws ReflectiveOperationException {
+			GeoElement geo = app.getKernel().lookupLabel(label);
+			Object drawable = geo == null ? null : app.getEuclidianView1().getDrawableFor(geo);
+			if (!(drawable instanceof org.geogebra.common.euclidian.Drawable)) {
+				return "none";
+			}
+			java.lang.reflect.Field stroke = org.geogebra.common.euclidian.Drawable.class
+					.getDeclaredField("objStroke");
+			stroke.setAccessible(true);
+			double[] dashes = ((org.geogebra.common.awt.GBasicStroke) stroke.get(drawable))
+					.getDashArray();
+			return dashes == null || dashes.length == 0 ? "solid" : "dashed";
+		}
+
 		/** @return the rows the Construction Protocol shows */
 		static int protocolRows(AppGeoCeDG app) {
 			return ((GuiManagerGeoCeDG) app.getGuiManager()).getConstructionProtocolView()
@@ -283,6 +303,15 @@ class GeoCeDGDxfBatchWindowTest {
 				}
 				return false;
 			}));
+			// what the Graphics view draws, not only the model attribute (BT-62)
+			report("provisionalDrawn", edt(() -> {
+				for (DxfBatchEntity entity : controller.entities()) {
+					if (entity.curveLabel() != null) {
+						return drawnDash(app, entity.curveLabel());
+					}
+				}
+				return "none";
+			}));
 			report("framePainted", edt(() -> {
 				BufferedImage image = new BufferedImage(Math.max(1, window.getWidth()),
 						Math.max(1, window.getHeight()), BufferedImage.TYPE_INT_RGB);
@@ -374,6 +403,14 @@ class GeoCeDGDxfBatchWindowTest {
 			PreG9BR6PlusF3Fixtures.awaitQuiescent(app);
 			GeoCeDGDxfBatchI0Test.State committed = GeoCeDGDxfBatchI0Test.State.of(app);
 			report("oneUndoStep", committed.commands().size() == before.commands().size() + 1);
+			report("confirmedDrawn", edt(() -> {
+				for (DxfBatchEntity entity : complete.entities()) {
+					if (entity.curveLabel() != null) {
+						return drawnDash(app, entity.curveLabel());
+					}
+				}
+				return "none";
+			}));
 			report("colourAfterCompletion", before.fields().get("autoColor")
 					.equals(committed.fields().get("autoColor")));
 			edt(() -> {
@@ -516,6 +553,9 @@ class GeoCeDGDxfBatchWindowTest {
 		assertEquals("true", r.get("progressDialogShowing"));
 		assertEquals("true", r.get("progressDialogModal"));
 		assertEquals("true", r.get("provisionalStyle"));
+		assertEquals("dashed", r.get("provisionalDrawn"), "the view draws the provisional style");
+		assertEquals("solid", r.get("confirmedDrawn"), "the view draws the definitive style");
+		assertEquals("true", r.get("escapeCancelled"), "Escape on the dialog is a Cancel");
 		assertEquals("true", r.get("framePainted"));
 		assertEquals("true", r.get("mainWindowStillShowing"));
 		assertEquals("null", r.get("currentFileAfterCtrlS"));
