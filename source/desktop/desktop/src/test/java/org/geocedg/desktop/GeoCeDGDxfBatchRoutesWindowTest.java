@@ -452,6 +452,25 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 		}
 
 		/**
+		 * The construction element of the document XML. A reopened construction is compared
+		 * without the view settings, which a newly laid-out window may still be adjusting when
+		 * the document is first serialized (closeout of 2026-12-01: the coordinate system read
+		 * as 215.00000000000003 and 50.00000000000001 before the layout settled, 215 and 50
+		 * after; the construction itself was identical).
+		 */
+		static String constructionDigest(AppGeoCeDG app) throws Exception {
+			return edt(() -> {
+				String xml = app.getKernel().getConstruction().getCurrentUndoXML(false).toString();
+				int from = xml.indexOf("<construction");
+				int to = xml.lastIndexOf("</construction>");
+				if (from < 0 || to <= from) {
+					throw new IllegalStateException("no construction element");
+				}
+				return GeoCeDGDxfBatchI0Test.sha(xml.substring(from, to));
+			});
+		}
+
+		/**
 		 * Starts a batch from the real menu entry through the real file chooser, transform,
 		 * mode and acceptance dialogs.
 		 */
@@ -1169,8 +1188,9 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 				}));
 				report("e.reopenedReferences", loaded.getDxfReferenceSession().size());
 				// the reopened construction is the confirmed one (second review, N8)
-				String savedDigest = digest(app);
-				report("e.reopenedConstructionEqual", savedDigest.equals(digest(loaded)));
+				String savedDigest = constructionDigest(app);
+				report("e.reopenedConstructionEqual",
+						savedDigest.equals(constructionDigest(loaded)));
 			}
 			report("e.curvesExpected", d.entities().stream()
 					.filter(entity -> entity.curveLabel() != null).count());
@@ -1207,6 +1227,10 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 			JDialog escapingDialog = faults.progressDialog;
 			report("h.focus", awaitFocus(escapingDialog));
 			steadyConfirmation(escaping, app, faults);
+			// the slowed confirmation may ask again (DB-32) and the answered dialog may keep the
+			// focus: the scenario needs the focus owner in the progress dialog when Escape is
+			// typed in the main window (closeout of 2026-12-01)
+			report("h.focusBeforeEscape", awaitFocus(escapingDialog));
 			AtomicReference<String> delivered = new AtomicReference<>("none");
 			KeyEventDispatcher recorder = escapeRecorder(delivered, escapingDialog, window);
 			KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(recorder);
@@ -1276,7 +1300,7 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 			report("i.references", app.getDxfReferenceSession().size() - referencesBeforeI);
 			report("i.residue", residue(beforeI, committedI));
 			faults.createSleep = 0;
-			final String committedDigest = digest(app);
+			final String committedDigest = constructionDigest(app);
 			// Save through its menu item; the saved file reopened through the Open menu item of
 			// the second window
 			JMenuItem saveI = menuItem(window, "document.save");
@@ -1291,7 +1315,8 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 			AppGeoCeDG loadedI = openViaMenu(second, reopenI);
 			report("i.reopened", loadedI != null && loadedI != app);
 			if (loadedI != null) {
-				report("i.reopenedConstructionEqual", committedDigest.equals(digest(loadedI)));
+				report("i.reopenedConstructionEqual",
+						committedDigest.equals(constructionDigest(loadedI)));
 				report("i.reopenedReferences", loadedI.getDxfReferenceSession().size());
 			}
 			report("i.referencesTotal", app.getDxfReferenceSession().size());
@@ -1445,7 +1470,8 @@ class GeoCeDGDxfBatchRoutesWindowTest {
 		// CANCELLED); the prior state, native archive included, and no process residue
 		assertTrue(r.get("h.target").endsWith("inMainWindow=true"), r.get("h.target"));
 		assertEquals("progressDialog", r.get("h.escapeDeliveredTo"),
-				"Escape typed in the main window; focus: " + r.get("h.focus"));
+				"Escape typed in the main window; focus: " + r.get("h.focus")
+						+ "; before Escape: " + r.get("h.focusBeforeEscape"));
 		assertTrue(r.get("g.afterDismissal").endsWith("cancelRequested=true"),
 				r.get("g.afterDismissal"));
 		for (String tag : List.of("g", "h")) {
