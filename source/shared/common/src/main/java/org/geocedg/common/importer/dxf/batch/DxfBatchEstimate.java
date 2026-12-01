@@ -23,9 +23,9 @@ package org.geocedg.common.importer.dxf.batch;
  *
  * <p>The memory admission refuses only when the predicted transient peak, widened by the
  * measured margin, does not fit in the heap available to the application: no fixed fraction
- * of the heap and no numeric object limit (DB-12 as corrected in N2). The peak is calibrated in
- * the product window as the minimum heap at which the batch, its Undo and its Redo complete
- * (candidate report, section 9.3).</p>
+ * of the heap and no numeric object limit (DB-12 as corrected in N2). The S0-R3 peak model is
+ * kept: in the product window it refused every measured case whose batch, Undo or Redo could
+ * not complete, with a wide margin (candidate report, section 9.3).</p>
  */
 public final class DxfBatchEstimate {
 
@@ -77,18 +77,11 @@ public final class DxfBatchEstimate {
 	public static final double LOW_FACTOR = 0.8;
 	/** Upper factor of the range (out-of-sample spread, widened). */
 	public static final double HIGH_FACTOR = 1.3;
-	/**
-	 * Heap retained by each batch object in the product window (the object with its views,
-	 * Construction Protocol row and reference), bytes: 9.7 to 11.3 KiB measured.
-	 */
-	public static final long BATCH_RETAINED_BYTES_PER_OBJECT = 10240;
-	/**
-	 * Transient heap of a native reload of the document (a rollback, each later Undo or Redo)
-	 * per object of the reloaded document, beyond the heap that document already retains and
-	 * the measured heap in use already counts, bytes.
-	 */
-	public static final long RELOAD_BYTES_PER_OBJECT = 2048;
-	/** Measured margin of the model (largest out-of-sample ratio of S0-R3, 1.20, kept). */
+	/** Live heap per document object, bytes (S0-R3). */
+	public static final long RETAINED_BYTES_PER_OBJECT = 4608;
+	/** Transient peak of a native load relative to the retained heap (S0-R3: 3.6 to 3.8). */
+	public static final double LOAD_PEAK_FACTOR = 3.8;
+	/** Measured margin of the model (largest out-of-sample ratio, 1.20). */
 	public static final double MEMORY_MARGIN = 1.2;
 
 	/** Counts known before any mutation. */
@@ -244,7 +237,7 @@ public final class DxfBatchEstimate {
 	 *         projection, widened like the range
 	 */
 	public DxfBatchEstimate withAcceptedProjection(double projected) {
-		return new DxfBatchEstimate(counts, lowSeconds,
+		return new DxfBatchEstimate(counts, Math.max(lowSeconds, LOW_FACTOR * projected),
 				Math.max(highSeconds, HIGH_FACTOR * projected), afterConfirmationSeconds,
 				approximationTimeUnpredictable, undoRedoSeconds, predictedPeakBytes,
 				availableBytes, projected, highSeconds);
@@ -286,18 +279,50 @@ public final class DxfBatchEstimate {
 		boolean unpredictable = counts.approximations > 0 && !counts.approximationsComputed;
 		double undoRedo = (n0 * (DOCUMENT_RELOAD_MS + DOCUMENT_RELOAD_GROWTH_MS * n0)
 				+ nb * (BATCH_RELOAD_MS + BATCH_RELOAD_GROWTH_MS * nb)) / 1000.0;
-		// the heap in use already holds the receiving document: the batch needs the heap its
-		// objects retain and the transient of a reload of the resulting document (calibrated as
-		// the minimum heap at which the batch, its Undo and its Redo complete in the window)
-		double resulting = counts.documentObjects + (double) counts.batchObjects;
-		long peak = (long) Math.ceil(MEMORY_MARGIN * (BATCH_RETAINED_BYTES_PER_OBJECT
-				* (double) counts.batchObjects + RELOAD_BYTES_PER_OBJECT * resulting));
+		// the S0-R3 model, checked in the product window against the minimum heap at which the
+		// batch, its Undo and its Redo complete: it refused every measured case that could not
+		// complete and is conservative by 2 to 12 times (candidate report, section 9.3)
+		long resulting = counts.documentObjects + counts.batchObjects;
+		long peak = (long) Math.ceil(RETAINED_BYTES_PER_OBJECT * (double) resulting
+				* LOAD_PEAK_FACTOR * MEMORY_MARGIN)
+				+ RETAINED_BYTES_PER_OBJECT * counts.documentObjects;
 		// before the fits the objects of an approximation lie between the fewest control
 		// points of its degree and the point limit: the range spans both bounds
 		return new DxfBatchEstimate(counts,
 				LOW_FACTOR * totalMillis(counts.batchObjectsLow, counts) / 1000.0,
 				HIGH_FACTOR * totalMillis(nb, counts) / 1000.0, finalMillis(nb, counts) / 1000.0,
 				unpredictable, undoRedo, peak, availableHeapBytes, Double.NaN, Double.NaN);
+	}
+
+	/**
+	 * The remaining duration of the confirmation (section 5.3 {@code CONFIRMING}, DB-32): the
+	 * shape of the model, in which the cost of each created object grows with the objects
+	 * created before it (the {@code b * n_c * N_b} term), scaled by the cost per object measured
+	 * over the latest slices. A proportional projection from the start of the confirmation
+	 * underestimates a large confirmation (2.6 times at a fifth of 16 000 objects in the I1
+	 * calibration) and overestimates its cold first slices.
+	 *
+	 * @param createdObjects batch objects created so far
+	 * @param totalObjects batch objects of the confirmation
+	 * @param curves curves of the confirmation
+	 * @param documentObjects objects of the receiving document
+	 * @param measuredMsPerObject cost per object measured over the latest slices, ms
+	 * @param measuredAtObjects batch objects created at the middle of that measurement
+	 * @return projected remaining duration of the confirmation, seconds
+	 */
+	public static double remainingConfirmationSeconds(double createdObjects, double totalObjects,
+			int curves, long documentObjects, double measuredMsPerObject,
+			double measuredAtObjects) {
+		if (totalObjects <= 0 || createdObjects >= totalObjects) {
+			return 0;
+		}
+		double x = Math.max(0, createdObjects);
+		double growth = 2 * B_MS * curves / totalObjects;
+		double document = C_MS * curves * (double) documentObjects / totalObjects;
+		double modelled = A_MS + growth * Math.max(0, measuredAtObjects) + document;
+		double remaining = (A_MS + document) * (totalObjects - x)
+				+ growth / 2 * (totalObjects * totalObjects - x * x);
+		return measuredMsPerObject / modelled * remaining / 1000.0;
 	}
 
 	/** Undo record and divided refresh after the confirmation, ms. */

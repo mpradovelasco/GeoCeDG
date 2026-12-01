@@ -258,14 +258,15 @@ class DxfBatchModelTest {
 	}
 
 	/**
-	 * Section 15.2 (I1 calibration, candidate report section 9.3): minimum heap in the product
-	 * window. Where the batch, its Undo and its Redo did not all complete, the admission refuses
-	 * with the heap the batch measured as available; where they completed, the prediction is at
-	 * least the available heap of the smallest heap that sufficed (so any smaller heap of the
-	 * measured grid is refused); with the product's default heap no calibration batch is refused.
+	 * Section 15.2 (I1, candidate report section 9.3): the S0-R3 memory model checked against
+	 * the minimum heap in the product window. Where the batch, its Undo and its Redo did not all
+	 * complete, the admission refuses with the heap the batch measured as available; where they
+	 * completed, the prediction is at least the available heap of the smallest heap that
+	 * sufficed (so any smaller heap of the measured grid is refused); with the product's default
+	 * heap no calibration batch is refused.
 	 */
 	@Test
-	void theMemoryAdmissionIsCalibratedOnTheMinimumHeap() {
+	void theMemoryAdmissionRefusesWhereTheWindowRanOutOfHeap() {
 		long mib = 1L << 20;
 		// batch objects, document objects, available MiB at the estimate
 		long[][] incomplete = {{1000, 20000, 29}};
@@ -282,6 +283,35 @@ class DxfBatchModelTest {
 			assertFalse(memory(row[0], row[1], 7900 * mib).exceedsMemory(),
 					"default heap: " + java.util.Arrays.toString(row));
 		}
+	}
+
+	/**
+	 * DB-32 during the confirmation (I1, candidate report section 9.2): the remaining duration
+	 * follows the model's growth scaled by the measured rate. On two recorded real-window
+	 * confirmations, measured over three slices around a fifth of the entities, it projects the
+	 * end within 20 percent (14 percent low and 0.5 percent high), where the proportional
+	 * projection said 38 percent of the 16 000-object confirmation.
+	 */
+	@Test
+	void theConfirmationProjectionFollowsTheModelsGrowth() {
+		assertEquals(0.0, DxfBatchEstimate.remainingConfirmationSeconds(500, 500, 50, 0, 1, 250));
+		// a measured rate equal to the model's gives the model's remaining duration
+		double model = DxfBatchEstimate.A_MS + 2 * DxfBatchEstimate.B_MS * 50 / 500.0 * 100;
+		assertEquals((DxfBatchEstimate.A_MS * 400
+				+ DxfBatchEstimate.B_MS * 50 / 500.0 * (500.0 * 500 - 100 * 100)) / 1000,
+				DxfBatchEstimate.remainingConfirmationSeconds(100, 500, 50, 0, model, 100), 1e-12);
+		// {objects, curves, window start (entities, ms), window end (entities, ms), measured end}
+		double[][] recorded = {{16000, 1600, 280, 1995, 320, 2321, 30585},
+				{12000, 1200, 199, 1455, 243, 1783, 17099}};
+		for (double[] row : recorded) {
+			double rate = (row[5] - row[3]) / (10 * (row[4] - row[2]));
+			double end = row[5] / 1000 + DxfBatchEstimate.remainingConfirmationSeconds(
+					10 * row[4], row[0], (int) row[1], 0, rate, 10 * (row[2] + row[4]) / 2);
+			double ratio = end / (row[6] / 1000);
+			assertTrue(ratio > 0.8 && ratio < 1.2, java.util.Arrays.toString(row) + " " + ratio);
+		}
+		double proportional = 2321.0 * 1600 / 320 / 30585;
+		assertTrue(proportional < 0.4, "proportional " + proportional);
 	}
 
 	private static DxfBatchEstimate memory(long batchObjects, long documentObjects,

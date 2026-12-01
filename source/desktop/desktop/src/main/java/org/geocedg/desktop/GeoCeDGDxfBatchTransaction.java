@@ -899,6 +899,15 @@ final class GeoCeDGDxfBatchTransaction {
 		return created.size();
 	}
 
+	/** @return objects the confirmation creates in all (the exact count of section 15.1) */
+	long totalObjects() {
+		long sum = 0;
+		for (DxfBatchEntity entity : entities) {
+			sum += entity.objectCount();
+		}
+		return sum;
+	}
+
 	private void endRefresh() {
 		app.getKernel().notifyRepaint();
 		if (app.getGuiManager() instanceof GuiManagerGeoCeDG gui) {

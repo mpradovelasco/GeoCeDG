@@ -5,6 +5,7 @@
 
 package org.geocedg.desktop;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -134,12 +135,14 @@ final class GeoCeDGDxfBatchController {
 	static final long DEFAULT_SLICE_NANOS = TimeUnit.MILLISECONDS.toNanos(100);
 	private static final int STORE_DEFERRAL_MS = 300;
 	/**
-	 * Share of the entities of the confirmation from which its projection is compared with the
-	 * accepted bound (DB-32). I1 calibration in a real window: the first slices run cold code and
-	 * absorb compilation pauses, so a projection after two slices overshot the measured
-	 * confirmation by up to 2.7 times and asked again for nothing.
+	 * Confirmation slices whose rate never enters a projection (DB-32). I1 calibration in a real
+	 * window: the first slices run cold code and absorb compilation pauses, so a projection
+	 * from them overshot the measured confirmation by up to 2.7 times and asked again for
+	 * nothing.
 	 */
-	static final double PROJECTION_MIN_SHARE = 0.2;
+	static final int WARM_UP_SLICES = 2;
+	/** Slices over which the rate of the confirmation is measured for its projection. */
+	static final int RATE_WINDOW_SLICES = 3;
 	/** Attempts to post the result of the recovery verification (O1-B). */
 	private static final int DELIVERY_ATTEMPTS = 10;
 
@@ -178,6 +181,8 @@ final class GeoCeDGDxfBatchController {
 	private long confirmationStart;
 	/** the acceptance, moved forward by the time later questions were shown (DB-32) */
 	private long acceptedAt;
+	/** ends of the latest confirmation slices after the warm-up: {nanoTime, created objects} */
+	private final ArrayDeque<long[]> rateWindow = new ArrayDeque<>();
 	private int confirmationSlices;
 	/** the estimate that refused the batch for memory (section 15.2: the counts) */
 	private DxfBatchEstimate refusedEstimate;
@@ -499,8 +504,9 @@ final class GeoCeDGDxfBatchController {
 		try {
 			DxfBatchComputation done = DxfBatchComputation.compute(candidate.added(), options,
 					cancel::get);
+			long took = System.nanoTime() - start;
 			timed("computation", start);
-			next = () -> computed(done);
+			next = () -> computed(done, took);
 		} catch (RuntimeException | Error failure) {
 			next = () -> unexpected(failure);
 		}
@@ -508,8 +514,13 @@ final class GeoCeDGDxfBatchController {
 		postRetrying(myToken, next);
 	}
 
-	private void computed(DxfBatchComputation done) {
+	private void computed(DxfBatchComputation done, long nanos) {
 		computation = done;
+		if (accepted.isApproximationTimeUnpredictable()) {
+			// the accepted range said the time of the approximations is not included: it is not
+			// counted as modelled work when the duration is projected again (DB-32)
+			acceptedAt += nanos;
+		}
 		if (done.isCancelled() || cancel.get()) {
 			finish(State.CANCELLED, DxfBatchCause.CANCELLED, "during the computation");
 			return;
@@ -802,14 +813,19 @@ final class GeoCeDGDxfBatchController {
 			timed("confirmation.slice", start);
 		}
 		confirmationSlices++;
+		if (confirmationSlices >= WARM_UP_SLICES) {
+			rateWindow.addLast(new long[] {System.nanoTime(), transaction.createdObjects()});
+			if (rateWindow.size() > RATE_WINDOW_SLICES + 1) {
+				rateWindow.removeFirst();
+			}
+		}
 		int created = transaction.created();
 		if (created > 0) {
 			// section 5.3 CONFIRMING: the remaining-time estimate, from the measured slices
-			double elapsed = (System.nanoTime() - confirmationStart) / 1e9;
-			progress.remaining(elapsed * (transaction.total() - created) / created);
+			progress.remaining(remainingConfirmation());
 		}
 		progress.show(State.CONFIRMING, created, transaction.total());
-		if (!done && confirmationSlices >= 2 && !remainingTimeAccepted()) {
+		if (!done && rateWindow.size() > RATE_WINDOW_SLICES && !remainingTimeAccepted()) {
 			restore(DxfBatchCause.CANCELLED, "at the new acceptance during the confirmation");
 			return;
 		}
@@ -831,19 +847,35 @@ final class GeoCeDGDxfBatchController {
 	}
 
 	/**
+	 * The remaining duration of the confirmation, seconds: the model's shape scaled by the rate
+	 * measured over the latest slices after the warm-up; before that rate exists, proportional
+	 * to the entities created so far.
+	 */
+	private double remainingConfirmation() {
+		int created = transaction.created();
+		if (rateWindow.size() > RATE_WINDOW_SLICES) {
+			long[] first = rateWindow.getFirst();
+			long[] last = rateWindow.getLast();
+			long objects = last[1] - first[1];
+			if (objects > 0) {
+				return DxfBatchEstimate.remainingConfirmationSeconds(last[1],
+						transaction.totalObjects(), transaction.total(),
+						accepted.counts().documentObjectCount(),
+						(last[0] - first[0]) / 1e6 / objects, (first[1] + last[1]) / 2.0);
+			}
+		}
+		double elapsed = (System.nanoTime() - confirmationStart) / 1e9;
+		return created == 0 ? 0 : elapsed * (transaction.total() - created) / created;
+	}
+
+	/**
 	 * DB-32 during the confirmation: the projected duration of the batch (the time worked
-	 * since the acceptance, the remaining confirmation at its measured rate and the modelled
-	 * final phase) against the upper bound of the accepted range.
+	 * since the acceptance, the remaining confirmation and the modelled final phase) against
+	 * the upper bound of the accepted range, from the first slice whose rate is measured.
 	 */
 	private boolean remainingTimeAccepted() {
 		long now = System.nanoTime();
-		int created = transaction.created();
-		if (created == 0 || created < PROJECTION_MIN_SHARE * transaction.total()) {
-			return true;
-		}
-		double confirmation = (now - confirmationStart) / 1e9;
-		double projected = (now - acceptedAt) / 1e9
-				+ confirmation * (transaction.total() - created) / created
+		double projected = (now - acceptedAt) / 1e9 + remainingConfirmation()
 				+ accepted.afterConfirmationSeconds();
 		if (projected <= accepted.highSeconds()) {
 			return true;
@@ -860,6 +892,9 @@ final class GeoCeDGDxfBatchController {
 			long shown = System.nanoTime() - asking;
 			acceptedAt += shown;
 			confirmationStart += shown;
+			for (long[] end : rateWindow) {
+				end[0] += shown;
+			}
 		}
 		if (yes) {
 			accepted = later;
