@@ -5091,3 +5091,47 @@ puerta I0 → I1»). No altera fechas, aprobaciones ni resultados anteriores.
 
 Referencias: [registro de la puerta](../validation/pre_g9b_maint_a_dxf_batch_i0_i1_gate_record.md),
 contrato `cedg-dxf-batch-import/v1` revisión 13 y matriz revisión 12.
+
+## 2026-12-01 — PRE-G9B-MAINT-A-DXF-BATCH: candidato I1
+
+Registro aditivo por la autorización del autor del 2026-11-30 («Continuación autorizada de la
+puerta I0 → I1»: superada la puerta, I1 continúa sin otra aprobación intermedia hasta un candidato
+listo para el smoke del autor). No altera fechas, aprobaciones ni resultados anteriores.
+
+- **Implementación I1** dentro del diseño aprobado (contrato revisión 13 y matriz revisión 12 sin
+  cambios):
+  - interfaz definitiva: opciones con vista previa, estimación, progreso con tiempo restante,
+    resultado con detalles EN/ES, línea en el informe de la sesión;
+  - contenidos de los rechazos (§15.2) con las ofertas «solo referencias» o dividir el archivo;
+  - rechazo durante la reproducción del Protocolo (N3, decisión del autor);
+  - oráculo §0 con las entradas del archivo nativo: la restauración devuelve los valores por defecto
+    de la construcción que una creación altera por un getter heredado;
+  - frescura entre porciones por identidades y etiquetas (N5); R3, R5 y N8 cerrados;
+  - guías EN/ES y guía de smoke del autor (SMK-1 a SMK-9).
+- **Calibración en ventana real** (BT-35, BT-55, BT-59): modelo de duración por pasos, ajustado con
+  17 lotes y validado fuera de muestra (medido/modelado 0,956–1,12; el intervalo 0,8–1,3 cubre los
+  34 lotes); latencia de Undo/Redo recalibrada; la nueva aceptación compara la duración proyectada del
+  lote con el límite superior aceptado (DB-32), con una proyección que sigue la forma del modelo. La
+  admisión de memoria mantiene el modelo de S0-R3, comprobado en ventana real con el montón mínimo:
+  rechaza todos los casos que no podían terminar.
+- **Revisión independiente final:** un hallazgo MATERIAL (el modelo de memoria ajustado no demostraba
+  su seguridad) y tres SIGNIFICANT, corregidos en `fc37bfda`; el seguimiento los cierra todos.
+- **Candidato** `cea0b1ec` (árbol `ce31610a`): STATIC, PHASE (selección Desktop de 316 identidades,
+  sin fallos ni omisiones, con las cuatro clases de ventana real) e INTEGRATION aceptadas; INFRA_UNIT
+  rechazada sólo por el pin preexistente de `assets-manifest.yml`. Regresión general de Desktop:
+  1 805 pruebas, sólo el fallo preexistente CU2.
+- **Evidencia por caso:** 45 casos cubiertos, 28 parciales con su resto declarado y 2 pendientes del
+  autor (BT-25, BT-74); nueve decisiones para el autor en el informe.
+- **Estado de salida:** «DXF-BATCH — IMPLEMENTED AND VERIFIED CANDIDATE — PENDING AUTHOR SMOKE AND
+  APPROVAL». `AUTHOR_SMOKE = PENDING`.
+- **Se conservan:**
+  - versión `1.2.2`;
+  - `FINAL = NOT EXECUTED`;
+  - `INFRA_UNIT = REJECTED` por el pin preexistente de `assets-manifest.yml`;
+  - G9B `DESIGNED — NOT AUTHORIZED`;
+  - las tres entradas del stash `o1b-docs-during-static-*`.
+
+  Sin push, promoción a `main`, etiquetas, releases ni paquetes; `selfApproved=false`.
+
+Referencias: [informe del candidato I1](../validation/pre_g9b_maint_a_dxf_batch_i1_candidate_report.md),
+[guía de smoke del autor](../validation/pre_g9b_maint_a_dxf_batch_author_smoke_guide.md).
