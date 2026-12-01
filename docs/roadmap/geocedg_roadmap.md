@@ -5233,3 +5233,33 @@ DXF-BATCH» (2026-12-01). No altera fechas, aprobaciones ni resultados anteriore
   `DESIGNED — NOT AUTHORIZED`; `selfApproved=false`.
 
 Referencia: [registro de cierre](../validation/pre_g9b_maint_a_dxf_batch_closeout_record.md).
+
+## 2026-12-01 — PRE-G9B-MAINT-A-DXF-BATCH: corrección D-CHK
+
+Registro aditivo por las instrucciones «GeoCeDG — Autorización de corrección D-CHK» y «GeoCeDG — Decisión
+autoral D-CHK» (2026-12-01). No altera el cierre autoral de DXF-BATCH ni sus deudas aceptadas.
+
+- **Causa:** el `OutOfMemoryError` de `checkstyleTest` se debe a la caché de predicción ANTLR del
+  analizador Java de Checkstyle 12.2.0. Se conserva toda la ejecución y retiene 497 MiB en la rama (456 en
+  `main`), frente al heap por defecto de 512 MiB del proceso de Gradle. Las pruebas nuevas tienen la misma
+  densidad que el resto; los avisos no son la causa.
+- **Corrección:**
+  - `maxHeapSize = "1g"` sólo en `checkstyleTest` del módulo Desktop;
+  - re-fijación del contrato `workspace.profile-authority` y de la identidad del catálogo en el registro,
+    por el mecanismo oficial;
+  - justificación en `docs/upstream/modified-files.yml`;
+  - los 20 avisos de las pruebas de DXF-BATCH y el único aviso nuevo de su código principal
+    (`GeoCeDGDocumentInsertion.java:1026`, sólo formato: `javap` sin diferencias en las instrucciones),
+    corregidos;
+  - ninguna regla desactivada ni fichero excluido.
+- **Candidato corregido:** `ed35b4e80380561d6119d46fd324e6ab2892c9d1` (árbol
+  `c9f41e15b3ee42263df32890a91c20a05a8c778f`), descendiente de `895aec93` por `d0150ea4` y `96da2b0c`.
+  `STATIC`, `PHASE` (316 + 136 pruebas) e `INTEGRATION` (18/18; `checkstyle.desktop-test`
+  `DIAGNOSTIC_CLEAR`) aceptadas; `INFRA_UNIT` rechazada sólo por el pin preexistente D-INFRA.
+- **Smoke del autor:** conservado, porque no hay modificación semántica.
+- **Promoción a `main`:** operación separada; requiere una autorización del autor que nombre el SHA y el
+  árbol exactos.
+- Sin push, promoción a `main`, etiquetas, releases, paquetes ni `FINAL`. Versión `1.2.2`; G9B
+  `DESIGNED — NOT AUTHORIZED`; `selfApproved=false`.
+
+Referencia: [registro correctivo D-CHK](../validation/pre_g9b_maint_a_dxf_batch_dchk_corrective_record.md).
