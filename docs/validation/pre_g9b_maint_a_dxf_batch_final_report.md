@@ -5,6 +5,7 @@
 | Instrucción | «GeoCeDG — PRE-G9B-MAINT-A-DXF-BATCH — Consolidación normativa, adopción condicionada, prueba vertical e implementación» (autor, 2026-11-29; texto literal en el anexo A del [registro N1](pre_g9b_maint_a_dxf_batch_n1_decision_record.md)) |
 | Estado de salida | **DXF-BATCH — BLOCKED ON DEMONSTRATED TECHNICAL OR NORMATIVE CONDITION.** N1 y N2 completados (adopción normativa condicionada registrada); prueba vertical I0 ejecutada, revisada de forma independiente en tres rondas y corregida (R1, R2); la puerta I0 → I1 **no** se supera de forma autónoma porque el criterio de §12.9 del contrato para el refresco tras el punto de linealización no se cumple y sólo el autor puede resolverlo (S6, §12 de este informe). **I1 no se ha iniciado** |
 | Aprobación | ninguna aprobación propia: `selfApproved=false`; ningún `PASS — AUTHOR APPROVED` |
+| Estado tras el cierre (2026-12-01) | «DXF-BATCH — READY FOR AUTHOR-APPROVED CLOSEOUT»: ver §21 y el [registro de cierre](pre_g9b_maint_a_dxf_batch_closeout_record.md) |
 | Informe detallado de I0 | [informe de la prueba vertical I0](pre_g9b_maint_a_dxf_batch_i0_pilot_report.md) |
 
 ## 1. Estado Git inicial y final
@@ -181,3 +182,31 @@ No se ha publicado nada en `main`; no se ha hecho push; no hay etiquetas, releas
 ni instaladores; no se ha ejecutado `FINAL`; no se ha iniciado G9B; `geocedg_book` no se ha
 modificado; A-DXF1b, A3, NURBS nativa, DT-1/DT-2, G9C, G9U2 y la limpieza de ramas siguen fuera de
 alcance.
+
+## 21. Cierre (2026-12-01)
+
+Esta sección se añade al informe; no cambia el estado de salida de 2026-11-30 registrado arriba, que
+describía el bloqueo de entonces.
+
+- **Puerta I0 → I1:** superada el 2026-11-30 ([registro de la puerta](pre_g9b_maint_a_dxf_batch_i0_i1_gate_record.md)).
+- **I1:** completado en el candidato `cea0b1ec` ([informe del candidato I1](pre_g9b_maint_a_dxf_batch_i1_candidate_report.md)).
+- **Smoke del autor:** SMK-1 a SMK-9 `PASS — AUTHOR REPORTED` sobre ese candidato.
+- **Instrucción de cierre:** el 2026-12-01, «GeoCeDG — DXF-BATCH: decisiones autorales y cierre
+  condicionado», que autoriza preparar el cierre con una condición sobre la memoria.
+- **Decisiones:**
+  - rechazo durante la reproducción del Protocolo, con un mensaje: aplicado en el descendiente
+    `f4e5de8b`; el candidato de cierre es `05a091cd`, que además corrige las precondiciones de una prueba
+    de ventana real;
+  - ventana inicial de la nueva aceptación y excepciones medidas: aceptadas;
+  - modelo de duración: aprobado.
+- **Memoria:** validación focal en 70 ejecuciones en ventana real, sin ninguna admisión insegura,
+  conservadurismo cuantificado
+  ([informe](pre_g9b_maint_a_dxf_batch_memory_admission_validation.md)); se recomienda conservar el
+  modelo provisionalmente.
+- **Casos parciales:** validaciones focales de BT-16, 19, 36, 48, 49, 52, 60, 62 y 68 sobre el
+  candidato exacto. La situación de los 28 casos parciales, BT-25 y BT-74, y el registro individual de
+  deudas están en el registro de cierre.
+- **Normativa:** contrato revisión 14, ADR 0046 (estado de cierre) y matriz revisión 13.
+- **Estado:** «DXF-BATCH — READY FOR AUTHOR-APPROVED CLOSEOUT». Registro de cierre preparado para la aprobación del autor:
+  [registro de cierre](pre_g9b_maint_a_dxf_batch_closeout_record.md).
+- **Límites:** nada publicado; versión 1.2.2; `FINAL` no ejecutado; G9B `DESIGNED — NOT AUTHORIZED`.

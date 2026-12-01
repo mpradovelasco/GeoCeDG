@@ -5135,3 +5135,41 @@ listo para el smoke del autor). No altera fechas, aprobaciones ni resultados ant
 
 Referencias: [informe del candidato I1](../validation/pre_g9b_maint_a_dxf_batch_i1_candidate_report.md),
 [guía de smoke del autor](../validation/pre_g9b_maint_a_dxf_batch_author_smoke_guide.md).
+
+## 2026-12-01 — PRE-G9B-MAINT-A-DXF-BATCH: cierre preparado para la aprobación del autor
+
+Registro aditivo por la instrucción del autor «GeoCeDG — DXF-BATCH: decisiones autorales y cierre
+condicionado» (2026-12-01). No altera fechas, aprobaciones ni resultados anteriores.
+
+- **Smoke del autor:** `AUTHOR_SMOKE = PASS — AUTHOR REPORTED` (SMK-1 a SMK-9) sobre el candidato
+  `cea0b1ec`.
+- **Decisiones del autor:**
+  - el rechazo durante la reproducción del Protocolo, con un mensaje que pide detenerla: aplicado en el
+    descendiente correctivo `f4e5de8b`;
+  - la ventana inicial de la nueva aceptación: aceptada;
+  - las excepciones medidas de capacidad de respuesta: aceptadas;
+  - el modelo de duración calibrado: aprobado.
+- **Validación focal de la admisión de memoria** (condición del cierre): 70 ejecuciones en ventana
+  real. No hubo ninguna admisión insegura, incluidas las del umbral exacto; se rechazaron todos los casos
+  que habrían caído o bloqueado la aplicación; el conservadurismo está cuantificado (1,2–3,5 veces el
+  montón mínimo). Se recomienda conservar provisionalmente el modelo.
+- **Validaciones focales** de los casos parciales críticos (BT-16, 19, 36, 48, 49, 52, 60, 62 y 68) sobre
+  el candidato exacto; hoja de los 28 casos parciales, BT-25 y BT-74 y registro individual de deudas.
+- **Normativa:** contrato revisión 14, ADR 0046 (estado de cierre), matriz revisión 13, informe final
+  §21.
+- **Candidato de cierre** `05a091cd` (árbol `785790e1`), con una prueba de ventana real corregida en sus
+  precondiciones tras un rechazo de `PHASE` sobre `f4e5de8b`, diagnosticado como ajeno al producto:
+  STATIC `verification-f1d8f3acf6734628bed203dcdb4faf87`, PHASE `verification-9b622f33fe044361bd6971f959f5d463` (316 pruebas Desktop y 136 compartidas, sin fallos ni omisiones) e INTEGRATION `verification-9487c06bd5054c1cbf596ed7742e0da7` (18 de 18), aceptadas. Commit documental: el de esta
+  entrada.
+- **Estado de salida:** «DXF-BATCH — READY FOR AUTHOR-APPROVED CLOSEOUT». `AUTHOR_DECISION = PENDING`.
+- **Se conservan:**
+  - versión `1.2.2`;
+  - `FINAL = NOT EXECUTED`;
+  - `INFRA_UNIT = REJECTED` por el pin preexistente de `assets-manifest.yml`;
+  - G9B `DESIGNED — NOT AUTHORIZED`;
+  - las tres entradas del stash `o1b-docs-during-static-*`.
+
+  Sin push, promoción a `main`, etiquetas, releases ni paquetes; `selfApproved=false`.
+
+Referencias: [registro de cierre](../validation/pre_g9b_maint_a_dxf_batch_closeout_record.md),
+[validación de memoria](../validation/pre_g9b_maint_a_dxf_batch_memory_admission_validation.md).
