@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Carácter | Plan operativo preparado en `GEOCEDG-1.2.3-P0`. **No autoriza ninguna etapa**: cada una exige la autorización expresa del autor que se indica. Reutiliza los mecanismos oficiales; no crea herramientas |
-| Estado consolidado | [registro de estado 1.2.3](geocedg_1_2_3_consolidated_status_record.md) (contenido, deudas, decisiones D-P0-1…6) |
+| Estado consolidado | [registro de estado 1.2.3](geocedg_1_2_3_consolidated_status_record.md) (contenido, deudas, decisiones D-P0-1…8) |
 | Autoridades | [`AGENTS.md`](../../AGENTS.md) §7, §8.1 y §14; [niveles de verificación](../../geocedg/specs/operations/verification-levels.md); [contrato de empaquetado](../../geocedg/specs/packaging/windows-packaging.md); [`package.yml`](../../packaging/windows/package.yml); [registros de release](../releases/README.md); [PROFILE NC](../licensing/geocedg_profile_nc.md); [manual de operaciones](../developer/geocedg_operations_manual.md) |
 | Precedentes | 1.2.1: cambio de versión `4267cff35`, `STATIC` + `PACKAGING`. 1.2.2: cambio de versión `b2c5aad355`, candidato `a6562fa30` con `STATIC`, `PHASE`, `INTEGRATION` y `PACKAGING`, descendiente documental etiquetado `1b54ff95d`, registro posterior `f80f0e9b0` ([autorización 1.2.2](geocedg_1_2_2_publication_authorization_record.md), [evidencia de cierre](geocedg_1_2_2_closing_evidence.md)) |
 
@@ -20,12 +20,15 @@
 5. Paradas: fallo de una verificación obligatoria, discrepancia de digests o de procedencia,
    D-PKG-VERIFY no satisfecha, pérdida de documentos o preferencias del autor, pregunta de licencia
    no resuelta, necesidad de tocar código de producto. Ante una obligación que la cobertura ordinaria
-   no pueda demostrar, `VERIFICATION_ESCALATION_REQUEST`.
+   no pueda demostrar, `VERIFICATION_ESCALATION_REQUEST`. Excepción única: si el autor no autoriza la
+   reparación de D-INFRA (D-P0-2), un `INFRA_UNIT` `REJECTED` sólo por `infra.static-semantic` sobre
+   `assets-manifest.yml` se registra como la deuda preexistente, como en D-CHK, y no detiene R2 por
+   esa causa; cualquier otro rechazo sí la detiene.
 
 ## 2. R1 — congelación documental (`GEOCEDG-1.2.3-FREEZE`)
 
 - **Entrada:** revisión autoral de P0.
-- **Trabajo:** registrar las decisiones D-P0-1…6 (instrucción autoral literal en un registro de
+- **Trabajo:** registrar las decisiones D-P0-1…8 (instrucción autoral literal en un registro de
   decisiones, descendiente documental de la cabeza de P0, sólo `STATIC`).
 - **Salida:** contenido de 1.2.3 cerrado; base del candidato de release = esa cabeza documental.
 - No se publica P0 por separado: la publicación de `v1.2.3` (R4) lleva a `main` toda la línea.
@@ -44,10 +47,10 @@ commits y con una única verificación sobre el último.
 | EN 77 y ES 79 (tabla 1.4, «DXF exchange») | añadir importación como referencias, gestor y modo por lotes, con enlace a §11.12 |
 | EN 67 y ES 69 (tabla 1.4, «Semantic curves») | añadir `BSpline` con enlace a §7.8 |
 | EN 46–47 y ES 46–47 (§1.2) | añadir la importación DXF de referencias |
-| tabla de referencia §16.1 (EN 3009–3044, ES 3168–3205) | filas de `BSpline(...)`, Importar referencia DXF…, Gestionar referencias DXF… y modo por lotes |
-| EN 528–531 y ES 546–549 | párrafo de estado interno de la continuación correctora de 1.2.0: retirarlo (opcional; decisión del coordinador en R2 si las pruebas de guía lo permiten) |
+| tabla de referencia §16.1 (encabezado EN 3007, ES 3168) | filas de `BSpline(...)`, Importar referencia DXF…, Gestionar referencias DXF… y modo por lotes |
+| EN 528–531 y ES 546–550 | párrafo de estado interno de la continuación correctora de 1.2.0: retirarlo (opcional; decisión del coordinador en R2 si las pruebas de guía lo permiten) |
 | `README.md` 257–258 | la ruta `GeoCeDG > Export 2D geometry as DXF...` no es la del producto: usar la del menú Archivo que da la guía §11 (EN 2191) |
-| `docs/developer/geocedg_operations_manual.md` 566 | `verify.ps1 -VerifyPackagingArtifacts` sin `-Profile PACKAGING` es rechazado por `verify.ps1`; corregir el ejemplo |
+| `docs/developer/geocedg_operations_manual.md` 567 | `verify.ps1 -VerifyPackagingArtifacts` sin `-Profile PACKAGING` es rechazado por `verify.ps1`; corregir el ejemplo |
 | `geocedg/specs/packaging/windows-packaging.md` 146 | el mismo ejemplo; es una especificación: sólo con la autorización de D-P0-2 |
 
 No se cambian las menciones históricas a 1.2.2 que describen lectores anteriores (EN 1242–1243, 1440,
@@ -63,7 +66,7 @@ misma numeración).
 | `geocedg/specs/operations/verification-registry.json` | identidad `static_contracts`, recalculada sobre el catálogo final |
 | `GeoCeDGProfileTest`, `PreG9BP0PresentationThemeTest`, `PreG9BP1PublicSurfaceTest`, `PreG9BR6PlusGProductMetadataTest` | versión y fecha esperadas |
 | `docs/user/geocedg_user_guide.md` 9; EN 4, 52–53, 89, 3273; ES 4, 52–53, 91, 3438 | versión y fecha vigentes |
-| `geocedg/resources/assets-manifest.yml` | sólo si D-P0-2 lo autoriza: `redistribution_status` de los tres iconos U2-R1 («pending author review» → aprobado el 2026-11-24), sin tocar hashes ni ficheros |
+| `geocedg/resources/assets-manifest.yml` | sólo si el autor lo decide (D-P0-2 b): `redistribution_status` de los cinco iconos «pending author review» (líneas 118, 130, 142, 154, 166) con el texto literal del autor, sin fecha inferida y sin tocar hashes ni ficheros |
 
 Todos los hashes se calculan con `Get-VerificationCanonicalTextSha256`; se editan sólo los bytes del
 valor, conservando los finales de línea (precedente del registro D-CHK §4.2).
@@ -82,19 +85,23 @@ de versión.
    | Perfil | Motivo |
    |---|---|
    | `STATIC` | contratos estáticos, documentación, estructura de guías |
-   | `INFRA_UNIT` | cambia el catálogo de contratos estáticos; con la reparación de D-INFRA debe resultar `ACCEPTED` |
+   | `INFRA_UNIT` | cambia el catálogo de contratos estáticos; con la reparación de D-INFRA debe resultar `ACCEPTED`; sin ella, véase la excepción de §1.5 |
    | `PHASE -Phase PRE-G9B-R6-PLUS-G` | contiene las cuatro pruebas de versión y las de esquema y bilingüismo de las guías (9 clases) |
    | `PHASE -Phase PRE-G9B-CU9` | contiene las pruebas de ejemplos, búsqueda, navegación, presentación y matriz de cobertura de las guías (10 clases) |
    | `INTEGRATION` | CORE de la regla ordinaria, una sola vez sobre `T` |
    | `PACKAGING -CheckToolchain -VerifyPackagingArtifacts -PackagingArtifactRoot <ruta real>` | tras el paso 4 |
 
-   No se ejecutan las `PHASE` de DXF-BATCH, INTEROP ni de las olas: el código que verifican no cambia.
-   Si alguna de las dos `PHASE` exige artefactos para `packaging.product`, se ejecuta después del
-   paso 4.
+   Las selecciones de DXF-BATCH, INTEROP y de las olas también declaran `docs/user` como ruta de
+   impacto, pero todas las clases de prueba que leen las guías o fijan la versión están en
+   `PRE-G9B-R6-PLUS-G` y `PRE-G9B-CU9`, y el código de producto no cambia; por eso no se repiten.
+   Si D-P0-2 (b) cambia `assets-manifest.yml`, se añaden `PHASE -Phase PRE-G9B-MAINT-U2` (contiene
+   `G9U0LocalizationHelpTest` y las pruebas de U2) y `PHASE -Phase PRE-G9B-R6-PLUS-E1-L` (contiene
+   `PreG9BR6PlusE1LCuratedLibraryTest`), que leen el manifiesto. Si alguna `PHASE` exige artefactos
+   para `packaging.product`, se ejecuta después del paso 4.
 4. **Construir** desde un worktree limpio en `T`, mediante una unidad `subst` para acortar la ruta de
    WiX: `tools/release/build-windows-package.ps1 -Target All -DistributionProfile NC -OutputDirectory
-   artifacts/packaging/windows-1.2.3-nc-candidate`. `INTERNAL` sólo si el autor lo pide (no tiene ruta
-   pública). Toolchain: Java 22 para Gradle, Java 25 (`jpackage`), WiX 5.0.2 con Util y UI 5.0.2.
+   artifacts/packaging/windows-1.2.3-nc-candidate`. `INTERNAL` sólo si el autor lo pide (D-P0-6; no
+   tiene ruta pública). Toolchain: Java 22 para Gradle, Java 25 (`jpackage`), WiX 5.0.2 con Util y UI 5.0.2.
    Copiar la salida al `artifacts/packaging/` del checkout principal y recomprobar `SHA256SUMS.txt`.
 5. **Validar**: `PACKAGING` (paso 3); `SHA256SUMS.txt`, `build-manifest.json` (`source_revision` =
    `T`), SBOM `geocedg-windows.cdx.json`, `resolved-runtime-components.json`, notice NC, bundle
@@ -130,7 +137,12 @@ pequeña con un único Deshacer/Rehacer; guardar y reabrir; cierre limpio.
 
 Si una fila falla, R2 se detiene y se eleva al autor. Los riesgos residuales del registro O1-B §10
 (lanzamiento bloqueado por política, restos si terminan ambos procesos) se anotan si aparecen. La
-memoria física conjunta (D-MEM-PHYS) no se caracteriza salvo que esta prueba muestre un defecto.
+memoria física conjunta (D-MEM-PHYS) se trata según D-P0-7.
+
+Residual declarado: la sonda se ejecuta fuera del árbol y no es una prueba registrada. Satisface la
+obligación de comprobar el paquete de 1.2.3 antes del cierre del empaquetado, pero no cierra la
+carencia «sin prueba registrada» de BT-74; registrarla como prueba pertenece al endurecimiento de
+pruebas de DXF-BATCH (D-P0-1).
 
 **5.3 Instalación y actualización** en el entorno que decida el autor (D-P0-6): instalar el MSI o EXE NC
 de 1.2.2 publicado; crear y guardar un documento; actualizar con el de 1.2.3 (mismo `upgrade_uuid`);
@@ -146,29 +158,38 @@ límites y la decisión sobre `FINAL`), patrón `geocedg_1_2_2_author_approval_r
 descendiente documental (`STATIC` + `documentary-descendant.ps1`). Fecha de versión confirmada.
 Notas de release EN/ES (no hay plantilla versionada: el cuerpo se redacta en el registro de
 aprobación para que el autor lo apruebe literalmente), con: contenido de §2 del registro de estado,
-limitaciones AL/DF, compatibilidad con documentos 1.2.2 y la nota de que 1.2.2 y anteriores no
-conservan referencias ni abren `BSpline`.
+limitaciones AL/DF, compatibilidad con documentos 1.2.2 (B5a: una longitud que 1.2.2 mostraba como
+número puede aparecer ahora indefinida; guía EN 1242–1243, ES 1309–1310) y la nota de que 1.2.2 y
+anteriores no conservan referencias ni abren `BSpline`.
 
 ## 7. R4 — publicación (`GEOCEDG-1.2.3-PUBLISH`)
 
-Requiere una autorización que nombre commit y árbol exactos. Procedimiento de `AGENTS.md` §8.1:
+Requiere una autorización que nombre commit y árbol exactos. Patrón de 1.2.2: registro de aprobación
+(`2735d79e`), después registro de autorización de publicación con la auditoría previa (`1b54ff95`,
+descendiente documental, `STATIC` y `documentary-descendant.ps1` frente al candidato técnico); la
+etiqueta y `main` van a **ese último commit**, el commit publicado `P`. Procedimiento de `AGENTS.md`
+§8.1:
 
-1. Leer el `main` remoto; reconciliar `origin/main`; comprobar que es antecesor del candidato aprobado
-   y que los worktrees del candidato y de `main` están limpios.
-2. Auditoría previa: recalcular `SHA256SUMS.txt` de los nueve activos NC (precedente 1.2.2:
+1. Registro de autorización de publicación en un descendiente documental de R3 (= `P`), con la
+   instrucción literal del autor.
+2. Leer el `main` remoto; reconciliar `origin/main`; registrar la base remota; comprobar commit y
+   árbol de `P`, que `origin/main` es antecesor de `P` y que los worktrees de `P` y de `main` están
+   limpios.
+3. Auditoría previa: recalcular `SHA256SUMS.txt` de los nueve activos NC (precedente 1.2.2:
    `app-image.SHA256SUMS.txt`, `build-manifest.json`, EXE, MSI, ZIP, `geocedg-windows.cdx.json`,
    `NC_DISTRIBUTION_NOTICE.txt`, `resolved-runtime-components.json`, `SHA256SUMS.txt`); procedencia
    del manifiesto = `T`.
-3. Avance rápido no forzado de `main` en el checkout principal; volver a leer el remoto;
+4. Volver a leer el `main` remoto y detenerse si difiere de la base registrada; avance rápido no
+   forzado de `main` a `P` en el checkout principal; confirmar de nuevo la base remota justo antes de
    `git push origin main`; registrar las líneas de omisión de reglas; comprobar remoto, `origin/main`
-   y local (commit y árbol).
-4. Etiqueta anotada `v1.2.3` sobre el commit aprobado; `git push origin v1.2.3`.
-5. Release de GitHub «GeoCeDG 1.2.3 — …» (título aprobado en R3) como borrador, subir los nueve
+   y local (commit y árbol). Si el servidor rechaza el push, registrar la respuesta y detenerse.
+5. Etiqueta anotada `v1.2.3` sobre `P`; `git push origin v1.2.3`.
+6. Release de GitHub «GeoCeDG 1.2.3 — …» (título aprobado en R3) como borrador, subir los nueve
    activos, comparar los digests de la API con los locales y publicar.
-6. Registro posterior: `docs/releases/v1.2.3.release.json` (esquema
+7. Registro posterior: `docs/releases/v1.2.3.release.json` (esquema
    `tools/book/schemas/release-record.schema.json`, campos de `v1.2.2.release.json`), entrada del
    roadmap y filas de cabecera; `STATIC`; avance rápido de `main` con autorización.
-7. Auditoría de publicación en `artifacts/agent/geocedg-1.2.3-publication-audit/`.
+8. Auditoría de publicación en `artifacts/agent/geocedg-1.2.3-publication-audit/`.
 
 ## 8. R5 — consolidación del roadmap y limpieza posterior
 
@@ -217,13 +238,16 @@ autoriza nada por sí mismo.
 GeoCeDG — 1.2.3-R1/R2. Congelación documental, empaquetado y smoke del producto empaquetado
 
 AUTORIZO:
-1. Registrar mis decisiones sobre P0 (D-P0-1…D-P0-6) en un descendiente documental de la cabeza
+1. Registrar mis decisiones sobre P0 (D-P0-1…D-P0-8) en un descendiente documental de la cabeza
    de P0 <SHA exacto>, con STATIC.
 2. Crear release/geocedg-1.2.3 desde ese descendiente y aplicar los commits A y B del plan
-   operativo §3, con versión 1.2.3 y fecha de versión <AAAA-MM-DD>, [con / sin] la reparación de
-   D-INFRA y la corrección del estado de los iconos U2-R1.
+   operativo §3, con versión 1.2.3 y fecha de versión <AAAA-MM-DD>; [con / sin] la reparación de
+   D-INFRA (sin ella, INFRA_UNIT se registra REJECTED sólo por D-INFRA, plan §1.5); [con / sin]
+   la corrección del ejemplo de windows-packaging.md:146; estado de redistribución de los cinco
+   iconos: [sin cambio / texto literal: «...»].
 3. Verificar el candidato con STATIC, INFRA_UNIT, PHASE PRE-G9B-R6-PLUS-G, PHASE PRE-G9B-CU9,
-   INTEGRATION y PACKAGING, secuencialmente, sin FINAL.
+   INTEGRATION y PACKAGING (más PHASE PRE-G9B-MAINT-U2 y PRE-G9B-R6-PLUS-E1-L si cambia
+   assets-manifest.yml), secuencialmente, sin FINAL.
 4. Construir el paquete NC (-Target All) [y el INTERNAL], validar hashes, SBOM, licencias y
    composición, y ejecutar el smoke técnico y la prueba focal D-PKG-VERIFY del plan §5.
 5. Preparar la instalación y actualización desde 1.2.2 en <entorno> y el expediente del
