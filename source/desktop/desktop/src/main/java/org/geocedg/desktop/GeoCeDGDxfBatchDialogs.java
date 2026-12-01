@@ -551,6 +551,10 @@ final class GeoCeDGDxfBatchDialogs implements GeoCeDGDxfBatchController.Ui {
 	static String summary(AppGeoCeDG app, GeoCeDGDxfBatchController controller) {
 		StringBuilder text = new StringBuilder(head(app, controller));
 		if (controller.state() == GeoCeDGDxfBatchController.State.REFUSED) {
+			if (controller.refusedForPlayback()) {
+				// author decision 2.1 of 2026-12-01: say how to retry
+				text.append('\n').append(app.layerText("DxfBatch.Refused.Playback"));
+			}
 			DxfBatchEstimate refused = controller.refusedEstimate();
 			if (refused != null) {
 				DxfBatchEstimate.Counts c = refused.counts();

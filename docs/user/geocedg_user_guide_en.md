@@ -2530,7 +2530,8 @@ curves that are not part of the construction.
   the converted, approximated and kept references and every cause; one **Undo**
   removes the references and the constructions of the import together, and
   **Redo** restores them with the same names. The batch is refused while the
-  Construction Protocol is playing.
+  Construction Protocol is playing, before anything changes: stop the playback
+  and import the file again.
 
 The curve is drawn from a polyline computed once in model units, within a
 chordal tolerance of 10⁻⁴ times the diagonal of the control polygon's box; it

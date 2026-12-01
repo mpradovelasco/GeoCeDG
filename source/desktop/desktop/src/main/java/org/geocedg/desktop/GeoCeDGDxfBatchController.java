@@ -168,6 +168,8 @@ final class GeoCeDGDxfBatchController {
 	private GeoCeDGDxfBatchPreparation preparation;
 	private GeoCeDGDxfBatchTransaction transaction;
 	private boolean animationWasRunning;
+	/** Whether the batch was refused because a Construction Protocol playback runs. */
+	private boolean playbackRefused;
 	private boolean storeDeferred;
 	private volatile GeoCeDGRecoveryVerifier.Outcome recoveryOutcome;
 	/** The thread of the recovery verification (O1-B), or null. */
@@ -269,6 +271,11 @@ final class GeoCeDGDxfBatchController {
 		return refusedEstimate;
 	}
 
+	/** @return whether the batch was refused because a Construction Protocol playback runs */
+	boolean refusedForPlayback() {
+		return playbackRefused;
+	}
+
 	/** @return the store rejection that refused the batch, or null (section 15.2) */
 	@CheckForNull DxfReferenceStoreException storeRejection() {
 		return storeRejection;
@@ -363,7 +370,9 @@ final class GeoCeDGDxfBatchController {
 			// section 5.3: playback is suspended from the acceptance; the inherited player
 			// cannot be paused from outside, so the batch is refused while it runs (I1, N3).
 			// In practice the playback captures the window's events, so the menu entry is
-			// unreachable then; this is the defence for every other start.
+			// unreachable then; this is the defence for every other start. The result tells the
+			// user to stop the playback and import again (author decision 2.1 of 2026-12-01).
+			playbackRefused = true;
 			refuse(DxfBatchCause.BATCH_DOCUMENT_CHANGED, "construction protocol playback running");
 			return;
 		}

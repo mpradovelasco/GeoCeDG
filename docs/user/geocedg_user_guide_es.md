@@ -2663,7 +2663,8 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   conservadas y cada causa; un único **Deshacer** retira juntas las referencias
   y las construcciones de la importación, y **Rehacer** las restablece con los
   mismos nombres. El lote se rechaza mientras se reproduce el Protocolo de
-  construcción.
+  construcción, antes de cambiar nada: detenga la reproducción y vuelva a
+  importar el archivo.
 
 La curva se dibuja a partir de una poligonal calculada una sola vez en unidades
 del modelo, con una tolerancia cordal de 10⁻⁴ veces la diagonal de la caja del

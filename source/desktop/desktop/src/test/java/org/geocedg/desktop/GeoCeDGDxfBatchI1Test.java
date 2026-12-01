@@ -87,6 +87,13 @@ class GeoCeDGDxfBatchI1Test {
 			assertTrue(String.valueOf(controller.detail()).contains("playback"),
 					String.valueOf(controller.detail()));
 			assertEquals(0, ui.asks.get(), "refused before the estimate is shown");
+			// author decision 2.1 of 2026-12-01: the result asks to stop the playback and retry
+			assertTrue(controller.refusedForPlayback());
+			String playback = app.layerText("DxfBatch.Refused.Playback");
+			assertNotEquals("DxfBatch.Refused.Playback", playback, "localized text");
+			String summary = PreG9BR6PlusF3Fixtures.onEdt(
+					() -> GeoCeDGDxfBatchDialogs.summary(app, controller));
+			assertTrue(summary.contains(playback), summary);
 		} finally {
 			setPlaying(bar, false);
 		}
@@ -98,6 +105,7 @@ class GeoCeDGDxfBatchI1Test {
 				new GeoCeDGDxfBatchI0Test.RecordingUi(), GeoCeDGDxfBatchTransaction.Faults.NONE,
 				ONE_ENTITY);
 		assertEquals(GeoCeDGDxfBatchController.State.COMPLETED, normal.state());
+		assertFalse(normal.refusedForPlayback());
 	}
 
 	/**
