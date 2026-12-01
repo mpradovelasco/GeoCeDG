@@ -228,7 +228,8 @@ class GeoCeDGDxfBatchI0Test {
 				f.put("mode", app.getMode());
 				f.put("step", app.getKernel().getConstructionStep());
 				f.put("maxLayer", app.getMaxLayerUsed());
-				f.put("geos", app.getKernel().getConstruction().getGeoSetConstructionOrder().size());
+				f.put("geos", app.getKernel().getConstruction().getGeoSetConstructionOrder()
+						.size());
 				f.put("autoColor", nextColours());
 				f.put("frames", GeoGebraFrame.getInstances().size());
 				f.put("awtListeners", Toolkit.getDefaultToolkit().getAWTEventListeners().length);
@@ -263,7 +264,8 @@ class GeoCeDGDxfBatchI0Test {
 			List<String> out = new ArrayList<>();
 			for (Map.Entry<String, Object> e : fields.entrySet()) {
 				if (!Objects.equals(e.getValue(), other.fields.get(e.getKey()))) {
-					out.add(e.getKey() + ": " + e.getValue() + " -> " + other.fields.get(e.getKey()));
+					out.add(e.getKey() + ": " + e.getValue() + " -> "
+							+ other.fields.get(e.getKey()));
 				}
 			}
 			boolean same = commands.size() == other.commands.size();
@@ -400,13 +402,14 @@ class GeoCeDGDxfBatchI0Test {
 		}
 		assertEquals(5, curves);
 		String committed = (String) after.fields().get("constructionXml");
-		List<String> committedIds = ids(app);
+		final List<String> committedIds = ids(app);
 
 		// one Undo removes the references and the constructions of the batch (BT-12)
 		PreG9BR6PlusF3Fixtures.onEdt(() -> app.getKernel().undo());
 		PreG9BR6PlusF3Fixtures.awaitQuiescent(app);
 		State undone = State.of(app);
-		assertEquals(before.fields().get("constructionXml"), undone.fields().get("constructionXml"));
+		assertEquals(before.fields().get("constructionXml"),
+				undone.fields().get("constructionXml"));
 		assertEquals(0, app.getDxfReferenceSession().size());
 
 		// Redo restores both with the same identities (BT-13)
@@ -772,7 +775,8 @@ class GeoCeDGDxfBatchI0Test {
 			inventory.add("keyDispatchers|enumerated|" + list.size());
 		} catch (ReflectiveOperationException | RuntimeException closed) {
 			list = List.of(app);
-			inventory.add("keyDispatchers|not-enumerable-here|" + closed.getClass().getSimpleName());
+			inventory.add("keyDispatchers|not-enumerable-here|"
+					+ closed.getClass().getSimpleName());
 		}
 		for (java.awt.KeyEventDispatcher dispatcher : list) {
 			if (!(dispatcher instanceof AppGeoCeDG geoCeDG)) {
@@ -1002,7 +1006,8 @@ class GeoCeDGDxfBatchI0Test {
 		assertCompleteRestoration(before, State.of(app), cancelled);
 		assertEquals(layout, layoutSignature(app), "layout after the rollback");
 		assertTrue(PreG9BR6PlusF3Fixtures.onEdt(() -> nativeState.matches(
-				(GeoPoint) G9U1TestApp.lookup(app, "NativePlace"))), "native input after the rollback");
+				(GeoPoint) G9U1TestApp.lookup(app, "NativePlace"))),
+				"native input after the rollback");
 
 		GeoCeDGDxfBatchController completed = run(app, SMALL, "L", new RecordingUi(),
 				GeoCeDGDxfBatchTransaction.Faults.NONE, ONE_ENTITY);
@@ -1170,7 +1175,7 @@ class GeoCeDGDxfBatchI0Test {
 			data.attachView();
 			return data;
 		});
-		boolean scripts = app.isBlockUpdateScripts();
+		final boolean scripts = app.isBlockUpdateScripts();
 		State before = State.of(app);
 		GeoCeDGDxfBatchController controller = run(app, SMALL, "Z", new RecordingUi(),
 				new GeoCeDGDxfBatchTransaction.Faults() {
@@ -1358,7 +1363,8 @@ class GeoCeDGDxfBatchI0Test {
 						@Override
 						public void afterLinearization() {
 							if ("afterLinearization".equals(where)) {
-								throw new OutOfMemoryError("injected after the linearization point");
+								throw new OutOfMemoryError(
+										"injected after the linearization point");
 							}
 						}
 
@@ -1388,8 +1394,9 @@ class GeoCeDGDxfBatchI0Test {
 	void anUncertifiableRestorationEntersTheLastResort(@TempDir Path dir) throws Exception {
 		for (String where : List.of("beforeRestoration", "beforeCertificate")) {
 			AppGeoCeDG app = live("A=(1,1)", "c=Circle(A,2)");
-			String prior = construction(app);
-			PreG9BR6PlusF3RecoveryTest.Scripted isolation = new PreG9BR6PlusF3RecoveryTest.Scripted();
+			final String prior = construction(app);
+			PreG9BR6PlusF3RecoveryTest.Scripted isolation =
+					new PreG9BR6PlusF3RecoveryTest.Scripted();
 			File copy = dir.resolve(where + "-copy.cedg").toFile();
 			isolation.copyTargets.add(copy);
 			isolation.exits.add(GeoCeDGInsertionIsolation.Exit.SAVE_COPY);

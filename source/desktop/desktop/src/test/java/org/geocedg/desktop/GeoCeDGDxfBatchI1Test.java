@@ -301,7 +301,7 @@ class GeoCeDGDxfBatchI1Test {
 	@Test
 	void aMemoryRefusalAfterThePreparationChangesNothing() throws Exception {
 		AppGeoCeDG app = GeoCeDGDxfBatchI0Test.live("A=(1,1)");
-		GeoCeDGDxfBatchI0Test.State before = GeoCeDGDxfBatchI0Test.State.of(app);
+		final GeoCeDGDxfBatchI0Test.State before = GeoCeDGDxfBatchI0Test.State.of(app);
 		AtomicBoolean low = new AtomicBoolean();
 		GeoCeDGDxfBatchI0Test.RecordingUi ui = new GeoCeDGDxfBatchI0Test.RecordingUi();
 		ui.onShow = (state, done) -> {
@@ -337,7 +337,7 @@ class GeoCeDGDxfBatchI1Test {
 	@Test
 	void aStringOrStoreLimitRefusesTheWholeBatchWithTheSplitOffer() throws Exception {
 		AppGeoCeDG app = GeoCeDGDxfBatchI0Test.live("A=(1,1)");
-		GeoCeDGDxfBatchI0Test.State before = GeoCeDGDxfBatchI0Test.State.of(app);
+		final GeoCeDGDxfBatchI0Test.State before = GeoCeDGDxfBatchI0Test.State.of(app);
 		String plain = GeoCeDGDxfBatchTestCorpus.dxf(List.of(P6, P6), "ST");
 		String text = plain.replace("5\nST1000\n", "5\n" + "H".repeat(1025) + "\n");
 		assertNotEquals(plain, text);
@@ -384,7 +384,7 @@ class GeoCeDGDxfBatchI1Test {
 	@Test
 	void aFileWithoutAdmittedReferencesStartsNoBatch(@TempDir Path dir) throws Exception {
 		AppGeoCeDG app = GeoCeDGDxfBatchI0Test.live("A=(1,1)");
-		GeoCeDGDxfBatchI0Test.State before = GeoCeDGDxfBatchI0Test.State.of(app);
+		final GeoCeDGDxfBatchI0Test.State before = GeoCeDGDxfBatchI0Test.State.of(app);
 		String empty = GeoCeDGDxfBatchTestCorpus.dxf(List.of(), "NO");
 		Path file = dir.resolve("empty.dxf");
 		Files.writeString(file, empty, StandardCharsets.US_ASCII);

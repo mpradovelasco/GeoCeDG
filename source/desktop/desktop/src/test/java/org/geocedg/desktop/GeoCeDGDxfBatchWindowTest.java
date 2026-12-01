@@ -214,7 +214,7 @@ class GeoCeDGDxfBatchWindowTest {
 		 * @throws Exception on a failed step
 		 */
 		public static void main(String[] args) throws Exception {
-			File work = new File(args[1]);
+			final File work = new File(args[1]);
 			GeoCeDG.main(new String[] {"--settingsfile=" + args[0], "--language=en"});
 			GeoGebraFrame frame = null;
 			long deadline = System.currentTimeMillis() + 90000;
@@ -251,9 +251,9 @@ class GeoCeDGDxfBatchWindowTest {
 			});
 			report("protocolShowing", edt(() -> app.getGuiManager().showView(
 					org.geogebra.common.main.App.VIEW_CONSTRUCTION_PROTOCOL)));
-			int protocolBefore = edt(() -> protocolRows(app));
+			final int protocolBefore = edt(() -> protocolRows(app));
 			PreG9BR6PlusF3Fixtures.awaitQuiescent(app);
-			GeoCeDGDxfBatchI0Test.State before = GeoCeDGDxfBatchI0Test.State.of(app);
+			final GeoCeDGDxfBatchI0Test.State before = GeoCeDGDxfBatchI0Test.State.of(app);
 			Sampler sampler = new Sampler();
 			Thread sampling = new Thread(sampler, "dxf-batch-w-sampler");
 			sampling.setDaemon(true);
@@ -293,12 +293,13 @@ class GeoCeDGDxfBatchWindowTest {
 							.getComponent(0)).getText())));
 			// provisional display: dashed and repainted
 			report("provisionalStyle", edt(() -> {
-				for (DxfBatchEntity entity : controller.transaction() == null ? List.<DxfBatchEntity>of()
-						: controller.entities()) {
+				for (DxfBatchEntity entity : controller.transaction() == null
+						? List.<DxfBatchEntity>of() : controller.entities()) {
 					if (entity.curveLabel() != null) {
 						GeoElement curve = app.getKernel().lookupLabel(entity.curveLabel());
 						return curve != null && curve.isEuclidianVisible()
-								&& curve.getLineType() == EuclidianStyleConstants.LINE_TYPE_DASHED_SHORT;
+								&& curve.getLineType()
+								== EuclidianStyleConstants.LINE_TYPE_DASHED_SHORT;
 					}
 				}
 				return false;
@@ -344,8 +345,8 @@ class GeoCeDGDxfBatchWindowTest {
 				}
 			}
 			report("routeThreads", inventory.stream().filter(l -> l.startsWith("thread|")).count());
-			report("routeDispatchers", inventory.stream().filter(l -> l.startsWith("keyDispatchers|"))
-					.findFirst().orElse("none"));
+			report("routeDispatchers", inventory.stream()
+					.filter(l -> l.startsWith("keyDispatchers|")).findFirst().orElse("none"));
 			report("routeViolations", violations);
 			// Escape on the progress dialog is a Cancel, never a hide
 			if (dialog != null) {
@@ -354,7 +355,8 @@ class GeoCeDGDxfBatchWindowTest {
 						KeyEvent.CHAR_UNDEFINED));
 			}
 			Thread.sleep(400);
-			boolean escaped = controller.log().stream().anyMatch(l -> l.startsWith("cancel requested"));
+			boolean escaped = controller.log().stream()
+					.anyMatch(l -> l.startsWith("cancel requested"));
 			report("escapeCancelled", escaped);
 			if (!escaped && dialog != null) {
 				queue.postEvent(new WindowEvent(dialog, WindowEvent.WINDOW_CLOSING));
