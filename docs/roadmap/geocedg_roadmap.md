@@ -5200,3 +5200,36 @@ altera fechas, aprobaciones ni resultados anteriores.
   `DESIGNED — NOT AUTHORIZED`; `selfApproved=false`.
 
 Referencia: [registro de cierre](../validation/pre_g9b_maint_a_dxf_batch_closeout_record.md).
+
+## 2026-12-01 — PRE-G9B-MAINT-A-DXF-BATCH: cierre documental
+
+Registro aditivo por la instrucción «GeoCeDG — Decisión autoral sobre los casos parciales y el cierre
+DXF-BATCH» (2026-12-01). No altera fechas, aprobaciones ni resultados anteriores.
+
+- **Estado de salida:** «DXF-BATCH — CLOSED: DOCUMENTARY CLOSEOUT COMPLETED UNDER THE AUTHOR'S
+  AUTHORIZATION OF 2026-12-01», con las condiciones del autor verificadas en el registro de cierre §11.1.
+- **Candidato de código:** `05a091cde3c4afe3e8b9f68cb3b31d69d8df6a43` (árbol
+  `785790e1f5d8c0435ecb67f69c1f881e0f91a17d`), con `STATIC`, `PHASE` e `INTEGRATION` aceptadas.
+- **Commits documentales descendientes:** `ea8f740b`, `191cdf8d` y el de esta entrada, sólo con
+  `STATIC` documental.
+- **Ratificado:**
+  - smoke SMK-1 a SMK-9 satisfactorio;
+  - BT-25 opción A;
+  - BT-74 para el cierre técnico, con D-PKG-VERIFY obligatoria antes del cierre de packaging de 1.2.3;
+  - admisión de memoria aprobada provisionalmente (D-MEM, D-MEM-PHYS);
+  - deudas menores según su clasificación.
+- **Casos parciales:**
+  - aplazamiento aprobado de BT-42, BT-46 y BT-51;
+  - aplazamiento aprobado de BT-27 y BT-41 bajo condición, verificada: seis defectos de integridad
+    inyectados acaban todos en el rollback completo; para BT-41 se revisaron la contabilidad, la barrera
+    y el orden del código;
+  - los cinco siguen parciales, con deudas D-BT27 a D-BT51, fase prevista (endurecimiento de pruebas de
+    la consolidación 1.2.3) y condiciones de reapertura;
+  - ningún caso parcial pasa a `PASS`.
+- **Mensaje de reproducción:** comprobado en inglés y en español.
+- **D-CHK:** corrección obligatoria antes de promocionar a `main`. Inventario definitivo de deudas en el
+  registro §11.3.
+- Sin push, promoción a `main`, etiquetas, releases, paquetes ni `FINAL`. Versión `1.2.2`; G9B
+  `DESIGNED — NOT AUTHORIZED`; `selfApproved=false`.
+
+Referencia: [registro de cierre](../validation/pre_g9b_maint_a_dxf_batch_closeout_record.md).

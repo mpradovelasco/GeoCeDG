@@ -5,7 +5,7 @@
 | Instrucción | «GeoCeDG — PRE-G9B-MAINT-A-DXF-BATCH — Consolidación normativa, adopción condicionada, prueba vertical e implementación» (autor, 2026-11-29; texto literal en el anexo A del [registro N1](pre_g9b_maint_a_dxf_batch_n1_decision_record.md)) |
 | Estado de salida | **DXF-BATCH — BLOCKED ON DEMONSTRATED TECHNICAL OR NORMATIVE CONDITION.** N1 y N2 completados (adopción normativa condicionada registrada); prueba vertical I0 ejecutada, revisada de forma independiente en tres rondas y corregida (R1, R2); la puerta I0 → I1 **no** se supera de forma autónoma porque el criterio de §12.9 del contrato para el refresco tras el punto de linealización no se cumple y sólo el autor puede resolverlo (S6, §12 de este informe). **I1 no se ha iniciado** |
 | Aprobación | ninguna aprobación propia: `selfApproved=false`; ningún `PASS — AUTHOR APPROVED` |
-| Estado tras el cierre (2026-12-01) | «DXF-BATCH — READY FOR AUTHOR-APPROVED CLOSEOUT»: ver §21 y el [registro de cierre](pre_g9b_maint_a_dxf_batch_closeout_record.md) |
+| Estado tras el cierre (2026-12-01) | «DXF-BATCH — CLOSED: DOCUMENTARY CLOSEOUT COMPLETED UNDER THE AUTHOR'S AUTHORIZATION OF 2026-12-01»: ver §21 y el [registro de cierre](pre_g9b_maint_a_dxf_batch_closeout_record.md) |
 | Informe detallado de I0 | [informe de la prueba vertical I0](pre_g9b_maint_a_dxf_batch_i0_pilot_report.md) |
 
 ## 1. Estado Git inicial y final
@@ -218,4 +218,12 @@ describía el bloqueo de entonces.
 
   Contrato revisión 15 y matriz revisión 14. El registro final, revisión 2, queda para la aprobación del
   autor, incluida su decisión sobre el aplazamiento de BT-27, 41, 42, 46 y 51.
+- **Cierre documental** (mismo día, «GeoCeDG — Decisión autoral sobre los casos parciales y el cierre
+  DXF-BATCH»): completado con la autorización del autor sobre el candidato de código `05a091cd`.
+  - Aplazamiento aprobado de BT-42, 46 y 51.
+  - Aplazamiento de BT-27 y 41 aprobado bajo condición, verificada en el registro de cierre §7.1.
+  - Ningún caso parcial declarado `PASS`.
+  - D-CHK, obligatoria antes de promocionar a `main`; D-PKG-VERIFY, antes del cierre de packaging de
+    1.2.3.
+  - Inventario definitivo de deudas en el registro de cierre §11.3.
 - **Límites:** nada publicado; versión 1.2.2; `FINAL` no ejecutado; G9B `DESIGNED — NOT AUTHORIZED`.

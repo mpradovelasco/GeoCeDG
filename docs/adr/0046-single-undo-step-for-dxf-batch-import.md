@@ -59,7 +59,11 @@
   Final decisions of the author (same day, «GeoCeDG — Decisiones autorales finales DXF-BATCH»): the memory
   admission model approved provisionally (its quantified false refusals a known limitation, the joint
   physical memory of the two JVMs a characterization debt) and option A of BT-25 (a file without admitted
-  records ends with the reader's report, without a batch transaction); contract revision 15.
+  records ends with the reader's report, without a batch transaction); contract revision 15. The
+  documentary closeout of the implementation was completed the same day under the author's
+  authorization («GeoCeDG — Decisión autoral sobre los casos parciales y el cierre DXF-BATCH»; closeout
+  record §11), on the code candidate `05a091cde3c4afe3e8b9f68cb3b31d69d8df6a43`. This ADR's decision is
+  unchanged; nothing is published.
 - Date: 2026-11-27 (revisions 6 to 8: 2026-11-29; revision 9: 2026-11-30; closeout: 2026-12-01).
 - Authorization of the design work: «GeoCeDG — PRE-G9B / GeoCeDG 1.2.3 — Encargo A» (2026-11-27);
   focal resolution of gate A (2026-11-27); «PRE-G9B-MAINT-A-DXF-BATCH-S0-R3» (2026-11-29).
