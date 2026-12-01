@@ -1023,7 +1023,8 @@ final class GeoCeDGDocumentInsertion {
 		}
 		String name = file == null ? "" : file.getName();
 		if (app.isDocumentLocked()) {
-			return rejected(name, app.isInsertionIsolated() ? "Insert.Reject.Isolated" : "DxfBatch.Busy", "");
+			return rejected(name, app.isInsertionIsolated() ? "Insert.Reject.Isolated"
+					: "DxfBatch.Busy", "");
 		}
 		if (awaitingAngularConfirmation) {
 			return rejected(name, "Insert.Angle.Pending", "");

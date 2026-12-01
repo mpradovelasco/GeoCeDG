@@ -308,6 +308,13 @@ tasks.test {
     useJUnitPlatform()
 }
 
+// GeoCeDG (PRE-G9B-MAINT-A-DXF-BATCH, D-CHK): Checkstyle keeps the ANTLR prediction cache of its
+// Java parser for the whole run; over the test sources it retains about 0.5 GiB, the whole default
+// heap (512 MiB) of Gradle's Checkstyle worker. No check, rule or report changes.
+tasks.named<Checkstyle>("checkstyleTest") {
+    maxHeapSize = "1g"
+}
+
 application {
     mainClass = "org.geogebra.desktop.GeoGebra3D"
  // https://forum.jogamp.org/Unable-to-determine-Graphics-Configuration-Am-I-setting-up-something-wrong-tp4041606p4041636.html
