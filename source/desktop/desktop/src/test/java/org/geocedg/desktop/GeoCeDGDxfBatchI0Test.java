@@ -1497,7 +1497,7 @@ class GeoCeDGDxfBatchI0Test {
 					@Override
 					public void beforeCreate(int index) {
 						// a confirmation far slower than estimated
-						PreG9BR6PlusF3Fixtures.sleep(40);
+						PreG9BR6PlusF3Fixtures.sleep(150);
 					}
 				}, ONE_ENTITY);
 		assertEquals(GeoCeDGDxfBatchController.State.COMPLETED, controller.state());

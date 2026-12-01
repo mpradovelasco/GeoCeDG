@@ -114,11 +114,11 @@ class GeoCeDGDxfBatchI1Test {
 		assertEquals(GeoCeDGDxfBatchController.State.COMPLETED, controller.state());
 		assertTrue(ui.again.get() >= 1, "asked again: " + controller.log());
 		DxfBatchEstimate first = ui.estimates.get(0);
-		assertTrue(Double.isNaN(first.projectedConfirmationSeconds()),
+		assertTrue(Double.isNaN(first.projectedSeconds()),
 				"the first estimate is not a re-acceptance");
 		DxfBatchEstimate later = ui.estimates.get(ui.estimates.size() - 1);
-		assertFalse(Double.isNaN(later.projectedConfirmationSeconds()));
-		assertTrue(later.projectedConfirmationSeconds() > later.previousConfirmationHighSeconds(),
+		assertFalse(Double.isNaN(later.projectedSeconds()));
+		assertTrue(later.projectedSeconds() > later.previousHighSeconds(),
 				"projected above the accepted bound");
 		String reason = PreG9BR6PlusF3Fixtures.onEdt(
 				() -> GeoCeDGDxfBatchDialogs.againText(app, later));
@@ -641,7 +641,7 @@ class GeoCeDGDxfBatchI1Test {
 		return new GeoCeDGDxfBatchTransaction.Faults() {
 			@Override
 			public void beforeCreate(int index) {
-				PreG9BR6PlusF3Fixtures.sleep(40);
+				PreG9BR6PlusF3Fixtures.sleep(150);
 			}
 		};
 	}

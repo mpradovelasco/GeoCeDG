@@ -193,13 +193,120 @@ class DxfBatchModelTest {
 				10_000, 10, 5_000, true, Double.NaN, Double.NaN), Long.MAX_VALUE / 4);
 		assertTrue(bigger.exceeds(estimate), "a later estimate above the accepted bound");
 		assertFalse(estimate.exceeds(bigger));
-		DxfBatchEstimate raised = estimate.withAcceptedConfirmation(
-				estimate.confirmationHighSeconds() * 10);
-		assertTrue(raised.confirmationHighSeconds() > estimate.confirmationHighSeconds());
+		DxfBatchEstimate raised = estimate.withAcceptedProjection(estimate.highSeconds() * 10);
+		assertTrue(raised.highSeconds() > estimate.highSeconds());
+		assertEquals(DxfBatchEstimate.HIGH_FACTOR * estimate.highSeconds() * 10,
+				raised.highSeconds(), 1e-9, "widened like the range");
 		// I1, S5: a new acceptance carries its projection and the bound accepted before
-		assertTrue(Double.isNaN(estimate.projectedConfirmationSeconds()));
-		assertTrue(Double.isNaN(estimate.previousConfirmationHighSeconds()));
-		assertEquals(estimate.confirmationHighSeconds() * 10, raised.projectedConfirmationSeconds());
-		assertEquals(estimate.confirmationHighSeconds(), raised.previousConfirmationHighSeconds());
+		assertTrue(Double.isNaN(estimate.projectedSeconds()));
+		assertTrue(Double.isNaN(estimate.previousHighSeconds()));
+		assertEquals(estimate.highSeconds() * 10, raised.projectedSeconds());
+		assertEquals(estimate.highSeconds(), raised.previousHighSeconds());
+		assertTrue(estimate.afterConfirmationSeconds() > 0
+				&& estimate.afterConfirmationSeconds() < estimate.lowSeconds());
+	}
+
+	/**
+	 * BT-35 (I1 calibration in a real product window, candidate report section 9): every
+	 * measured duration of a whole batch, those that fitted the model and those kept out of
+	 * the fit, lies in the range the estimate shows; the predicted Undo/Redo latency is within
+	 * the measured spread. Rows: batch objects, curves, document objects, seconds.
+	 */
+	@Test
+	void theCalibratedRangeContainsTheRealWindowMeasurements() {
+		double[][] durations = {
+				// fitted: polynomial P6 references into an empty document
+				{500, 50, 0, 3.170}, {500, 50, 0, 3.281}, {1000, 100, 0, 4.139},
+				{2000, 200, 0, 5.672}, {2000, 200, 0, 5.578}, {4000, 400, 0, 9.228},
+				{4000, 400, 0, 9.196}, {8000, 800, 0, 19.536}, {8000, 800, 0, 19.959},
+				{16000, 1600, 0, 60.289},
+				// fitted: into documents of points and dependent circles; mixes with fits
+				{2000, 200, 2000, 7.171}, {2000, 200, 5000, 8.945}, {4000, 400, 10000, 17.562},
+				{1000, 100, 20000, 18.351}, {5702, 200, 0, 9.027}, {2848, 100, 0, 5.733},
+				{5702, 200, 5000, 13.876},
+				// not fitted: documents built object by object (a warmer process)
+				{2000, 200, 2000, 7.907}, {11448, 400, 2000, 23.891},
+				// out of sample
+				{750, 75, 0, 3.824}, {1500, 150, 0, 4.716}, {3000, 300, 0, 7.358},
+				{6000, 600, 0, 14.355}, {12000, 1200, 0, 36.660}, {3000, 300, 3000, 9.488},
+				{1500, 150, 15000, 14.972}, {8600, 300, 0, 13.879}, {4300, 150, 8000, 13.921},
+				// out of sample, with the re-acceptance against the accepted upper bound
+				{500, 50, 0, 3.238}, {750, 75, 0, 3.504}, {1000, 100, 0, 3.904},
+				{1500, 150, 0, 4.991}, {2500, 250, 0, 6.638}, {2848, 100, 0, 5.687}};
+		for (double[] row : durations) {
+			DxfBatchEstimate estimate = DxfBatchEstimate.of(new DxfBatchEstimate.Counts(
+					(int) row[1], 0, (int) row[1], 0, 0, (long) row[0], (int) row[1],
+					(long) row[2], true, Double.NaN, Double.NaN), Long.MAX_VALUE / 4);
+			String where = java.util.Arrays.toString(row) + " in [" + estimate.lowSeconds()
+					+ ", " + estimate.highSeconds() + "]";
+			assertTrue(estimate.lowSeconds() <= row[3] && row[3] <= estimate.highSeconds(),
+					where);
+		}
+		// later Undo or Redo of the resulting document: document objects, batch objects, the
+		// slower of the measured Undo and Redo
+		double[][] reloads = {{0, 16000, 9.437}, {0, 12000, 6.504}, {2000, 2000, 2.659},
+				{5000, 2000, 6.142}, {10000, 4000, 14.796}, {20000, 1000, 31.667},
+				{3000, 3000, 4.211}, {15000, 1500, 22.029}, {8000, 4300, 11.276}};
+		for (double[] row : reloads) {
+			double predicted = DxfBatchEstimate.of(new DxfBatchEstimate.Counts(1, 0, 1, 0, 0,
+					(long) row[1], 1, (long) row[0], true, Double.NaN, Double.NaN),
+					Long.MAX_VALUE / 4).undoRedoSeconds();
+			double ratio = row[2] / predicted;
+			assertTrue(ratio > 0.8 && ratio < 1.25, java.util.Arrays.toString(row) + " ratio "
+					+ ratio);
+		}
+	}
+
+	/**
+	 * Section 15.2 (I1 calibration, candidate report section 9.3): minimum heap in the product
+	 * window. Where the batch, its Undo and its Redo did not all complete, the admission refuses
+	 * with the heap the batch measured as available; where they completed, the prediction is at
+	 * least the available heap of the smallest heap that sufficed (so any smaller heap of the
+	 * measured grid is refused); with the product's default heap no calibration batch is refused.
+	 */
+	@Test
+	void theMemoryAdmissionIsCalibratedOnTheMinimumHeap() {
+		long mib = 1L << 20;
+		// batch objects, document objects, available MiB at the estimate
+		long[][] incomplete = {{1000, 20000, 29}};
+		long[][] sufficient = {{8000, 0, 81}, {16000, 0, 151}, {1000, 20000, 42}};
+		for (long[] row : incomplete) {
+			assertTrue(memory(row[0], row[1], row[2] * mib).exceedsMemory(),
+					java.util.Arrays.toString(row));
+		}
+		for (long[] row : sufficient) {
+			DxfBatchEstimate estimate = memory(row[0], row[1], row[2] * mib);
+			assertTrue(estimate.predictedPeakBytes() >= row[2] * mib,
+					java.util.Arrays.toString(row) + " predicted "
+							+ (estimate.predictedPeakBytes() / mib) + " MiB");
+			assertFalse(memory(row[0], row[1], 7900 * mib).exceedsMemory(),
+					"default heap: " + java.util.Arrays.toString(row));
+		}
+	}
+
+	private static DxfBatchEstimate memory(long batchObjects, long documentObjects,
+			long available) {
+		return DxfBatchEstimate.of(new DxfBatchEstimate.Counts(1, 0, 1, 0, 0, batchObjects,
+				(int) (batchObjects / 10), documentObjects, true, Double.NaN, Double.NaN),
+				available);
+	}
+
+	/**
+	 * Section 15.1 before the fits: the range spans the fewest control points of each
+	 * approximation and the point limit, so it is wider than with either count alone.
+	 */
+	@Test
+	void unknownApproximationsWidenTheRangeBetweenTheirBounds() {
+		DxfBatchEstimate.Counts upper = new DxfBatchEstimate.Counts(300, 0, 100, 200, 0,
+				1000 + 200 * 132L, 300, 0, false, 1e-4, 2e-4);
+		DxfBatchEstimate.Counts bounded = new DxfBatchEstimate.Counts(300, 0, 100, 200, 0,
+				1000 + 200 * 8L, 1000 + 200 * 132L, 300, 0, false, 1e-4, 2e-4);
+		DxfBatchEstimate wide = DxfBatchEstimate.of(bounded, Long.MAX_VALUE / 4);
+		DxfBatchEstimate high = DxfBatchEstimate.of(upper, Long.MAX_VALUE / 4);
+		assertTrue(wide.lowSeconds() < high.lowSeconds(), "lower end from the fewest points");
+		assertEquals(high.highSeconds(), wide.highSeconds(), "upper end from the point limit");
+		assertEquals(high.predictedPeakBytes(), wide.predictedPeakBytes(),
+				"the memory admission keeps the upper bound");
+		assertTrue(wide.isApproximationTimeUnpredictable());
 	}
 }

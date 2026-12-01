@@ -284,10 +284,10 @@ final class GeoCeDGDxfBatchDialogs implements GeoCeDGDxfBatchController.Ui {
 	 * @return the reason
 	 */
 	static String againText(AppGeoCeDG app, DxfBatchEstimate estimate) {
-		if (!Double.isNaN(estimate.projectedConfirmationSeconds())) {
+		if (!Double.isNaN(estimate.projectedSeconds())) {
 			return app.layerText("DxfBatch.Estimate.Again.Confirmation",
-					format(estimate.projectedConfirmationSeconds()),
-					format(estimate.previousConfirmationHighSeconds()));
+					format(estimate.projectedSeconds()),
+					format(estimate.previousHighSeconds()));
 		}
 		return app.layerText("DxfBatch.Estimate.Again.Exact");
 	}

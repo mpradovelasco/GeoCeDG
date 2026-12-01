@@ -133,6 +133,13 @@ final class GeoCeDGDxfBatchController {
 	/** Initial slice budget (experimental target, calibrated in the product: DB-25a). */
 	static final long DEFAULT_SLICE_NANOS = TimeUnit.MILLISECONDS.toNanos(100);
 	private static final int STORE_DEFERRAL_MS = 300;
+	/**
+	 * Share of the entities of the confirmation from which its projection is compared with the
+	 * accepted bound (DB-32). I1 calibration in a real window: the first slices run cold code and
+	 * absorb compilation pauses, so a projection after two slices overshot the measured
+	 * confirmation by up to 2.7 times and asked again for nothing.
+	 */
+	static final double PROJECTION_MIN_SHARE = 0.2;
 	/** Attempts to post the result of the recovery verification (O1-B). */
 	private static final int DELIVERY_ATTEMPTS = 10;
 
@@ -169,6 +176,8 @@ final class GeoCeDGDxfBatchController {
 	private String unit;
 	private boolean locusAllowed;
 	private long confirmationStart;
+	/** the acceptance, moved forward by the time later questions were shown (DB-32) */
+	private long acceptedAt;
 	private int confirmationSlices;
 	/** the estimate that refused the batch for memory (section 15.2: the counts) */
 	private DxfBatchEstimate refusedEstimate;
@@ -373,6 +382,7 @@ final class GeoCeDGDxfBatchController {
 			return;
 		}
 		accepted = estimate;
+		acceptedAt = System.nanoTime();
 		long generation = GENERATION.incrementAndGet();
 		if (!GeoCeDGDxfBatchGuard.open(app, generation)) {
 			// another batch opened on this document while the acceptance dialog was shown
@@ -427,21 +437,25 @@ final class GeoCeDGDxfBatchController {
 		int approximations = 0;
 		int kept = 0;
 		long objects = 0;
+		long fewest = 0;
 		for (DxfSplineReference record : records) {
 			DxfConversionOffer offer = DxfConversionOffer.of(record);
 			if (offer == DxfConversionOffer.CONVERT) {
 				conversions++;
 				objects += record.data().controlPointCount() + 4L;
+				fewest += record.data().controlPointCount() + 4L;
 			} else if (offer == DxfConversionOffer.APPROXIMATE && options.approximation()) {
 				approximations++;
 				objects += options.pointLimit() + 4L;
+				// a fit of degree p has at least p + 1 control points (section 15.1)
+				fewest += options.degree() + 1L + 4L;
 			} else {
 				kept++;
 			}
 		}
 		double[] range = GeoCeDGDxfBatchDialogs.toleranceRange(report, options);
 		return estimate(new DxfBatchEstimate.Counts(records.size(), report.rejected().size(),
-				conversions, approximations, kept, objects, conversions + approximations,
+				conversions, approximations, kept, fewest, objects, conversions + approximations,
 				documentObjects(), false, range[0], range[1]));
 	}
 
@@ -521,10 +535,13 @@ final class GeoCeDGDxfBatchController {
 		State previous = state;
 		state = State.AWAITING_ACCEPTANCE;
 		boolean yes;
+		long asking = System.nanoTime();
 		try {
 			yes = ui.accept(app, later, true);
 		} finally {
 			state = previous;
+			// the time the question was shown is not work of the batch
+			acceptedAt += System.nanoTime() - asking;
 		}
 		if (!yes) {
 			if (transaction != null && state == State.CONFIRMING) {
@@ -813,24 +830,36 @@ final class GeoCeDGDxfBatchController {
 		}
 	}
 
-	/** DB-32 during the confirmation: the remaining-time estimate against the accepted bound. */
+	/**
+	 * DB-32 during the confirmation: the projected duration of the batch (the time worked
+	 * since the acceptance, the remaining confirmation at its measured rate and the modelled
+	 * final phase) against the upper bound of the accepted range.
+	 */
 	private boolean remainingTimeAccepted() {
-		double elapsed = (System.nanoTime() - confirmationStart) / 1e9;
+		long now = System.nanoTime();
 		int created = transaction.created();
-		if (created == 0) {
+		if (created == 0 || created < PROJECTION_MIN_SHARE * transaction.total()) {
 			return true;
 		}
-		double projected = elapsed * transaction.total() / created;
-		if (projected <= accepted.confirmationHighSeconds()) {
+		double confirmation = (now - confirmationStart) / 1e9;
+		double projected = (now - acceptedAt) / 1e9
+				+ confirmation * (transaction.total() - created) / created
+				+ accepted.afterConfirmationSeconds();
+		if (projected <= accepted.highSeconds()) {
 			return true;
 		}
 		state = State.AWAITING_ACCEPTANCE;
-		DxfBatchEstimate later = accepted.withAcceptedConfirmation(projected);
+		DxfBatchEstimate later = accepted.withAcceptedProjection(projected);
 		boolean yes;
+		long asking = System.nanoTime();
 		try {
 			yes = ui.accept(app, later, true);
 		} finally {
 			state = State.CONFIRMING;
+			// the time the question was shown is not work of the batch
+			long shown = System.nanoTime() - asking;
+			acceptedAt += shown;
+			confirmationStart += shown;
 		}
 		if (yes) {
 			accepted = later;

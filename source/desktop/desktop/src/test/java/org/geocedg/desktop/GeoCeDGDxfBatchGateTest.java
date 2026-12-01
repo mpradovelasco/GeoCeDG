@@ -148,7 +148,7 @@ class GeoCeDGDxfBatchGateTest {
 					@Override
 					public void beforeCreate(int index) {
 						// a confirmation far slower than estimated: asked again
-						PreG9BR6PlusF3Fixtures.sleep(40);
+						PreG9BR6PlusF3Fixtures.sleep(150);
 					}
 				});
 		assertEquals(GeoCeDGDxfBatchController.State.ROLLED_BACK, asked.state(),
@@ -161,11 +161,12 @@ class GeoCeDGDxfBatchGateTest {
 	/**
 	 * BT-67 and gate review F4: a change between two slices of the history activity, of the
 	 * store or of the construction (an object added while kernel Undo is off, which the history
-	 * activity does not see) rolls back completely with BATCH_DOCUMENT_CHANGED.
+	 * activity does not see) rolls back completely with BATCH_DOCUMENT_CHANGED; so does a change
+	 * that keeps the object count, a rename (I1, gate review N5).
 	 */
 	@Test
 	void aChangeBetweenSlicesRollsBackCompletely() throws Exception {
-		for (String what : List.of("history", "store", "construction")) {
+		for (String what : List.of("history", "store", "construction", "rename")) {
 			AppGeoCeDG app = GeoCeDGDxfBatchI0Test.live("A=(1,1)");
 			if ("store".equals(what)) {
 				// a document with references, so that the empty store is a different snapshot
@@ -197,6 +198,15 @@ class GeoCeDGDxfBatchGateTest {
 										.snapshot());
 								app.getDxfReferenceSession().install(other);
 								break;
+							case "rename":
+								int objects = app.getKernel().getConstruction()
+										.getGeoSetConstructionOrder().size();
+								observed.put("undoActive", app.getKernel().isUndoActive());
+								observed.put("renamed", app.getKernel().lookupLabel("A")
+										.rename("Arenamed"));
+								observed.put("countKept", objects == app.getKernel()
+										.getConstruction().getGeoSetConstructionOrder().size());
+								break;
 							default:
 								observed.put("undoActive", app.getKernel().isUndoActive());
 								G9U1TestApp.eval(app, "Zforeign=(5,5)");
@@ -216,6 +226,15 @@ class GeoCeDGDxfBatchGateTest {
 				assertEquals(false, observed.get("undoActive"), "kernel Undo is off");
 				assertEquals(false, observed.get("activityChanged"),
 						"the history activity alone would miss it");
+			}
+			if ("rename".equals(what)) {
+				// negative control: neither the history activity nor the object count sees it
+				assertEquals(true, observed.get("renamed"), "renamed");
+				assertEquals(false, observed.get("undoActive"), "kernel Undo is off");
+				assertEquals(true, observed.get("countKept"), "the count is kept");
+				assertEquals(false, observed.get("activityChanged"), "the activity is kept");
+				assertTrue(String.valueOf(controller.detail()).contains("A renamed"),
+						String.valueOf(controller.log()));
 			}
 			GeoCeDGDxfBatchI0Test.State after = GeoCeDGDxfBatchI0Test.State.of(app);
 			GeoCeDGDxfBatchI0Test.assertCompleteRestoration(before, after, controller);

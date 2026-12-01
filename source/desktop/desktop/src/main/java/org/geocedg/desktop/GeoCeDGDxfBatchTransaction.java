@@ -266,6 +266,8 @@ final class GeoCeDGDxfBatchTransaction {
 	private int next;
 	private final List<GeoElement> created = new ArrayList<>();
 	private final Map<GeoElement, int[]> provisional = new IdentityHashMap<>();
+	/** the objects of the construction at E_begin and their labels (freshness, N5) */
+	private final Map<GeoElement, String> begunLabels = new IdentityHashMap<>();
 	private UndoCommand batchCommand;
 	private @CheckForNull GeoCeDGDxfBatchCompanion companion;
 	private final List<UndoCommand> pendingDeletes = new ArrayList<>();
@@ -447,6 +449,10 @@ final class GeoCeDGDxfBatchTransaction {
 			begun = true;
 		}
 		begunObjects = app.getKernel().getConstruction().getGeoSetConstructionOrder().size();
+		begunLabels.clear();
+		for (GeoElement geo : app.getKernel().getConstruction().getGeoSetConstructionOrder()) {
+			begunLabels.put(geo, geo.getLabelSimple());
+		}
 		// suspensions until the end of the final phase or of the restoration; the prior
 		// values were captured above and are restored, never forced (section 12.7)
 		Kernel kernel = app.getKernel();
@@ -596,9 +602,12 @@ final class GeoCeDGDxfBatchTransaction {
 
 	/**
 	 * Freshness between slices (section 12.9, BT-67): the history activity, the store and the
-	 * construction's object count must be those of {@code E_begin} plus the batch's own
-	 * creations. The count catches an addition or a removal made while kernel Undo is off
-	 * (which the history activity does not see; gate review F4).
+	 * construction's objects must be those of {@code E_begin}, the same instances with the same
+	 * labels, plus the batch's own creations. The count catches an addition or a removal made
+	 * while kernel Undo is off (which the history activity does not see; gate review F4); the
+	 * identities and labels catch a change that keeps the count, such as a redefinition that
+	 * replaces an object or a rename (gate review N5). A change of a value that keeps the
+	 * instance and the label is left to the closed route inventory (section 12.11).
 	 */
 	private void requireUnchangedBetweenSlices() throws BatchFailure {
 		if (undo.getHistoryActivity() != begunActivity
@@ -609,6 +618,18 @@ final class GeoCeDGDxfBatchTransaction {
 		if (objects != begunObjects + created.size()) {
 			throw new BatchFailure(DxfBatchCause.BATCH_DOCUMENT_CHANGED, "between slices: "
 					+ objects + " objects, expected " + (begunObjects + created.size()), null);
+		}
+		for (GeoElement geo : app.getKernel().getConstruction().getGeoSetConstructionOrder()) {
+			if (begunLabels.containsKey(geo)) {
+				if (!Objects.equals(begunLabels.get(geo), geo.getLabelSimple())) {
+					throw new BatchFailure(DxfBatchCause.BATCH_DOCUMENT_CHANGED,
+							"between slices: " + begunLabels.get(geo) + " renamed", null);
+				}
+			} else if (!provisional.containsKey(geo)) {
+				throw new BatchFailure(DxfBatchCause.BATCH_DOCUMENT_CHANGED,
+						"between slices: " + geo.getLabelSimple() + " is not of the document"
+								+ " or of the batch", null);
+			}
 		}
 	}
 
@@ -1116,6 +1137,8 @@ final class GeoCeDGDxfBatchTransaction {
 		kernel.setNotifyConstructionProtocolViewAboutAddRemoveActive(protocolNotifications);
 		kernel.setUndoActive(undoWasActive);
 		begun = false;
+		// the objects of E_begin are not retained beyond the batch
+		begunLabels.clear();
 	}
 
 	/** @return the colour-index outcomes of every load the transaction performed */
