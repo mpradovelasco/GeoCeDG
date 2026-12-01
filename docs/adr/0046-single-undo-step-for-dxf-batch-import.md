@@ -56,6 +56,10 @@
   asking to stop it (decision 2.1); the re-acceptance window, the measured exceptions to the slice
   target and the calibrated duration model are accepted (decisions 2.2–2.4); the memory admission keeps the S0-R3 model, which the closeout validation found safe within the tested domain and conservative ([memory admission validation](../validation/pre_g9b_maint_a_dxf_batch_memory_admission_validation.md); its adoption for the closeout is the author's decision 2.5). The closeout
   itself waits for the author's approval of the record; nothing here is `PASS — AUTHOR APPROVED`.
+  Final decisions of the author (same day, «GeoCeDG — Decisiones autorales finales DXF-BATCH»): the memory
+  admission model approved provisionally (its quantified false refusals a known limitation, the joint
+  physical memory of the two JVMs a characterization debt) and option A of BT-25 (a file without admitted
+  records ends with the reader's report, without a batch transaction); contract revision 15.
 - Date: 2026-11-27 (revisions 6 to 8: 2026-11-29; revision 9: 2026-11-30; closeout: 2026-12-01).
 - Authorization of the design work: «GeoCeDG — PRE-G9B / GeoCeDG 1.2.3 — Encargo A» (2026-11-27);
   focal resolution of gate A (2026-11-27); «PRE-G9B-MAINT-A-DXF-BATCH-S0-R3» (2026-11-29).

@@ -209,4 +209,13 @@ describía el bloqueo de entonces.
 - **Normativa:** contrato revisión 14, ADR 0046 (estado de cierre) y matriz revisión 13.
 - **Estado:** «DXF-BATCH — READY FOR AUTHOR-APPROVED CLOSEOUT». Registro de cierre preparado para la aprobación del autor:
   [registro de cierre](pre_g9b_maint_a_dxf_batch_closeout_record.md).
+- **Decisiones finales del autor** (mismo día, «GeoCeDG — Decisiones autorales finales DXF-BATCH»):
+  - BT-25, opción A;
+  - modelo de memoria aprobado provisionalmente;
+  - BT-74 aceptado provisionalmente con su condición;
+  - propuestas 3 y 5 relacionadas con sus obligaciones;
+  - D-CHK, defecto a corregir antes de la promoción.
+
+  Contrato revisión 15 y matriz revisión 14. El registro final, revisión 2, queda para la aprobación del
+  autor, incluida su decisión sobre el aplazamiento de BT-27, 41, 42, 46 y 51.
 - **Límites:** nada publicado; versión 1.2.2; `FINAL` no ejecutado; G9B `DESIGNED — NOT AUTHORIZED`.

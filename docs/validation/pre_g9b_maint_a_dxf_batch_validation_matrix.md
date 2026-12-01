@@ -13,6 +13,7 @@
 | Revisión 11 | revisión 12 del contrato (2026-11-30, decisión autoral O1-B, [registro O1-B](pre_g9b_maint_a_dxf_batch_o1b_record.md)): verificación nativa del archivo de recuperación en una JVM separada; nuevos BT-71 (aislamiento), BT-72 (protocolo), BT-73 (Cancel y fin del verificador con el proceso vivo o su anfitrión), BT-74 (respuesta y recursos) y BT-75 (frescura en `E_begin` tras la verificación) |
 | Revisión 12 | revisión 13 del contrato (2026-11-30, puerta I0 → I1, [registro de la puerta](pre_g9b_maint_a_dxf_batch_i0_i1_gate_record.md)): BT-65 y BT-67 pasan a pruebas registradas (`GeoCeDGDxfBatchI0Test`, `GeoCeDGDxfBatchGateTest`); BT-7, BT-33, BT-64 (d), (e), (f) y BT-70 con pruebas nuevas, BT-70 y la secuencia de SMK-9 en nivel W por rutas reales (`GeoCeDGDxfBatchRoutesWindowTest`); en la fase final Cancelar está retirado (deshabilitado) y un clic sobre él se responde «use Deshacer» |
 | Revisión 13 | cierre (decisiones del autor de 2026-12-01, [registro de cierre](pre_g9b_maint_a_dxf_batch_closeout_record.md); contrato revisión 14): **SMK-1 a SMK-9 `PASS — AUTHOR REPORTED`** sobre el candidato `cea0b1ec`. BT-32 y BT-49: la reproducción del Protocolo en marcha rechaza el lote antes de mutar, con un mensaje que pide detenerla (decisión 2.1). BT-55: ventana inicial de la nueva aceptación aceptada (2.2). BT-35 y BT-66: modelo de duración conservado (2.4). BT-28 y BT-35: validación focal de la admisión de memoria del cierre, 70 recorridos en ventana real ([informe](pre_g9b_maint_a_dxf_batch_memory_admission_validation.md); decisión 2.5). BT-25 y BT-74: §6 del registro. Validaciones focales sobre el candidato exacto: BT-16, 19, 36, 48, 49, 52, 60, 62 y 68 (registro §4). Situación de los 28 casos parciales: registro §7. Ningún caso pasa a `PASS` sin su validación |
+| Revisión 14 | decisiones finales del autor de 2026-12-01 ([registro de cierre](pre_g9b_maint_a_dxf_batch_closeout_record.md), anexo B; contrato revisión 15): **BT-25, opción A**: por el flujo de importación, un archivo sin registros admitidos termina en el informe del lector, sin transacción; oráculo actualizado y cubierto por `GeoCeDGDxfBatchI1Test.aFileWithoutAdmittedReferencesStartsNoBatch`. **BT-74**: cobertura por obligación en §5, aceptada provisionalmente por el autor con esa condición |
 | Contrato cubierto | [`cedg-dxf-batch-import/v1`](../../geocedg/specs/import/dxf-batch-import.md) (candidato consolidado, revisión 11: §12.3, §12.5, §12.7, §12.8, §12.11, §12.12, §18.1; revisión 12: §12.4, BT-71 a BT-75) y [ADR 0046](../adr/0046-single-undo-step-for-dxf-batch-import.md) (propuesta, revisión 9) |
 | Incremento ejecutor | `PRE-G9B-MAINT-A-DXF-BATCH` (no autorizado) |
 | Base | `a494e1286d2d83bf16ca3c724ac30522abf94f0f` |
@@ -71,7 +72,7 @@
 | BT-22 | modo solo referencias | `REFERENCES_ONLY` | idéntico a la importación vigente: sin comando Undo | D | P01 | igualdad con la ruta vigente (RC-9) |
 | BT-23 | aproximación opcional | aproximación desactivada | `KEPT_APPROXIMATION_DISABLED` | U | — | tabla |
 | BT-24 | tolerancia por referencia | `RELATIVE` con `f = 10^-5` y editado; `ABSOLUTE`; `D_r` sin propuesta finita | `ε_r` bit a bit igual a `BSplineParamLsq.proposedTolerance` con `f = 10^-5`; `floorDecides` igual a `floorDecidesProposal`; fallos tipados | U | — | valores binary64 |
-| BT-25 | clasificación de entrada | paper space, `BLOCKS`/`INSERT`, predicados rechazados, otros tipos; archivo sin registros admitidos en modo con construcciones | `NOT_IMPORTED` con causa; sin registros: `REFUSED` `NO_ADMITTED_REFERENCES` | U, D | S0 §5 | informe |
+| BT-25 | clasificación de entrada | paper space, `BLOCKS`/`INSERT`, predicados rechazados, otros tipos; archivo sin registros admitidos en modo con construcciones | `NOT_IMPORTED` con causa. Sin registros, por el flujo de importación: el informe del lector es la salida correcta y no se inicia ninguna transacción (documento sin cambios, ninguna referencia incorporada, ningún paso de Undo; revisión 14, opción A del autor); en una llamada directa al controlador: `REFUSED` `NO_ADMITTED_REFERENCES` | U, D | S0 §5; `PreG9BMaintADxf0ReaderTest`, `GeoCeDGDxfBatchI1Test.aFileWithoutAdmittedReferencesStartsNoBatch` (estado completo sin cambios, historial y almacén incluidos) | informe |
 | BT-26 | atomicidad individual de creación | `CONSTRUCTION_REJECTED` inyectado al preparar la entidad i | i descartada; nada suyo en el documento activo; el lote continúa | U, D | P03 | registro del oyente |
 | BT-27 | fallo global de integridad | verificación de una porción fallida tras crear k entidades (curva indefinida o no `APPLICABLE`, datos o bloque distintos, autocomprobación en vivo inexacta); `RuntimeException` inesperada | `ROLLED_BACK` (`BATCH_INTEGRITY_FAILED` o `BATCH_INTERNAL_ERROR`) con el rollback completo de §12.8; en preparación: descarte global (DB-24) | D | S0-R3 M11, RB | comparación completa |
 | BT-28 | política de recursos | cota superior en el paso 1 y recuento exacto en el paso 5 con `N_b = Σ(c_i + 4)` | recuento igual a los objetos creados; rechazo `BATCH_MEMORY_LIMIT_EXCEEDED` antes de mutar con recuentos, cifras previstas y oferta «solo referencias» | U, D | S0-R3: recuento exacto en todas las clases | mensaje |
@@ -204,3 +205,38 @@ exigibles satisfactorias; una revisión independiente confirma que el piloto dem
 Un defecto se corrige sólo dentro del diseño aprobado, sin reducir en silencio los requisitos para superar la puerta; si la corrección exige cambiar la
 arquitectura, la semántica de Undo o la política de aislamiento, I1 se detiene y la decisión se eleva
 al autor.
+
+## 5. Cobertura de BT-74 por obligación (revisión 14)
+
+Decisión del autor de 2026-12-01: suficiencia provisional de la evidencia de ventana real y O1-B,
+«siempre que la matriz demuestre la cobertura de todas las obligaciones de BT-74 y no queden
+comportamientos críticos sin prueba».
+
+- **O1W:** `GeoCeDGDxfBatchO1WindowTest`, nivel W.
+- **RV:** `GeoCeDGRecoveryVerifierTest`.
+- **O1W y RV** están en la selección `PHASE PRE-G9B-MAINT-A-DXF-BATCH`, aceptada sobre el candidato de
+  cierre `05a091cd`.
+- **O1-B:** [registro O1-B](pre_g9b_maint_a_dxf_batch_o1b_record.md) §5–§6.
+- **Campaña:** [validación de memoria del cierre](pre_g9b_maint_a_dxf_batch_memory_admission_validation.md).
+
+| # | Obligación (texto de BT-74) | Evidencia | Clase de evidencia | Cobertura |
+|---|---|---|---|---|
+| 74.1 | «el hilo de eventos responde durante la verificación (latencia máxima medida en ventana real)» | O1W afirma una latencia máxima < 250 ms durante la verificación cancelada y durante la completada; O1-B §5.3: 69 y 108 ms | prueba registrada (W) | cubierta |
+| 74.2 | «tiempos de arranque, validación y total … medidos e informados» | O1-B §5.1–§5.2, con unos 640, 3 200 y 13 400 objetos y los dos lanzamientos; el producto registra arranque, validación y total en cada verificación, presentes en las 60 de la campaña (de 0 a 20 000 objetos previos) | sonda y registro del producto | cubierta (medida e informe) |
+| 74.3 | «pico de montón y conjunto de trabajo del verificador» | O1-B §5.1–§5.2; campaña: suma de picos de 34 a 306 MiB y conjunto de trabajo de 143 a 500 MiB | sonda | cubierta (medida) |
+| 74.4 | «montón del proceso vivo» | O1-B (montón vivo); campaña: montón vivo en cada etapa y memoria física de los dos procesos | sonda | cubierta (medida) |
+| 74.5 | «coste de Cancel» | O1-B: de 15 a 27 ms hasta el fin del árbol de procesos, en desarrollo y empaquetado. RV `aCancelEndsTheWholeProcessTree`: un árbol de dos procesos, como el del lanzador empaquetado, y nada sobrevive. O1W: Cancelar durante la verificación da `CANCELLED`, con la construcción y el estado global sin cambios | sonda y pruebas registradas | cubierta |
+| 74.6 | «documentos de unos 640, 3 200 y 13 400 objetos» | O1-B §5.1–§5.2 con los dos lanzamientos; la campaña añade 0, 1 300, 5 000, 8 000, 9 997 y 20 000 objetos en desarrollo | sonda | cubierta (medida) |
+| 74.7 | «lanzamiento de desarrollo» | O1W, RV y la campaña | pruebas registradas y sonda | cubierta |
+| 74.8 | «lanzador empaquetado» | O1-B §5.2 y §6: app-image local `INTERNAL` de `adb9c8ae`. El camino de lanzamiento y verificación (`GeoCeDGRecoveryVerifier`, `GeoCeDGRecoverySnapshot`, `GeoCeDG`, `AppGeoCeDG`, `DocumentArchivePreflight`, `tools/release/`) es idéntico entre `adb9c8ae` y `05a091cd` (`git diff` vacío) | sonda sobre código idéntico | cubierta por sonda; **sin prueba registrada**, porque exigiría empaquetar. Seguimiento D-PKG-VERIFY: comprobarlo en el paquete de 1.2.3 antes de publicarlo |
+| 74.9 | «sin límite de tiempo» | código: la espera de `GeoCeDGRecoveryVerifier.verify` sólo termina con la respuesta, con el fin del proceso o con Cancelar, sin plazo; O1-B: verificaciones de unos 20 s (13 442 objetos) completadas | lectura del código y sonda | cubierta |
+| crítico | Comportamientos críticos asociados (BT-71 a BT-73): la falta de memoria del verificador es un fallo antes de mutar; el protocolo es estricto; el verificador nunca sobrevive al proceso vivo | RV `insufficientMemoryIsAFailure`, `theBatchNeverMutatesWithoutAVerifiedArchive`, `theProtocolIsReadStrictly`, `everyProtocolDeviationIsAFailure`, `theVerifierNeverOutlivesTheLiveProcessOrItsHost` | pruebas registradas | cubierta |
+
+**Lectura.**
+
+- Todas las obligaciones de BT-74 tienen evidencia.
+- Los comportamientos críticos tienen prueba registrada: capacidad de respuesta, Cancelar, falta de
+  memoria, protocolo y procesos.
+- Las obligaciones de medida e informe tienen sonda y registro del producto.
+- El único elemento sin prueba registrada es el lanzador empaquetado: está cubierto por la sonda O1-B
+  sobre código idéntico, con seguimiento.

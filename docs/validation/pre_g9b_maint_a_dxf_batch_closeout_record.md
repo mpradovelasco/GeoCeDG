@@ -1,18 +1,28 @@
-# PRE-G9B-MAINT-A-DXF-BATCH — registro de cierre preparado para la aprobación del autor
+# PRE-G9B-MAINT-A-DXF-BATCH — registro final de cierre para la aprobación del autor
 
 **DXF-BATCH — READY FOR AUTHOR-APPROVED CLOSEOUT**
 
-El cierre queda pendiente de las decisiones que §11 pide al autor: la política de memoria, BT-25, BT-74,
-las propuestas 3 y 5 del informe I1, los casos parciales y las deudas. Ninguna exige cambiar el
-candidato si se aceptan las propuestas. `AUTHOR_DECISION = PENDING`.
+**Revisión 2** (2026-12-01). Aplica las decisiones finales del autor (anexo B):
+
+- BT-25, opción A;
+- modelo de memoria aprobado provisionalmente;
+- BT-74 aceptado provisionalmente con su condición;
+- propuestas 3 y 5 relacionadas con sus obligaciones;
+- D-CHK, defecto a corregir antes de la promoción.
+
+Queda **sólo** la aprobación del autor sobre este registro, que incluye expresamente su decisión sobre
+el aplazamiento de las cinco obligaciones críticas de §7.1 (BT-27, 41, 42, 46 y 51) y la salvedad del
+lanzador empaquetado de BT-74 (§6.2). Ninguna de las dos exige cambiar el candidato si se acepta la
+propuesta. `AUTHOR_DECISION = PENDING`.
 
 | Campo | Valor |
 |---|---|
 | Carácter | Registro de cierre **preparado** por el agente para la aprobación del autor. `selfApproved=false`. Transcribe las decisiones del autor y la evidencia; no aprueba nada. El cierre sólo queda aprobado cuando el autor adopte el texto de §11 o lo modifique |
 | Instrucción | «GeoCeDG — DXF-BATCH: decisiones autorales y cierre condicionado», 2026-12-01 (texto literal en el anexo A; SHA-256 del texto `9c613aab157a17a5ddf28d79142a98e005873d41478ac14f5727170b2cd23db8`) |
+| Decisiones finales | «GeoCeDG — Decisiones autorales finales DXF-BATCH», 2026-12-01 (texto literal en el anexo B; SHA-256 del texto `2addc381a6045322567510d56784610bda9927ea44a2ede60877c0ad7fef972e`) |
 | Smoke del autor | `AUTHOR_SMOKE = PASS — AUTHOR REPORTED` (SMK-1 a SMK-9) sobre el candidato `cea0b1ec18209e05948957b5906a8691aab27871` (árbol `ce31610a…`), con su descendiente documental `16bae7223349ae757a77d06c2ff97ae3b5dabeb8` (árbol `71a7eb7d…`). El agente no ejecutó ni verificó el smoke |
 | Candidato de cierre | `05a091cde3c4afe3e8b9f68cb3b31d69d8df6a43` (árbol `785790e1f5d8c0435ecb67f69c1f881e0f91a17d`). Encima de `16bae722` hay dos descendientes correctivos (§8.1): `f4e5de8b`, el mensaje del rechazo por reproducción del Protocolo (decisión 2.1), y `05a091cd`, las precondiciones de una prueba de ventana real |
-| Commit documental del cierre | el que contiene este registro, hijo de `05a091cd` (§10.2) |
+| Commits documentales del cierre | `ea8f740b843db10beec24292340bd778b7cd9c6a` (árbol `7b3d57412c21c3c31c2ba4b5a7a8cfad20244fd8`), hijo de `05a091cd`: primera versión de este registro; y el que contiene esta revisión 2, hijo de `ea8f740b` (§10.2). Ninguno toca `source/` ni `apps/` |
 | Rama | `phase/pre-g9b-maint-a-dxf-batch`, worktree `GeoCeDG-wt-maint-a-dxf-batch`; nada publicado |
 | Clase de verificación | `INTEGRATED_PHASE`: `STATIC` + `PHASE PRE-G9B-MAINT-A-DXF-BATCH` + `INTEGRATION`; `FINAL` no autorizado ni ejecutado |
 | Evidencia | `artifacts/agent/dxf-batch-closeout-evidence/` de la copia principal (no versionada), 659 ficheros, `SHA256SUMS` `7d1f5390b20ef42357b8eff5ada86c60cb1a9c7d2856f723227d4c306218cf4a`: texto del autor, campaña de memoria, validaciones focales, diagnóstico de la prueba de ventana, pruebas focales, fuentes de las sondas y ejecuciones del verificador de los dos descendientes (§10.3) |
@@ -42,6 +52,18 @@ Este registro ejecuta los puntos 2 a 4 de la instrucción:
 | 4.6 (commit, árbol, limpieza y trazabilidad) | §2, §10 |
 | 4.7 (registro formal de cierre) | §11 |
 
+**Decisiones finales del autor** («GeoCeDG — Decisiones autorales finales DXF-BATCH», anexo B). Dónde se
+aplican:
+
+| Punto | Decisión | Dónde |
+|---|---|---|
+| 1 | BT-25: **opción A** aprobada; actualizar la interpretación normativa y la validación | §3.2, §6.1; contrato revisión 15 §9; matriz revisión 14 BT-25 |
+| 2 | Memoria: modelo actual **aprobado provisionalmente**; márgenes no reducidos sin evidencia; falsos rechazos como limitación conocida; D-MEM-PHYS como deuda de caracterización | §3.9, §9 (D-MEM, D-MEM-PHYS); contrato revisión 15 §15.2 |
+| 3 | BT-74: suficiencia **aceptada provisionalmente**, si la matriz demuestra la cobertura de todas las obligaciones y no quedan comportamientos críticos sin prueba | §3.4, §6.2; matriz revisión 14 §5 |
+| 4 | Casos parciales: aceptar o aplazar deudas menores justificadas; BT-27, 41, 42, 46 y 51 presentados con obligación literal, evidencia y riesgo antes de aprobar su aplazamiento, sin reclasificarlos | §7, §7.1, §9 (D-PARTIAL-CRIT) |
+| 5 | Reproducción, estimación y excepciones medidas: se mantienen; propuestas 3 y 5 relacionadas con sus obligaciones y limitaciones exactas antes de aceptarlas | §3.1, §3.7, §3.8, §3.10; §3.3 y §3.5 |
+| 6 | Registrar el smoke, completar la reconciliación normativa y preparar el cierre sobre `05a091cd` y `ea8f740b` con SHA completos y árboles verificados; D-CHK como defecto antes de la promoción | cabecera, §2, §8.2, §10.2, §9 (D-CHK), §11 |
+
 ## 2. Identidades
 
 | Identidad | Valor |
@@ -51,7 +73,10 @@ Este registro ejecuta los puntos 2 a 4 de la instrucción:
 | Descendiente documental de I1 | `16bae7223349ae757a77d06c2ff97ae3b5dabeb8` (árbol `71a7eb7d…`) |
 | Primer descendiente correctivo | `f4e5de8b11d3b0698ca5c33676e221ebb860258c` (árbol `53e2ae0f026d89e7375a1650f04767adb1299c0e`), hijo de `16bae722` |
 | Candidato de cierre | `05a091cde3c4afe3e8b9f68cb3b31d69d8df6a43` (árbol `785790e1f5d8c0435ecb67f69c1f881e0f91a17d`), hijo de `f4e5de8b` |
-| Commit documental del cierre | hijo de `05a091cd`; contiene este registro |
+| Commit documental del cierre | `ea8f740b843db10beec24292340bd778b7cd9c6a` (árbol `7b3d57412c21c3c31c2ba4b5a7a8cfad20244fd8`), hijo de `05a091cd`; `STATIC` `verification-b0d8027bcfed443bb66189049f355c6f` aceptada |
+| Reconciliación final | el commit que contiene esta revisión 2, hijo de `ea8f740b`; sólo documentación |
+
+Identidades comprobadas con `git rev-parse` antes de esta revisión: `05a091cd^{commit}` = `05a091cde3c4afe3e8b9f68cb3b31d69d8df6a43`, `05a091cd^{tree}` = `785790e1f5d8c0435ecb67f69c1f881e0f91a17d`; `ea8f740b^{commit}` = `ea8f740b843db10beec24292340bd778b7cd9c6a`, `ea8f740b^{tree}` = `7b3d57412c21c3c31c2ba4b5a7a8cfad20244fd8`. `ea8f740b` desciende de `05a091cd` y no cambia ningún fichero de `source/` ni de `apps/`.
 
 `AUTHOR_SMOKE = PASS — AUTHOR REPORTED` queda registrado sobre el candidato exacto `cea0b1ec`; el
 producto sólo cambia en `f4e5de8b`, con el texto del rechazo por reproducción; `05a091cd` sólo corrige una prueba (§8.1). La cadena completa, la
@@ -104,22 +129,63 @@ Estados:
 - **Autoridad:** matriz BT-25; contrato §11.2 (`NO_ADMITTED_REFERENCES`), §6.1.
 - **Decisión del autor (2.7):** pide reproducir la obligación, explicar qué falta y qué elección requiere, sin
   aprobación implícita.
-- **Estado: PENDIENTE** (elección sustantiva presentada aparte en §6.1).
+- **Decisión final del autor (punto 1):** «APRUEBO LA OPCIÓN A» (anexo B).
+- **Estado: APROBADA POR EL AUTOR (opción A).** Normativa y validación actualizadas (§6.1): contrato
+  revisión 15 §9 y matriz revisión 14 BT-25.
 
 ### 3.3 Decisión 3 — §12.11 y BT-62, «coalesced»
 
 > **§12.11 y BT-62 — «coalesced».** `markProvisional` emite una notificación de estilo por objeto; el contrato dice «coalesced». El revisor de I0 cerró S1 sin cambio; texto y código siguen sin coincidir literalmente.
 
-- **Autoridad:** contrato §12.11 (apariencia provisional «fijada al crearlos con notificaciones agrupadas»);
-  matriz BT-62.
-- **Decisión del autor:** no hay decisión expresa.
-- **Estado: PROPUESTA DEL AGENTE.**
-- **Propuesta:** aceptar como limitación menor. La notificación por objeto ocurre dentro de la porción que crea
-  el objeto, y las porciones se miden dentro de su presupuesto (§8 del informe I1). La apariencia definitiva
-  se restaura sin notificación por objeto antes del registro, como pide el contrato. La validación focal de
-  BT-62 (§7) comprueba que no sobrevive ningún estilo provisional en lo confirmado, en Rehacer ni en la
-  reapertura. Opcionalmente, una corrección editorial del contrato que describa la notificación por objeto;
-  no se aplica sin autorización.
+- **Autoridad:** contrato §12.11 y matriz BT-62.
+- **Decisión final del autor (punto 5):** las propuestas 3 y 5 «deben quedar relacionadas explícitamente con
+  sus obligaciones y limitaciones exactas antes de registrarlas como aceptadas».
+
+**Obligaciones exactas.**
+
+- **Contrato §12.11**, *Visual distinction*:
+
+  > During the slices the provisional curves carry a provisional appearance (for example a distinct line
+  > style or opacity), set at creation with view notifications coalesced, or a render-side marker through
+  > an existing GeoCeDG-owned rendering hook (a change to upstream drawing code is a stop condition, §19).
+  > Before the batch command is stored (§12.5 step 3 a) every provisional object receives its definitive
+  > appearance, and the confirmed serialization equals that of an ordinary creation of the same
+  > construction (BT-62).
+
+- **Matriz BT-62**:
+
+  > durante las porciones los objetos provisionales se distinguen (estilo u opacidad fijados al crearlos
+  > con notificaciones agrupadas, o marca sólo de dibujo mediante un enganche existente de GeoCeDG); antes
+  > de almacenar el comando del lote cada uno recibe su apariencia definitiva sin notificación por objeto
+  > (duración de la sección crítica medida, BT-59): la serialización confirmada, la de Redo y la reabierta
+  > son iguales a las de una creación ordinaria de la misma construcción (estilo provisional ausente del XML
+  > confirmado y de toda exportación).
+
+**Limitación exacta.**
+
+- Lo que no coincide es la expresión «with view notifications coalesced» / «con notificaciones agrupadas».
+- `GeoCeDGDxfBatchTransaction.markProvisional` fija tipo de línea discontinua y opacidad atenuada al crear
+  cada objeto y emite **una** notificación de estilo por objeto (`updateVisualStyle(GProperty.LINE_STYLE)`),
+  para que las vistas de sólo presentación redibujen el trazo, en lugar de una notificación agrupada.
+- Las notificaciones ocurren dentro de la porción que crea los objetos. Su coste está incluido en las
+  porciones medidas en ventana real, de 104 a 166 ms como máximo (informe I1 §8), y por tanto dentro del
+  criterio de presupuesto más una entidad.
+
+**Lo que sí se cumple.**
+
+- La apariencia definitiva se restaura **sin** notificación por objeto antes del registro
+  (`removeProvisionalAppearance`).
+- La serialización confirmada, la de Rehacer y la reabierta son iguales a la de la creación ordinaria en
+  todo el elemento de construcción, sin ningún tipo de línea provisional (validación focal BT-62, §4).
+
+**Efecto de la limitación.**
+
+- Las vistas de sólo presentación reciben una notificación de estilo por objeto provisional durante la
+  confirmación.
+- No afecta al documento, a su serialización ni a ninguna ruta aislada.
+
+**Estado.** Relación cumplida, como pide el punto 5. Se registra como **limitación aceptada** (D-COAL, §9),
+dentro de la aprobación del registro final por el autor. El texto del contrato no se cambia.
 
 ### 3.4 Decisión 4 — BT-74
 
@@ -128,26 +194,54 @@ Estados:
 - **Autoridad:** matriz BT-74 (nivel «W, sonda»); contrato §12.4 (O1-B).
 - **Decisión del autor (2.7):** completar la comprobación focal si sólo falta evidencia de una garantía ya
   aprobada.
-- **Estado: EVIDENCIA COMPLETADA, PENDIENTE DE LA CONFIRMACIÓN DEL AUTOR** (§6.2).
-- **Evidencia:**
-  - la matriz admite «sonda»;
-  - el verificador no ha cambiado desde el candidato medido en O1-B;
-  - la campaña de memoria añade medidas del verificador hasta 20 000 objetos.
-
-  No se le asigna aprobación implícita.
+- **Decisión final del autor (punto 3):** «Acepto provisionalmente la suficiencia de la evidencia combinada
+  de ventana real y O1-B, siempre que la matriz demuestre la cobertura de todas las obligaciones de BT-74 y
+  no queden comportamientos críticos sin prueba».
+- **Estado: ACEPTADA PROVISIONALMENTE POR EL AUTOR, con su condición** (§6.2). La matriz revisión 14 §5 da
+  la cobertura obligación por obligación.
+  - **Comportamientos críticos con prueba registrada:** capacidad de respuesta, Cancelar, falta de memoria,
+    protocolo y procesos.
+  - **Único elemento sin prueba registrada:** el lanzador empaquetado, cubierto por la sonda O1-B sobre
+    código idéntico, con el seguimiento D-PKG-VERIFY.
 
 ### 3.5 Decisión 5 — valores por defecto de la construcción (§3.5 del informe I1)
 
 > **Valores por defecto de la construcción (§3.5).** La restauración los devuelve; un lote completado conserva el efecto heredado como cualquier creación. La corrección general (en `GeoElement`) sería un cambio aguas arriba fuera del alcance.
 
-- **Autoridad:** contrato §12.8 (restauración del estado completo previo) y §12.12 (efectos fuera del
-  documento); prompt de la tarea (ámbito prohibido: núcleo y clases heredadas).
-- **Decisión del autor:** no hay decisión expresa.
-- **Estado: PROPUESTA DEL AGENTE.**
-- **Propuesta:** aceptar como limitación. Un lote completado deja los valores por defecto igual que una
-  creación ordinaria de la misma construcción (comprobado en BT-62); la cancelación y el rollback los
-  restauran (oráculo §0 con las entradas del archivo nativo). Corregirlo en `GeoElement` es un cambio
-  heredado prohibido sin autorización.
+- **Autoridad:** contrato §12.8, §12.11 (BT-62) y §12.12; matriz §0 y BT-62; prompt de la tarea.
+- **Decisión final del autor (punto 5):** relacionar con las obligaciones y limitaciones exactas antes de
+  registrarla como aceptada.
+
+**Obligaciones exactas.**
+
+- **Contrato §12.8:** un Cancelar o un fallo antes del punto de linealización restaura el estado completo
+  previo. La matriz §0 incluye en ese oráculo el «inventario y hashes de las entradas del archivo nativo»,
+  y por tanto `geogebra_defaults2d.xml` y `geogebra_defaults3d.xml`.
+- **Contrato §12.11 y matriz BT-62:** «the confirmed serialization equals that of an ordinary creation of
+  the same construction».
+- **Prompt de la tarea, ámbito prohibido:** «the kernel», «`Construction`» y las clases heredadas pueden
+  llamarse, nunca modificarse.
+
+**Limitación exacta.**
+
+- La creación de cualquier construcción copia el estilo de un objeto por defecto. El *getter* perezoso
+  heredado del paso de animación materializa entonces el paso de ese objeto por defecto: `step="1"` pasa a
+  `"0.1"` en `geogebra_defaults2d.xml`.
+- Un lote **completado** conserva ese efecto, exactamente como la creación ordinaria. Validación focal
+  sobre el código del candidato (BT-62/P5, ejecución `focal-p5-05a091cd`): tras el lote,
+  `geogebra_defaults2d.xml` es igual al de la conversión ordinaria de las mismas referencias y distinto
+  del de un documento sin creaciones; `geogebra_defaults3d.xml` no cambia.
+- Corregirlo para toda creación sería un cambio en `GeoElement` (heredado, prohibido).
+
+**Lo que sí se cumple.**
+
+- **Cancelar y rollback:** la restauración devuelve los objetos de paso capturados en `E_begin`. Así lo
+  comprueba el oráculo con las entradas del archivo en todas las pruebas de cancelación, rechazo y
+  rollback (I1), y la validación focal de BT-36 (§4).
+- **Lote completado:** la serialización confirmada iguala a la ordinaria también en esta entrada.
+
+**Estado.** Relación cumplida, como pide el punto 5. Se registra como **limitación aceptada** (D-DEF, §9),
+dentro de la aprobación del registro final por el autor.
 
 ### 3.6 Decisión 6 — oferta «solo referencias» (§15.2)
 
@@ -210,7 +304,13 @@ Estados:
 - **Autoridad:** contrato §15.2 (DB-12), §12.4; prompt de la tarea (`RESERVED`).
 - **Decisión del autor (2.5):** «ESTA DECISIÓN QUEDA CONDICIONADA A UNA VALIDACIÓN FOCAL ADICIONAL», con
   seis criterios.
-- **Estado: CONDICIONADA; VALIDACIÓN FOCAL CUMPLIDA EN EL DOMINIO ENSAYADO** (§5). Se recomienda conservar provisionalmente el modelo vigente, con las deudas D-MEM y D-MEM-PHYS; la adecuación la decide el autor.
+- **Validación focal:** cumplida en el dominio ensayado (§5).
+- **Decisión final del autor (punto 2):** «APRUEBO PROVISIONALMENTE EL MODELO ACTUAL».
+  - No se reducen sus márgenes sin evidencia experimental suficiente de seguridad.
+  - Los falsos rechazos se registran como **limitación conocida** (D-MEM).
+  - D-MEM-PHYS se registra como **deuda de caracterización** de la memoria física conjunta de las dos JVM.
+  - No se afirma seguridad universal ni ausencia de restricciones de recursos.
+- **Estado: APROBADA PROVISIONALMENTE POR EL AUTOR.** Contrato revisión 15 §15.2.
 
 ### 3.10 Decisión 2.4 del autor (estimación temporal)
 
@@ -294,6 +394,13 @@ tras una recolección completa y lo realmente medido.
 decisión 2.5; no sustituirlo por uno menos conservador sin demostración. Deudas D-MEM (dos líneas de
 mejora no aplicadas) y D-MEM-PHYS (§9). Ninguna garantía universal.
 
+**Decisión final del autor (punto 2): APRUEBO PROVISIONALMENTE EL MODELO ACTUAL.**
+
+- No se reducen sus márgenes sin evidencia experimental suficiente de seguridad.
+- Los falsos rechazos quedan como limitación conocida (D-MEM).
+- D-MEM-PHYS queda como deuda de caracterización de la memoria física conjunta de las dos JVM.
+- No se afirma seguridad universal ni ausencia de restricciones de recursos.
+
 ## 6. BT-25 y BT-74 (decisión autoral 2.7)
 
 ### 6.1 BT-25 — clasificación de entrada
@@ -321,6 +428,26 @@ Elección que requiere el autor (decisión sustantiva, presentada aparte, sin ap
   `REFUSED NO_ADMITTED_REFERENCES`. Cambio de código del flujo de importación, con su prueba y su
   verificación.
 
+**Decisión final del autor (punto 1): «APRUEBO LA OPCIÓN A».**
+
+> Cuando el lector DXF no encuentra referencias admisibles, su informe constituye la salida correcta. No
+> debe iniciarse artificialmente una transacción DXF-BATCH.
+
+Aplicación:
+
+- **Interpretación normativa:** contrato revisión 15, §9. Por el flujo de importación, el informe del
+  lector es el resultado y no se inicia ninguna transacción. El rechazo `NO_ADMITTED_REFERENCES` queda como
+  defensa del controlador para cualquier otro inicio. El comportamiento del lector no cambia.
+- **Validación:** matriz revisión 14, oráculo de BT-25. La prueba registrada
+  `GeoCeDGDxfBatchI1Test.aFileWithoutAdmittedReferencesStartsNoBatch`, en la selección `PHASE` aceptada
+  sobre `05a091cd`, compara el estado completo antes y después por las dos rutas (diferencias `[]`). Así
+  demuestra las tres condiciones del autor:
+  - **no se modifica el documento:** XML del documento y de la construcción, y entradas del archivo nativo;
+  - **no se incorporan referencias:** instantánea y tamaño del almacén;
+  - **no se genera Undo:** identidad de los comandos del historial, cursor y estado guardado.
+- Sin cambio de código.
+- **Estado de BT-25: cubierto** (D y U).
+
 ### 6.2 BT-74 — respuesta y recursos de la verificación separada
 
 Obligación literal (matriz, revisión 12, §2):
@@ -342,6 +469,34 @@ evidencia de sonda del registro O1-B bastaba; la propia matriz la admite. No se 
 lanzador empaquetado porque exigiría construir otra app-image (empaquetado, fuera de lo autorizado), y el
 código medido no ha cambiado. **Decisión que se pide al autor:** confirmar que la evidencia «W + sonda O1-B»
 cumple BT-74. No se le asigna aprobación implícita.
+
+**Decisión final del autor (punto 3):** aceptación provisional, «siempre que la matriz demuestre la
+cobertura de todas las obligaciones de BT-74 y no queden comportamientos críticos sin prueba».
+
+**Condición:** la matriz revisión 14 §5 descompone BT-74 en sus nueve obligaciones textuales y en los
+comportamientos críticos asociados.
+
+- **Pruebas registradas** de la selección `PHASE` aceptada sobre `05a091cd`:
+  - la capacidad de respuesta durante la verificación: `GeoCeDGDxfBatchO1WindowTest` afirma una latencia
+    máxima por debajo de 250 ms;
+  - Cancelar y el fin del árbol de procesos;
+  - la falta de memoria del verificador como fallo antes de mutar;
+  - el protocolo estricto y que el verificador no sobrevive al proceso vivo (`GeoCeDGRecoveryVerifierTest`).
+- **Sonda O1-B y registro del producto:** las obligaciones de medida e informe (tiempos, montón, conjunto de
+  trabajo, coste de Cancelar, tamaños).
+- **Lanzador empaquetado:** es el **único** elemento sin prueba registrada.
+  - Lo cubre la sonda O1-B sobre la app-image de `adb9c8ae`.
+  - Todo su camino es idéntico entre `adb9c8ae` y `05a091cd` (`git diff` vacío):
+    - `GeoCeDGRecoveryVerifier`, `GeoCeDGRecoverySnapshot`, `GeoCeDG`, `AppGeoCeDG`;
+    - `DocumentArchivePreflight`;
+    - `tools/release/`.
+  - Una prueba registrada exigiría empaquetar.
+  - Queda como seguimiento **D-PKG-VERIFY**: comprobarlo en el paquete de 1.2.3 antes de publicarlo.
+  - El autor decide si este elemento cuenta como comportamiento crítico; si cuenta, la condición sólo se
+    cumpliría con esa comprobación.
+
+**Estado de BT-74: aceptado provisionalmente por el autor**, con la condición demostrada por la matriz §5,
+salvo la salvedad anterior.
 
 ## 7. Casos parcialmente cubiertos (decisión autoral 2.6)
 
@@ -366,18 +521,18 @@ Ninguna fila convierte un caso en `PASS`. La decisión es del autor.
 | 16 | Persistencia: guardar y reabrir tras el lote, tras Deshacer y tras un rollback, y Guardar como. Debe dar curvas definidas y 0 huérfanos | persistencia | `I0`, `H`. **Focal (cierre):** tras el lote, 5/5 curvas definidas con el mismo digest, mismos ids, misma construcción y 0 huérfanos; tras Deshacer, el documento previo, sin referencias y con 0 huérfanos; tras Rehacer, igual al lote | ninguna | nulo en lo comprobado | CF |
 | 19 | Identidad: colisión forzada contra un id vivo y contra uno retenido para Rehacer; ids distintos; Rehacer nunca reacuña | identidad | `I0`, `H` (Rehacer con los mismos ids). **Focal:** la fuente de acuñación del documento vivo se sustituyó por otra que ofrece primero un id vivo y después uno retenido. Ambos candidatos se ofrecieron y se descartaron; el id acuñado no es vivo ni retenido | ninguna | nulo en lo comprobado | CF |
 | 24 | Tolerancia por referencia: `RELATIVE` con `f = 10^-5` y editado; `ABSOLUTE`; `D_r` sin propuesta finita con fallo tipado | — | `M` (U): los dos modos y la igualdad bit a bit con `proposedTolerance` | caso de `D_r` no finita | **bajo**: el código devuelve `TOLERANCE_INVALID`, que deja la referencia como referencia (fallo por entidad, `DxfBatchTolerance`) | AL; seguimiento opcional: prueba U |
-| 27 | Fallo global de integridad tras crear `k` entidades (curva indefinida o no `APPLICABLE`, datos o bloque distintos, autocomprobación inexacta) y `RuntimeException`: `ROLLED_BACK` con el rollback completo | atomicidad, rollback | `I0`: verificación fallida inyectada → `BATCH_INTEGRITY_FAILED` con el rollback completo; `RuntimeException` → `BATCH_INTERNAL_ERROR`; `GT` | cada rama de detección, una a una | **medio-bajo**: el rollback común está demostrado; el residuo es que una rama de detección no dispare. Las 38 500 curvas confirmadas en la campaña de memoria seguían definidas tras Rehacer, y en la calibración I1 todas conservaron su digest | AS: una prueba por rama (necesita una costura tras la creación) |
+| 27 | Fallo global de integridad tras crear `k` entidades (curva indefinida o no `APPLICABLE`, datos o bloque distintos, autocomprobación inexacta) y `RuntimeException`: `ROLLED_BACK` con el rollback completo | atomicidad, rollback | `I0`: verificación fallida inyectada → `BATCH_INTEGRITY_FAILED` con el rollback completo; `RuntimeException` → `BATCH_INTERNAL_ERROR`; `GT` | cada rama de detección, una a una | **medio-bajo**: el rollback común está demostrado; el residuo es que una rama de detección no dispare. Las 38 500 curvas confirmadas en la campaña de memoria seguían definidas tras Rehacer, y en la calibración I1 todas conservaron su digest | **pendiente de la decisión del autor** (§7.1); propuesta: aplazar con seguimiento |
 | 32 | Eventos: guiones, oyentes, animaciones y temporizadores activos, con el Protocolo abierto: nada ajeno muta ni serializa; supresiones restauradas; el Protocolo se refresca después | aislamiento | `I0` (guiones, oyentes, API, Protocolo); `W`. **Focal:** una animación en marcha se suspende durante toda la confirmación y se reanuda al completar y al cancelar. Reproducción del Protocolo: rechazo previo (decisión 2.1) | temporizadores distintos de la animación | **bajo**: los guiones están bloqueados durante la confirmación y el inventario en tiempo de ejecución (`I0`) enumera y clasifica los hilos vivos | AL |
 | 33 | Último recurso; regresión negativa con el respaldo heredado (`restoreCurrentUndoInfo`) | rollback | `GT` (fallo en cada subpaso → último recurso), `I0`, `I1` (fallo de escritura del archivo → `REFUSED`). **Focal (BT-68):** falta de memoria en la carga de restauración → `BATCH_RESTORATION_FAILED` con aislamiento, nunca `CANCELLED` | la regresión negativa | **bajo**: el comportamiento exigido está afirmado; la regresión negativa sólo prueba que la prueba discrimina | AL; seguimiento: regresión negativa por mutación |
 | 35 | Rendimiento, exactitud y estimación a escala en la configuración del producto; montón mínimo; tamaño del estado Undo | admisión de recursos | calibración I1 (34 lotes) y **campaña de memoria del cierre** (§5) | composiciones, tamaños y estaciones fuera del dominio ensayado | según §5 | AL dentro del dominio ensayado (decisiones 2.4 y 2.5) |
 | 36 | Estado documental no trivial (controles, nativos, capas, unidades, 3D, hoja de cálculo, guiones globales, otras entradas `geocedg_*`): lote, Deshacer, Rehacer, rollback; regresión negativa CU8 | rollback | `I0` (controles y nativos). **Focal:** documento con celdas dependientes de hoja de cálculo, capas 3 y 7, objeto oculto, condición de visibilidad, deslizador, texto, lista, guion global, unidades mm y un punto 3D. Cancelar → estado completo previo (todas las entradas del archivo). El Deshacer del lote deja las mismas entradas que el Deshacer de una acción ordinaria; un segundo ciclo da lo mismo. El producto no escribe más entradas `geocedg_*` que `geocedg_references.xml` (búsqueda en el código) | la regresión negativa CU8 | **bajo** | CF; AS para la regresión negativa |
 | 39 | Resultado que termina después de cancelar: descartado; regresiones negativas sin barrera y sin línea base de cierre | Undo | `I0`, `H` | regresiones negativas | **bajo** (es sensibilidad, no comportamiento) | AL; seguimiento |
-| 41 | Trabajo pendiente al comenzar: espera fuera del monitor, aplazamiento y rechazo antes de mutar; el almacén aterriza en el historial original | Undo | `I0`: barrera con `degraded`, la misma rama `isQuiescent()` falsa (rechazo antes de mutar con el estado completo). Un almacén real en el punto de linealización: `I0` (BT-56, BT-69) | un almacén real retenido justo en la barrera | **bajo-medio** | AS: retener un almacén real sin bloquear el hilo de eventos |
-| 42 | Espera acotada agotada → rechazo; la tarea aterriza después en el historial original | Undo | `I0` (rechazo con `degraded`) | una tarea retenida más allá de la espera | **bajo** | AS |
-| 46 | Restauración en un documento con controles y nativos, con un almacén tardío retenido | rollback | `I0`: restauración completa con controles; almacén tardío en el punto de linealización en un documento simple | la combinación | **bajo** | AS |
+| 41 | Trabajo pendiente al comenzar: espera fuera del monitor, aplazamiento y rechazo antes de mutar; el almacén aterriza en el historial original | Undo | `I0`: barrera con `degraded`, la misma rama `isQuiescent()` falsa (rechazo antes de mutar con el estado completo). Un almacén real en el punto de linealización: `I0` (BT-56, BT-69) | un almacén real retenido justo en la barrera | **bajo-medio** | **pendiente de la decisión del autor** (§7.1); propuesta: aplazar con seguimiento |
+| 42 | Espera acotada agotada → rechazo; la tarea aterriza después en el historial original | Undo | `I0` (rechazo con `degraded`) | una tarea retenida más allá de la espera | **bajo** | **pendiente de la decisión del autor** (§7.1); propuesta: aplazar con seguimiento |
+| 46 | Restauración en un documento con controles y nativos, con un almacén tardío retenido | rollback | `I0`: restauración completa con controles; almacén tardío en el punto de linealización en un documento simple | la combinación | **bajo** | **pendiente de la decisión del autor** (§7.1); propuesta: aplazar con seguimiento |
 | 48 | Confinamiento de la preparación al hilo de eventos | concurrencia (seguridad) | `I0`; `RW` (marco, despachador y título del ayudante). **Focal:** 17 llamadas a los enganches de preparación, creación, entre porciones, escritura del archivo y registro, todas en el hilo de eventos | instrumentación de cada acceso al núcleo | **bajo** | CF (parcial: enganches) y AL |
 | 49 | Frescura en `E_begin`: objeto nuevo, cambio del almacén, paso Undo nuevo, animación en marcha | atomicidad, aislamiento | `RV`, `I0`. **Focal:** (a) objeto añadido durante la preparación → `REFUSED BATCH_DOCUMENT_CHANGED` antes de mutar, con el objeto del usuario intacto; (b) almacén cambiado → el mismo rechazo, y el cambio del usuario se conserva; (c) animación suspendida y reanudada, sin rechazo | ninguna | nulo en lo comprobado | CF |
-| 51 | Almacén caduco cuyo `createUndoState` falla | Undo | ninguna | todo | **bajo**: riesgo hipotético del contrato §12.7; inyectarlo exige modificar una clase heredada de Undo, ámbito prohibido | AL; seguimiento si aparece una ruta |
+| 51 | Almacén caduco cuyo `createUndoState` falla | Undo | ninguna | todo | **bajo**: riesgo hipotético del contrato §12.7; inyectarlo exige modificar una clase heredada de Undo, ámbito prohibido | **pendiente de la decisión del autor** (§7.1); propuesta: aplazar con seguimiento |
 | 52 | Transacción obsoleta y llamada tardía; reutilización; regresión negativa sin guardas | atomicidad | `I0` (segundo lote). **Focal:** un suceso con token caducado y otro posterior al estado terminal se descartan («stale event discarded») sin efecto; un suceso de un lote terminado enviado durante un segundo lote no se ejecuta | reutilización del controlador (el producto crea uno nuevo por importación, `GeoCeDGDxfReferenceImport`) y regresión negativa | **bajo** | CF y AL |
 | 55 | Estimación y aceptación; nueva petición siempre que una estimación posterior supere el límite aceptado | — | `I0`, `I1`, `M`, calibración §9 | la ventana inicial (unos 0,5 s) sin comparación | decidido por el autor | aceptado por la decisión 2.2 (§3, punto 7) |
 | 56 | Recomprobación de quiescencia en el punto de linealización; regresión negativa | Undo | `I0`: almacén pendiente en el punto de linealización → rollback completo | la regresión negativa | **bajo** (sensibilidad) | AL; seguimiento |
@@ -394,7 +549,151 @@ Ninguna fila convierte un caso en `PASS`. La decisión es del autor.
 - **Cubiertos por validación focal (11):** BT-16, 19, 36, 48 (parcial), 49, 52, 60, 62 y 68, más las partes de BT-32 y BT-33 que comprueban.
 - **Decididos por el autor (3):** BT-35 (2.4 y 2.5), BT-55 (2.2) y BT-66 (2.4).
 - **Sólo pendientes de una regresión negativa (8):** BT-33, 36, 39, 56, 61 y 69, y las partes negativas de BT-52 y BT-67. Es la capacidad de la prueba para detectar una regresión, no el comportamiento, que está afirmado.
-- **Obligaciones críticas que se proponen aplazar con seguimiento (5):** BT-27, 41, 42, 46 y 51. Cada una tiene su justificación en la tabla y ninguna afecta a un comportamiento observado como erróneo.
+- **Obligaciones críticas cuyo aplazamiento decide el autor (5):** BT-27, 41, 42, 46 y 51. Su obligación literal, su evidencia y su riesgo residual están en §7.1; no se reclasifican como menores.
+
+### 7.1 Cinco obligaciones críticas cuyo aplazamiento decide el autor
+
+Decisión final del autor, punto 4:
+
+> Para BT-27, BT-41, BT-42, BT-46 y BT-51, presentar la obligación literal, evidencia y riesgo residual
+> antes de considerar aprobada su postergación. No reclasificarlos como menores por decisión del agente.
+
+Las cinco obligaciones son críticas (atomicidad, Undo o rollback). Ninguna se reclasifica como menor ni se
+da por aplazada. Su estado es **PENDIENTE DE LA DECISIÓN DEL AUTOR**. La propuesta del agente es aplazarlas
+con seguimiento (D-PARTIAL-CRIT); el autor puede aceptarla o exigir cobertura antes del cierre.
+
+#### BT-27 — fallo global de integridad
+
+**Obligación literal** (matriz, §1):
+
+> | BT-27 | fallo global de integridad | verificación de una porción fallida tras crear k entidades (curva indefinida o no `APPLICABLE`, datos o bloque distintos, autocomprobación en vivo inexacta); `RuntimeException` inesperada | `ROLLED_BACK` (`BATCH_INTEGRITY_FAILED` o `BATCH_INTERNAL_ERROR`) con el rollback completo de §12.8; en preparación: descarte global (DB-24) | D | S0-R3 M11, RB | comparación completa |
+
+**Evidencia.**
+
+- **El código.** En `GeoCeDGDxfBatchTransaction.slice`, cada entidad creada en vivo pasa por **una sola**
+  condición compuesta que lanza `BATCH_INTEGRITY_FAILED`. Comprueba:
+  - éxito de la creación, con la autocomprobación de persistencia repetida en vivo: `createForBatch`
+    ejecuta `BSplinePersistenceSelfCheck.check` y devuelve `PERSISTENCE_NOT_EXACT` si no es exacta;
+  - que la curva exista;
+  - el número exacto de objetos;
+  - el digest de definición y el bloque de procedencia, iguales a los de la preparación;
+  - que la curva esté definida;
+  - que la procedencia sea `APPLICABLE`.
+- **Pruebas registradas:**
+  - `I0.globalFailuresRollBackCompletely`: verificación fallida inyectada en la entidad 2 →
+    `ROLLED_BACK` `BATCH_INTEGRITY_FAILED` con la restauración completa (oráculo §0).
+  - `GT`: una `RuntimeException` durante la confirmación (fallo de la nueva aceptación) →
+    `ROLLED_BACK` `BATCH_INTERNAL_ERROR` con la restauración completa; un error de memoria inyectado en la preparación →
+    `REFUSED` `BATCH_RESOURCE_EXHAUSTED` con el anfitrión liberado (descarte global).
+  - `I1`: la autocomprobación forzada en la preparación → `PERSISTENCE_NOT_EXACT` por entidad.
+- **Sondas:**
+  - las 38 500 curvas confirmadas en la campaña de memoria seguían definidas tras Rehacer;
+  - en la calibración I1, todas conservaron su digest;
+  - BT-62: confirmado igual a la creación ordinaria.
+
+**Cobertura pendiente.** Disparar cada rama de detección por separado con un objeto vivo realmente
+defectuoso (curva indefinida, no `APPLICABLE`, datos o bloque distintos, autocomprobación inexacta). Hoy
+se inyecta el resultado de la verificación, no cada defecto. Hace falta una costura después de la
+creación que no existe.
+
+**Riesgo residual.** El camino de fallo (excepción y rollback completo) es común a todas las ramas y está
+probado. El residuo es que un operando concreto de la condición estuviera mal escrito y dejara pasar una
+curva defectuosa como confirmada. Las ramas son lecturas directas comparadas con valores de la
+preparación, que ya superó la misma autocomprobación en el anfitrión. Ningún caso observado (pruebas,
+calibración, campaña, focales) contradice la verificación. **Medio-bajo.**
+
+#### BT-41 — trabajo pendiente al comenzar
+
+**Obligación literal** (matriz, §2):
+
+> | BT-41 | «Trabajo pendiente al comenzar»: almacén de otra acción pendiente al llegar a la barrera | espera fuera del monitor; bajo él `isQuiescent()` falso → aplazamiento (DB-29) y después **rechazo antes de mutar**; el almacén aterriza en el historial **original**; nunca se absorbe ni se invalida | D | S0-R3 M07 |
+
+**Evidencia.**
+
+- **El código.** `GeoCeDGDxfBatchTransaction.begin`, bajo el monitor del gestor, devuelve `STORE_PENDING`
+  si `undo.isDegraded() || !undo.isQuiescent()`. Es `isQuiescent() = pending == 0 && !degraded`, la
+  contabilidad de todo almacén registrado. En ese caso el controlador aplaza una vez (300 ms) y, si sigue
+  pendiente, rechaza con `BATCH_STORE_PENDING` antes de desacoplar el historial y de mutar.
+- **Prueba registrada:** `I0.aPendingForeignStoreAtTheBarrierRefusesBeforeMutation`, con la contabilidad
+  degradada. Ejerce la misma rama (`isQuiescent()` falso): aplazamiento, `REFUSED BATCH_STORE_PENDING`,
+  estado completo sin cambios y sin residuos.
+- **Un almacén real pendiente**, programado dentro del monitor, sí está probado en el punto de
+  linealización con la misma contabilidad: `I0.aStorePendingAtTheLinearizationPointRollsBack` (BT-56,
+  BT-69).
+
+**Cobertura pendiente.**
+
+- Un almacén **real** de una acción anterior, retenido justo en la barrera.
+- La observación de que, tras el rechazo, aterriza en el historial **original**.
+
+**Riesgo residual.** Si la barrera no viera un almacén real en vuelo, el lote desacoplaría el historial con
+ese almacén pendiente: el paso de Deshacer de la acción anterior del usuario podría perderse o caer en el
+historial temporal. Sería una pérdida de un paso de Deshacer, no del documento. La rama de decisión usa
+la misma contabilidad que el punto de linealización, probada con un almacén real. **Bajo-medio.**
+
+#### BT-42 — espera agotada
+
+**Obligación literal** (matriz, §2):
+
+> | BT-42 | «Espera agotada» de la espera acotada de quiescencia | rechazo antes de mutar; tras liberar la tarea, ésta aterriza en el historial original | D | S2a (300 ms) |
+
+**Evidencia.**
+
+- **El código.** La espera acotada es un único aplazamiento de 300 ms (`STORE_DEFERRAL_MS`) tras el cual se
+  rechaza (sin bucle).
+- **Prueba:** la misma de BT-41 comprueba el rechazo antes de mutar tras el aplazamiento.
+
+**Cobertura pendiente.** Una tarea real retenida más allá del aplazamiento y su aterrizaje posterior en el
+historial original.
+
+**Riesgo residual.** El rechazo antes de mutar está probado. El residuo es el destino de la tarea liberada,
+que no toca el lote: el lote ya terminó sin desacoplar el historial, de modo que la tarea sigue el camino
+ordinario del gestor heredado. **Bajo.**
+
+#### BT-46 — restauración con controles, estados nativos y almacén tardío
+
+**Obligación literal** (matriz, §2):
+
+> | BT-46 | restauración en documento con distribución de controles y estados nativos, **con variante determinista de almacén tardío retenido** | estado completo previo tras terminar la tarea tardía | D | S0-R3 state (rollback `diff=[]`, nativos exactos); variante tardía en ese documento **no sondeada** |
+
+**Evidencia.**
+
+- `I0.aControlLayoutDocumentKeepsItsLayoutAndNativeInputs`, en un documento con distribución de controles y
+  un punto con estado nativo:
+  - Cancelar durante la confirmación → `CANCELLED` con la restauración completa (oráculo §0), la firma
+    de la distribución igual y el estado nativo igual;
+  - el lote completado, Deshacer y Rehacer, con la distribución conservada.
+- `I0.aStorePendingAtTheLinearizationPointRollsBack`: el almacén tardío retenido en un documento simple.
+- Validación focal de BT-36 (§4): más clases de metadatos.
+
+**Cobertura pendiente.** La combinación: almacén tardío retenido **en** un documento con distribución de
+controles.
+
+**Riesgo residual.** La restauración, que es el lector Undo nativo con el estado de distribución, y el
+protocolo del almacén tardío son independientes y cada uno está probado. Sólo la combinación no lo está.
+**Bajo.**
+
+#### BT-51 — almacén caduco cuyo `createUndoState` falla
+
+**Obligación literal** (matriz, §2):
+
+> | BT-51 | almacén caduco cuyo `createUndoState` falla | ningún cambio de historia ni de construcción; `degraded` y bandera de guardado restablecidos o inalterados tras el cierre; con oyentes y guiones suspendidos durante la confirmación | D | **no sondeado** (riesgo hipotético, contrato §12.7) |
+
+**Evidencia.**
+
+- **Ninguna prueba.**
+- **El código.** `GeoCeDGUndoManager.onStoreUndo` trata toda salida por excepción de un almacén, actual o
+  caduco, como «nunca un decremento» y marca `degraded = true`.
+- **Consecuencia.** Ese fallo, ocurrido durante el lote, hace falsa la recomprobación del punto de
+  linealización (`isQuiescent()`). Eso lleva al rollback completo (camino probado en BT-56). Ocurrido antes
+  de la barrera, lleva al rechazo de BT-41.
+
+**Cobertura pendiente.** Inyectar el fallo de `createUndoState`. El método pertenece a la clase heredada de
+Undo, cuya modificación está prohibida; tampoco hay una costura en el código propio.
+
+**Riesgo residual.** El contrato (§12.7) lo califica de hipotético. La contabilidad lo dirige al camino
+seguro (rechazo o rollback), no a un estado mezclado. Lo que no está demostrado es la restauración de
+`degraded` y de la bandera de guardado tras el cierre en ese caso concreto. **Bajo.**
 
 ## 8. Descendiente correctivo y actualizaciones normativas
 
@@ -511,27 +810,29 @@ separadas, como pide la decisión 2.6:
 | D-O9 | Coste de las ediciones posteriores del Protocolo de construcción en documentos grandes: unos 4,2 s por alta, renombrado o baja con 13 601 filas, incluso con el panel cerrado | la vista heredada recalcula todas las filas en cada notificación; los datos siguen enganchados con las barras de navegación registradas | [registro O9](pre_g9b_maint_a_dxf_batch_o9_protocol_edit_cost_record.md) | **aplazada**, deuda independiente; no la causa ni la empeora el lote (S6 sólo divide el refresco del propio lote) |
 | D-CU2 | `PreG9BCu2AuthorModelConsumerTest` falla | raíz del seam `e_2` del modelo del autor; preexistente | el mismo fallo, con el mismo SHA-256 del mensaje (`b69b3ffe…`), sobre `main` `a59f1faf`, sobre el candidato de la puerta y sobre `cea0b1ec` (regresiones completas de Desktop) | **aplazada**, fuera de DXF-BATCH; corrección en un incremento CU propio |
 | D-INFRA | `INFRA_UNIT` `REJECTED` sólo por `infra.static-semantic`: «hash differs geocedg/resources/assets-manifest.yml» | el pin de la entrada `assets-manifest.yml` de un contrato estático no coincide con el archivo (preexistente, no tocado por el lote) | `verification-6a0e14a355794e69876c8c36472fdc58` (I1) y las ejecuciones anteriores de la puerta | **aplazada**, visible: corrección de mantenimiento propia (comprobar que el cambio del manifiesto es legítimo y volver a fijar el pin con `Get-VerificationCanonicalTextSha256`), ni corregida ni dispensada aquí |
-| D-CHK | Checkstyle de las pruebas Desktop termina con `java.lang.Error` (`R3PointInteractionDesktopTest.java`; en la puerta, `OutOfMemoryError` en `R5ReferenceCreationDesktopTest.java`); 20 avisos de estilo en las pruebas del lote (10 en `GeoCeDGDxfBatchI0Test`, 7 en `GeoCeDGDxfBatchWindowTest` y 3 en `GeoCeDGDxfBatchI1Test`, distancia de declaración) | efecto de la rama: el corpus de pruebas añadido agota la memoria de la tarea; en `main` `a59f1faf` la misma tarea termina | diagnóstico `checkstyle.desktop-test` `DIAGNOSTIC_FINDING` de INTEGRATION (puerta e I1); caracterización en la evidencia de la puerta | **aplazada**, con una condición propuesta: corregirla **antes de la promoción a `main`**, porque `main` pasaría a llevar el diagnóstico. Dos vías: más memoria para la tarea (toca la configuración de build y necesita su justificación) o reducir los avisos. No afecta a la aceptación |
+| D-CHK | Checkstyle de las pruebas Desktop termina con `java.lang.Error` (`R3PointInteractionDesktopTest.java`; en la puerta, `OutOfMemoryError` en `R5ReferenceCreationDesktopTest.java`); 20 avisos de estilo en las pruebas del lote (10 en `GeoCeDGDxfBatchI0Test`, 7 en `GeoCeDGDxfBatchWindowTest` y 3 en `GeoCeDGDxfBatchI1Test`, distancia de declaración) | efecto de la rama: el corpus de pruebas añadido agota la memoria de la tarea; en `main` `a59f1faf` la misma tarea termina | diagnóstico `checkstyle.desktop-test` `DIAGNOSTIC_FINDING` de INTEGRATION (puerta e I1); caracterización en la evidencia de la puerta | **defecto a corregir antes de la promoción a `main`** (decisión final del autor, punto 6), porque `main` pasaría a llevar el diagnóstico. Dos vías: más memoria para la tarea (toca la configuración de build y necesita su justificación) o reducir los avisos. No afecta a la aceptación del incremento |
 
 ### 9.2 Deudas propias del incremento
 
 | Id | Deuda | Evidencia | Riesgo | Propuesta |
 |---|---|---|---|---|
-| D-MEM | Admisión de memoria conservadora (modelo de S0-R3): el menor montón admitido es 1,2–3,5 veces el mínimo que completa, más la basura de la lectura bruta | §5; [informe de memoria](pre_g9b_maint_a_dxf_batch_memory_admission_validation.md) | bajo en el dominio ensayado: ninguna admisión insegura; falsos rechazos sólo con montones de unos 800 MiB o menos | **aceptada**: conservar el modelo provisionalmente (decisión 2.5). Seguimiento, cada línea con su propia demostración de seguridad: leer la memoria disponible tras una recolección, y un recuento más ajustado de las aproximaciones del paso 1 |
-| D-MEM-PHYS | La admisión no comprueba la memoria física ni el compromiso del sistema mientras coexisten el proceso vivo y la JVM verificadora (cada una puede llegar al 25 % de la RAM en montón) | informe de memoria §4.6 | bajo en equipos con memoria suficiente. Si el sistema no puede respaldar el montón: rechazo antes de mutar si falla el verificador; caída de la aplicación si falla el proceso vivo (no reproducido) | **aplazada** con seguimiento: aviso preventivo con la memoria física libre que da el sistema (no aplicado) |
+| D-MEM | Admisión de memoria conservadora (modelo de S0-R3): el menor montón admitido es 1,2–3,5 veces el mínimo que completa, más la basura de la lectura bruta | §5; [informe de memoria](pre_g9b_maint_a_dxf_batch_memory_admission_validation.md) | bajo en el dominio ensayado: ninguna admisión insegura; falsos rechazos sólo con montones de unos 800 MiB o menos | **limitación conocida aceptada por el autor** (decisión final, punto 2: modelo aprobado provisionalmente). Los falsos rechazos cuantificados quedan registrados como limitación, y los márgenes no se reducen sin evidencia experimental suficiente de seguridad. Seguimiento, cada línea con su propia demostración de seguridad: leer la memoria disponible tras una recolección, y un recuento más ajustado de las aproximaciones del paso 1 |
+| D-MEM-PHYS | La admisión no comprueba la memoria física ni el compromiso del sistema mientras coexisten el proceso vivo y la JVM verificadora (cada una puede llegar al 25 % de la RAM en montón) | informe de memoria §4.6 | bajo en equipos con memoria suficiente. Si el sistema no puede respaldar el montón: rechazo antes de mutar si falla el verificador; caída de la aplicación si falla el proceso vivo (no reproducido) | **deuda de caracterización** de la memoria física conjunta de las dos JVM (decisión final del autor, punto 2), aplazada con seguimiento: caracterizarla con memoria física restringida; mejora posible, un aviso preventivo con la memoria física libre que da el sistema (no aplicado). No se afirma seguridad universal ni ausencia de restricciones de recursos |
 | D-RESP | Sucesos sin Cancel por encima del objetivo de 100 ms: creación del anfitrión 313–418 ms (fija) y `E_begin` hasta 316 ms con 20 000 objetos previos (crece con el documento previo) | informe I1 §8; decisión 2.3 | bajo; aceptados como excepciones medidas | **aceptada** por la decisión 2.3; las pruebas de capacidad de respuesta siguen en la selección y se registrará cualquier crecimiento significativo no explicado |
 | D-N5 | La frescura entre porciones recorre todos los objetos en cada porción, fuera del presupuesto (menos de 1 ms con 21 000 objetos) | informe I1 §15 | bajo; roza el criterio de §12.9 de que ningún suceso crezca con el lote | **aceptada**; seguimiento si aparece un coste medible |
 | D-PROJ | Proyección de la confirmación: hasta 1,35–1,50 veces en las primeras porciones comparadas; antes de la quinta, tiempo restante proporcional (hasta 4 veces) | informe I1 §9.2 y §15 | bajo, dirección conservadora | **aceptada** por la decisión 2.2 |
 | D-CAL | Calibración de duración en una estación y con una composición del documento receptor | informe I1 §9 | la duración cambia en otro equipo (el diálogo lo dice) | **aceptada** por la decisión 2.4 |
 | D-UNDO-TXT | La latencia de Deshacer/Rehacer se muestra como una cifra, no como intervalo | informe I1 §15 | bajo | **aceptada**; seguimiento opcional |
-| D-COAL | Notificación de estilo provisional por objeto frente a «coalesced» del contrato §12.11 | §3.3 | bajo | propuesta del agente: **aceptada** como limitación (decisión 3) |
-| D-DEF | Valores por defecto de la construcción alterados por un lote completado, como en toda creación | §3.5 | bajo | propuesta del agente: **aceptada** como limitación (decisión 5) |
+| D-COAL | Notificación de estilo provisional por objeto frente a «coalesced» del contrato §12.11 | §3.3 | bajo | **limitación aceptada** tras relacionarla con su obligación y su limitación exactas (§3.3), como exige la decisión final del autor, punto 5; dentro de la aprobación del registro final |
+| D-DEF | Valores por defecto de la construcción alterados por un lote completado, como en toda creación | §3.5 | bajo | **limitación aceptada** tras relacionarla con sus obligaciones y su limitación exactas, con la validación focal BT-62/P5 (§3.5), como exige la decisión final del autor, punto 5; dentro de la aprobación del registro final |
 | D-R2 | Un error al **presentar** el aislamiento del último recurso deja el documento aislado y protegido, pero sin diálogo | informe I1 §10 | bajo; el comportamiento es el mismo de Insertar archivo, reutilizado sin cambios | **aceptada**; corregirlo toca Insertar archivo |
 | D-N6 | El oráculo de archivos temporales de Undo mira el directorio compartido: un archivo ajeno podría dar un falso positivo en una prueba | informe I1 §10 | sólo pruebas | **aplazada** (deuda de prueba) |
 | D-F2 | Si fallan los diez intentos de publicar el resultado del cálculo en el hilo de eventos, el lote queda en `PROCESSING` con la guarda abierta | informe I1 §10 | sólo si AWT rechaza `invokeLater` con la aplicación viva | **aceptada** |
 | D-F8 | `Kernel.redo` heredado emite `REDO` también cuando el Redo del lote se rechaza | informe I1 §10 | bajo; evitarlo cambia el núcleo (prohibido) | **aceptada** |
 | D-TOKEN | Un cambio forzado del token entre porciones descartaría la porción siguiente sin estado terminal | §7, BT-67 | inalcanzable con la guarda de un lote por documento | **aplazada** con seguimiento: que una porción descartada del lote abierto termine en rollback |
-| D-PARTIAL | Casos parciales que se proponen aplazar con seguimiento: BT-27, 41, 42, 46, 51, y las regresiones negativas de BT-33, 36, 39, 52, 56, 61, 67 y 69 | §7 | bajo o medio-bajo, justificado caso por caso | **aplazada** con seguimiento |
+| D-PARTIAL-CRIT | Obligaciones críticas parcialmente cubiertas: BT-27, 41, 42, 46 y 51 | §7.1 (obligación literal, evidencia, riesgo residual) | bajo a medio-bajo, según el caso | **pendiente de la decisión del autor** (decisión final, punto 4); propuesta: aplazar con seguimiento; no se reclasifican como menores |
+| D-PARTIAL | Regresiones negativas (sensibilidad de las pruebas) de BT-33, 36, 39, 52, 56, 61, 67 y 69 | §7 | bajo: el comportamiento está afirmado | **aplazada** con seguimiento (decisión final, punto 4: deuda menor justificada) |
+| D-PKG-VERIFY | El lanzador empaquetado de la verificación separada (BT-74) no tiene prueba registrada; lo cubre la sonda O1-B sobre código idéntico | §6.2; matriz §5 | bajo mientras el camino no cambie | **aplazada** con seguimiento: comprobarlo en el paquete de 1.2.3 antes de su publicación |
 | D-FOCAL | Las validaciones focales del cierre (§4) son sondas fuera del árbol | §4 | ninguno para el candidato; sin protección frente a regresiones futuras | **aplazada**: registrarlas como pruebas en el siguiente incremento que toque DXF-BATCH |
 | D-STASH | Tres entradas del stash `o1b-docs-during-static-*` con líneas exclusivas de borradores | registro de la puerta §9 | ninguno funcional | se **conservan**; sólo se eliminarían individualmente con autorización y tras comprobar su contenido |
 
@@ -581,7 +882,8 @@ preexistente por el pin de `assets-manifest.yml` (D-INFRA) sigue siendo el de
 | `16bae7223349ae757a77d06c2ff97ae3b5dabeb8` | `71a7eb7d…` | informe del candidato I1 y entrada del roadmap |
 | `f4e5de8b11d3b0698ca5c33676e221ebb860258c` | `53e2ae0f026d89e7375a1650f04767adb1299c0e` | mensaje del rechazo por reproducción (decisión 2.1, §8.1) |
 | `05a091cde3c4afe3e8b9f68cb3b31d69d8df6a43` | `785790e1f5d8c0435ecb67f69c1f881e0f91a17d` | precondiciones de la prueba de ventana real (§8.1 bis): **candidato de cierre** |
-| el que contiene este registro | — | contrato revisión 14, ADR 0046, matriz revisión 13, informe de memoria, este registro, informe final §21 y roadmap; su `STATIC` lo informa la entrega |
+| `ea8f740b843db10beec24292340bd778b7cd9c6a` | `7b3d57412c21c3c31c2ba4b5a7a8cfad20244fd8` | contrato revisión 14, ADR 0046, matriz revisión 13, informe de memoria, primera versión de este registro, informe final §21 y roadmap; `STATIC` `verification-b0d8027bcfed443bb66189049f355c6f` aceptada (`e5109c9e309fac4c37afb6ff8f80307eaf2050f5749940ff6cb47f5c44fdeeca`) |
+| el que contiene esta revisión 2 | — | decisiones finales del autor: contrato revisión 15, matriz revisión 14, ADR 0046, esta revisión 2 del registro, informe final §21 y roadmap; su `STATIC` lo informa la entrega |
 
 Estado del worktree:
 
@@ -605,23 +907,32 @@ Directorio `artifacts/agent/dxf-batch-closeout-evidence/` de la copia principal 
 
 Los directorios del verificador quedan también en `artifacts/agent/` del worktree. El `STATIC` del commit documental se copia aparte, después del commit.
 
-## 11. Registro de cierre que se propone al autor
+## 11. Registro final de cierre para la aprobación del autor
 
-**Estado de salida:** DXF-BATCH — READY FOR AUTHOR-APPROVED CLOSEOUT.
+**Estado de salida:** DXF-BATCH — READY FOR AUTHOR-APPROVED CLOSEOUT. `AUTHOR_DECISION = PENDING`.
 
-Para aprobar el cierre, el autor tiene que decidir lo siguiente; no hay ninguna otra cuestión
-sustantiva abierta:
+**Decidido por el autor** (anexos A y B):
 
-| # | Decisión | Propuesta | Si el autor elige otra cosa |
+- smoke SMK-1 a SMK-9 `PASS`;
+- 2.1 rechazo durante la reproducción, con mensaje, aplicado en `f4e5de8b`;
+- 2.2 ventana inicial de la nueva aceptación;
+- 2.3 excepciones medidas;
+- 2.4 modelo de duración;
+- memoria: modelo aprobado provisionalmente;
+- BT-25 opción A;
+- BT-74 aceptado provisionalmente con su condición;
+- propuestas 3 y 5 aceptables una vez relacionadas, hecho en §3.3 y §3.5;
+- deudas menores aceptables o aplazables;
+- D-CHK, defecto antes de la promoción.
+
+**Lo que la aprobación de este registro decide además** (no hay ninguna otra cuestión sustantiva abierta):
+
+| # | Cuestión | Propuesta | Si el autor elige otra cosa |
 |---|---|---|---|
-| 1 | Política de memoria (2.5) | conservar provisionalmente el modelo vigente (§5), con D-MEM y D-MEM-PHYS | una mejora del modelo exige su propia campaña de seguridad antes del cierre |
-| 2 | BT-25 (§6.1) | opción A: el informe del lector equivale al rechazo en la ruta del menú | la opción B cambia el flujo de importación: cambio de código, prueba y verificación antes del cierre |
-| 3 | BT-74 (§6.2) | la evidencia «W + sonda O1-B» cumple el nivel de la matriz | medir con el lanzador empaquetado exige construir una app-image (empaquetado, hoy no autorizado) |
-| 4 | Decisiones 3 y 5 del informe I1 (§3.3, §3.5) | aceptarlas como limitaciones menores | — |
-| 5 | Casos parciales (§7) | aceptar o aplazar como se propone por caso | un caso marcado como bloqueante devuelve el cierre a I1 |
-| 6 | Deudas (§9) | aceptar o aplazar como se propone por deuda, con D-CHK corregida antes de la promoción | — |
-| 7 | Mensaje de la reproducción (§8.1) | comprobarlo en un minuto con la aplicación | — |
-| 8 | Rechazo de `PHASE` sobre `f4e5de8b` (§8.1 bis) | aceptar el diagnóstico y la corrección de la prueba en `05a091cd` | — |
+| 1 | Aplazamiento de BT-27, 41, 42, 46 y 51 (§7.1) | aplazar con seguimiento (D-PARTIAL-CRIT) | cada caso que exija cobertura devuelve esa parte a una corrección focal (pruebas y su verificación) antes del cierre |
+| 2 | Salvedad de BT-74: el lanzador empaquetado sin prueba registrada (§6.2) | aceptar la sonda O1-B sobre código idéntico, con D-PKG-VERIFY antes de publicar 1.2.3 | una prueba con el lanzador empaquetado exige construir una app-image (empaquetado, hoy no autorizado) |
+| 3 | Mensaje de la reproducción (§8.1) | comprobarlo en un minuto con la aplicación | — |
+| 4 | Rechazo de `PHASE` sobre `f4e5de8b` (§8.1 bis) | aceptar el diagnóstico y la corrección de la prueba en `05a091cd` | — |
 
 **Texto del registro.** Es lo que el autor aprueba o corrige; el agente no lo declara aprobado.
 
@@ -630,27 +941,35 @@ PRE-G9B-MAINT-A-DXF-BATCH — CIERRE
 Candidato de cierre: 05a091cde3c4afe3e8b9f68cb3b31d69d8df6a43 (árbol 785790e1f5d8c0435ecb67f69c1f881e0f91a17d),
   descendiente del candidato del smoke cea0b1ec18209e05948957b5906a8691aab27871 por f4e5de8b (mensaje
   del rechazo por reproducción del Protocolo, decisión 2.1) y 05a091cd (precondiciones de una prueba).
-Commit documental: el que contiene este registro (identidad y STATIC en la entrega).
+Commits documentales: ea8f740b843db10beec24292340bd778b7cd9c6a (árbol 7b3d57412c21c3c31c2ba4b5a7a8cfad20244fd8)
+  y la reconciliación final que contiene este registro (identidad y STATIC en la entrega).
 AUTHOR_SMOKE = PASS — AUTHOR REPORTED (SMK-1 a SMK-9, sobre cea0b1ec).
-Verificación del candidato de cierre (INTEGRATED_PHASE): STATIC verification-f1d8f3acf6734628bed203dcdb4faf87, PHASE verification-9b622f33fe044361bd6971f959f5d463,
-  INTEGRATION verification-9487c06bd5054c1cbf596ed7742e0da7, ACCEPTED/COMPLETE; FINAL no ejecutado ni requerido.
-  INFRA_UNIT: REJECTED sólo por el pin preexistente de assets-manifest.yml (D-INFRA).
-Decisiones: 2.1 aprobada y aplicada; 2.2 y 2.3 aceptadas; 2.4 aprobada; 2.5 modelo vigente conservado provisionalmente (propuesta);
-  BT-25 opción A (propuesta); BT-74 evidencia W + sonda O1-B suficiente (propuesta); decisiones 3 y 5 del informe I1 aceptadas como limitaciones (propuesta).
-Casos parciales: según el registro de cierre §7. Deudas aceptadas: D-MEM, D-RESP, D-N5, D-PROJ, D-CAL, D-UNDO-TXT, D-COAL, D-DEF, D-R2,
-  D-F2, D-F8. Deudas aplazadas: D-O9, D-CU2, D-INFRA, D-CHK (antes de la promoción), D-MEM-PHYS, D-N6,
-  D-TOKEN, D-PARTIAL, D-FOCAL. Stash conservado (D-STASH).
+Verificación del candidato de cierre (INTEGRATED_PHASE): STATIC verification-f1d8f3acf6734628bed203dcdb4faf87,
+  PHASE verification-9b622f33fe044361bd6971f959f5d463, INTEGRATION verification-9487c06bd5054c1cbf596ed7742e0da7,
+  ACCEPTED/COMPLETE; FINAL no ejecutado ni requerido. INFRA_UNIT: REJECTED sólo por el pin preexistente de
+  assets-manifest.yml (D-INFRA).
+Decisiones del autor: 2.1 aprobada y aplicada; 2.2 y 2.3 aceptadas; 2.4 aprobada; memoria: modelo actual
+  aprobado provisionalmente, falsos rechazos como limitación conocida, D-MEM-PHYS como deuda de
+  caracterización; BT-25 opción A; BT-74 aceptado provisionalmente (cobertura en la matriz §5; lanzador
+  empaquetado por sonda, D-PKG-VERIFY); propuestas 3 y 5 aceptadas como limitaciones tras su relación
+  exacta (D-COAL, D-DEF).
+Obligaciones críticas aplazadas con seguimiento: BT-27, BT-41, BT-42, BT-46 y BT-51 (registro §7.1).
+Deudas aceptadas: D-MEM, D-RESP, D-N5, D-PROJ, D-CAL, D-UNDO-TXT, D-COAL, D-DEF, D-R2, D-F2, D-F8.
+Deudas aplazadas: D-CHK (defecto a corregir antes de la promoción a main), D-O9, D-CU2, D-INFRA,
+  D-MEM-PHYS, D-PKG-VERIFY, D-PARTIAL-CRIT, D-PARTIAL, D-N6, D-TOKEN, D-FOCAL. Stash conservado (D-STASH).
 Publicación: ninguna. La promoción a main exige una instrucción del autor que nombre el SHA y el árbol
-  exactos; versión 1.2.2 sin cambios; G9B DESIGNED — NOT AUTHORIZED.
+  exactos; versión 1.2.2 sin cambios; FINAL no ejecutado; G9B DESIGNED — NOT AUTHORIZED.
 ```
 
-**Relación de deudas propuestas:**
+**Relación de deudas:**
 
 - **Aceptadas:** D-MEM, D-RESP, D-N5, D-PROJ, D-CAL, D-UNDO-TXT, D-COAL, D-DEF, D-R2, D-F2 y D-F8.
-- **Aplazadas con seguimiento:** D-O9, D-CU2, D-INFRA, D-CHK (antes de la promoción), D-MEM-PHYS, D-N6,
-  D-TOKEN, D-PARTIAL y D-FOCAL.
+- **Aplazadas con seguimiento:**
+  - D-CHK, defecto a corregir antes de la promoción a `main`;
+  - D-O9, D-CU2, D-INFRA, D-MEM-PHYS y D-PKG-VERIFY;
+  - D-PARTIAL-CRIT, si el autor lo aprueba;
+  - D-PARTIAL, D-N6, D-TOKEN y D-FOCAL.
 - **Conservado:** D-STASH.
-
 ## 12. Límites y declaración
 
 Este registro no es una aprobación del autor (`selfApproved=false`) y no marca nada como aprobado.
@@ -793,4 +1112,51 @@ No declarar por cuenta propia un PASS autoral adicional ni publicar el increment
 Una vez cerrado DXF-BATCH, la siguiente operación será la integración y promoción controlada hacia `main`, seguida de la consolidación prevista para GeoCeDG 1.2.3.
 G9B continúa `DESIGNED — NOT AUTHORIZED`.
 Ejecutar ahora la revisión y validación focal indicadas, sin reabrir el diseño general de DXF-BATCH.
+```
+
+## Anexo B — Decisiones finales del autor, texto literal
+
+Instrucción «GeoCeDG — Decisiones autorales finales DXF-BATCH», 2026-12-01, tal como se recibió (SHA-256 del
+texto `2addc381a6045322567510d56784610bda9927ea44a2ede60877c0ad7fef972e`):
+
+```text
+**GeoCeDG — Decisiones autorales finales DXF-BATCH**
+
+**1. BT-25: APRUEBO LA OPCIÓN A.**
+
+Cuando el lector DXF no encuentra referencias admisibles, su informe constituye la salida correcta. No debe iniciarse artificialmente una transacción DXF-BATCH.
+
+Actualizar la interpretación normativa y la validación BT-25 para reflejar que no se modifica el documento, no se incorporan referencias y no se genera Undo. Mantener el comportamiento previo del lector.
+
+**2. Memoria: APRUEBO PROVISIONALMENTE EL MODELO ACTUAL.**
+
+Acepto el modelo conservador respaldado por la campaña de 70 ejecuciones, con sus falsos rechazos cuantificados y su dominio de validación explícito.
+
+No autorizo reducir sus márgenes sin evidencia experimental suficiente de seguridad.
+
+Registrar los falsos rechazos como limitación conocida y `D-MEM-PHYS` como deuda de caracterización de memoria física conjunta de las dos JVM. No afirmar seguridad universal ni ausencia de restricciones de recursos.
+
+**3. BT-74.**
+
+Acepto provisionalmente la suficiencia de la evidencia combinada de ventana real y O1-B, siempre que la matriz demuestre la cobertura de todas las obligaciones de BT-74 y no queden comportamientos críticos sin prueba.
+
+**4. Casos parciales.**
+
+Autorizo aceptar o aplazar deudas menores justificadas. Para BT-27, BT-41, BT-42, BT-46 y BT-51, presentar la obligación literal, evidencia y riesgo residual antes de considerar aprobada su postergación. No reclasificarlos como menores por decisión del agente.
+
+**5. Otras decisiones.**
+
+Se mantienen las decisiones ya comunicadas sobre reproducción del Protocolo, estimación temporal y excepciones medidas de capacidad de respuesta.
+
+Las propuestas 3 y 5 del informe I1 deben quedar relacionadas explícitamente con sus obligaciones y limitaciones exactas antes de registrarlas como aceptadas.
+
+**6. Cierre.**
+
+Registrar el smoke autoral satisfactorio, completar la reconciliación normativa y preparar el cierre sobre el candidato exacto `05a091cd` y su descendiente documental `ea8f740b`, verificando previamente sus SHA completos y árboles.
+
+Si no quedan obligaciones esenciales abiertas ni nuevas decisiones sustantivas, presentar el registro final para aprobación autoral.
+
+No publicar en `main`, ejecutar FINAL, cambiar la versión ni iniciar G9B.
+
+Registrar D-CHK como defecto a corregir antes de la promoción a `main`, y conservar las restantes deudas con su clasificación y seguimiento.
 ```

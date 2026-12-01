@@ -7,7 +7,7 @@
 | Contrato | [`cedg-dxf-batch-import/v1`](../../geocedg/specs/import/dxf-batch-import.md) §15.2 (`M̂`, DB-12) y §12.4 (verificador separado); [registro de cierre](pre_g9b_maint_a_dxf_batch_closeout_record.md) §5 |
 | Campaña | 70 ejecuciones del producto en ventana real, cada una en una JVM nueva, el 2026-12-01: 12 con el montón por defecto y 58 con montón limitado, de ellas 3 con la admisión activada |
 | Evidencia | `artifacts/agent/dxf-batch-closeout-evidence/` de la copia principal (no versionada), carpetas `memory/` y `probes/` (§9); `SHA256SUMS` `7d1f5390b20ef42357b8eff5ada86c60cb1a9c7d2856f723227d4c306218cf4a` |
-| Resultado | **Las seis condiciones de la decisión 2.5 se cumplen en el dominio ensayado**: ninguna admisión insegura (36 recorridos admitidos, todos completos, entre ellos los 16 del umbral exacto); 16 rechazos necesarios; 3 rechazos reales con diagnóstico y oferta; conservadurismo de 1,2 a 3,5 veces el montón mínimo. Recomendación: conservar provisionalmente el modelo (§8); la decisión es del autor |
+| Resultado | **Las seis condiciones de la decisión 2.5 se cumplen en el dominio ensayado**: ninguna admisión insegura (36 recorridos admitidos, todos completos, entre ellos los 16 del umbral exacto); 16 rechazos necesarios; 3 rechazos reales con diagnóstico y oferta; conservadurismo de 1,2 a 3,5 veces el montón mínimo. Recomendación: conservar provisionalmente el modelo (§8). **Decisión final del autor (2026-12-01): modelo aprobado provisionalmente** (§8) |
 
 ## 1. Objeto y criterios
 
@@ -426,6 +426,15 @@ montones de unos 800 MiB o menos.
    cuando coexisten las dos JVM. Mejora posible: avisar cuando la memoria física libre que da el sistema
    sea menor que el crecimiento previsto; no aplicada.
 4. Mantener la validación en el siguiente incremento que toque la admisión, con el mismo método.
+
+**Decisión final del autor** («GeoCeDG — Decisiones autorales finales DXF-BATCH», 2026-12-01, punto 2;
+texto literal en el anexo B del [registro de cierre](pre_g9b_maint_a_dxf_batch_closeout_record.md)):
+«APRUEBO PROVISIONALMENTE EL MODELO ACTUAL». Consecuencias:
+
+- no se reducen sus márgenes sin evidencia experimental suficiente de seguridad;
+- los falsos rechazos quedan como limitación conocida (D-MEM);
+- D-MEM-PHYS queda como deuda de caracterización de la memoria física conjunta de las dos JVM;
+- no se afirma seguridad universal ni ausencia de restricciones de recursos.
 
 ## 9. Evidencia
 

@@ -5173,3 +5173,30 @@ condicionado» (2026-12-01). No altera fechas, aprobaciones ni resultados anteri
 
 Referencias: [registro de cierre](../validation/pre_g9b_maint_a_dxf_batch_closeout_record.md),
 [validación de memoria](../validation/pre_g9b_maint_a_dxf_batch_memory_admission_validation.md).
+
+## 2026-12-01 — PRE-G9B-MAINT-A-DXF-BATCH: decisiones finales del autor y registro final de cierre
+
+Registro aditivo por la instrucción «GeoCeDG — Decisiones autorales finales DXF-BATCH» (2026-12-01). No
+altera fechas, aprobaciones ni resultados anteriores.
+
+- **BT-25, opción A aprobada:** por el flujo de importación, un archivo sin referencias admitidas termina en
+  el informe del lector, sin transacción. La validación compara el estado completo: documento, almacén e
+  historial sin cambios.
+- **Memoria:** el modelo actual queda aprobado provisionalmente. Sus márgenes no se reducen sin evidencia;
+  los falsos rechazos son limitación conocida y D-MEM-PHYS es deuda de caracterización.
+- **BT-74:** aceptado provisionalmente; la matriz §5 da la cobertura obligación por obligación. El lanzador
+  empaquetado sólo lo cubre la sonda sobre código idéntico (D-PKG-VERIFY).
+- **Propuestas 3 y 5:** relacionadas con sus obligaciones y limitaciones exactas. Los valores por defecto
+  tras un lote quedan iguales a los de la creación ordinaria (validación focal).
+- **BT-27, 41, 42, 46 y 51:** presentados con su obligación literal, evidencia y riesgo; su aplazamiento
+  queda a la decisión del autor.
+- **D-CHK:** defecto a corregir antes de la promoción a `main`.
+- **Normativa:** contrato revisión 15, matriz revisión 14, ADR 0046 y registro de cierre revisión 2.
+- **Identidades comprobadas:** candidato de cierre `05a091cde3c4afe3e8b9f68cb3b31d69d8df6a43` (árbol
+  `785790e1f5d8c0435ecb67f69c1f881e0f91a17d`) y descendiente documental
+  `ea8f740b843db10beec24292340bd778b7cd9c6a` (árbol `7b3d57412c21c3c31c2ba4b5a7a8cfad20244fd8`).
+- **Estado de salida:** «DXF-BATCH — READY FOR AUTHOR-APPROVED CLOSEOUT»; `AUTHOR_DECISION = PENDING`.
+- Sin push, promoción a `main`, etiquetas, releases, paquetes ni `FINAL`. Versión `1.2.2`; G9B
+  `DESIGNED — NOT AUTHORIZED`; `selfApproved=false`.
+
+Referencia: [registro de cierre](../validation/pre_g9b_maint_a_dxf_batch_closeout_record.md).
