@@ -43,8 +43,9 @@ inputs. That is a use of descriptive geometry for 3D reasoning. The GeoCeDG
 workspace documented here provides 2D tools and leaves the relationships
 between projections to your construction. Automatic spatial reconstruction
 and native 3D object associations are outside its current scope. You can
-dimension the drawing and exchange supported 2D geometry with CAD through
-[DXF export](#dxf-export). See [known limits](#known-limitations) for view and
+dimension the drawing, exchange supported 2D geometry with CAD through
+[DXF export](#dxf-export) and show CAD splines as read-only
+[DXF references](#dxf-export/11.12). See [known limits](#known-limitations) for view and
 compatibility boundaries.
 
 ### 1.3 Version and status
@@ -64,7 +65,7 @@ revision `9b93256b7df401ff056c37b502d82df4d72b1522`.
 | Capability | Contribution | Tools or commands | Practical application | Guide link |
 | --- | --- | --- | --- | --- |
 | Basic dynamic geometry | **[G]** Points, lines, conics and polygons keep their construction dependencies. | Point, Segment, Circle, Polygon | Change a starting point and watch the construction update. | [Basic geometry](#basic-geometry) |
-| Semantic curves | **[N]** **[!]** Locus V2 and Spline V2 give a curve a parameter you can use to locate a point and measure a path. | `LocusV2`, `SplineV2` | Trace a moving point or fit a smooth curve from a point list. | [Locus V2](#locus-v2/6.5) · [Spline V2](#spline-v2/7.2) |
+| Semantic curves | **[N]** **[!]** Locus V2, Spline V2 and `BSpline` give a curve a parameter you can use to locate a point and measure a path. | `LocusV2`, `SplineV2`, `BSpline` | Trace a moving point, fit a smooth curve from a point list or shape one from control points. | [Locus V2](#locus-v2/6.5) · [Spline V2](#spline-v2/7.2) · [B-spline](#spline-v2/7.8) |
 | Points and intersections | **[A]** **[!]** `Point` and `Intersect` gain V2 forms. Intersections can return a result you inspect before creating points. | `Point`, `Intersect`, Inspect rich result | Choose a position on the curve or review the intersection solutions. | [Points on curves](#semantic-points-intersections-materialization/8.1) · [Intersection results](#semantic-points-intersections-materialization/8.2) |
 | Tangencies and creating points | **[G]** Ordinary Tangents. **[A]** **[!]** V2 crossings can become points when admitted. Certain contacts have an explicit construction through the driver. | Tangents, Create selected intersection point, `Intersect(L,r,D)` | Keep a supported crossing or a proved contact as part of the construction. A tangency reported in an inspector does not by itself authorize point creation. | [Which solutions can become points](#semantic-points-intersections-materialization/8.3) · [Structural points](#semantic-points-intersections-materialization/8.6) |
 | Length and traversal | **[A]** **[!]** `Length` can measure supported V2 curves. **[N]** **[!]** `LocusLength` supplies a number when admissible, retains the measurement evidence and lets you choose a traversal where supported. | `Length`, `LocusLength` | Measure a whole curve, an arc between two points, or a full circuit of a supported periodic branch. | [Traversal and length](#lengths-and-measurements/9.2) |
@@ -74,7 +75,7 @@ revision `9b93256b7df401ff056c37b502d82df4d72b1522`.
 | Presentation and layers | **[A]** The inherited object styles and numeric layers gain presentation controls and a working layer. | Preferences, Working Layer, layer visibility | Group construction objects by layer and hide auxiliary work while checking the drawing. | [Presentation](#presentation-and-visualization) · [Working layer](#presentation-and-visualization/12.5) |
 | Native documents and insertion | **[N]** Use the native `.cedg` document. **[A]** **[!]** Insert File checks the construction before adding it. **[N]** **[!]** Expert review runs a trial on a copy. **[A]** **[!]** Clipboard images let you choose a layer and a construction position. | Save as…, Insert File…, Insert with expert review…, Image from clipboard… | Bring an existing construction or image into a drawing; review construction changes before confirming when expert review is available. | [Document formats](#documents/4.1) · [Insertion](#documents/4.2) |
 | Controls and panels | **[G]** Sliders, buttons, check boxes and input boxes. **[N]** **[!]** Fixed or canvas-anchored panels for eligible controls in Graphics 1. | Slider, Button, Check Box, Input Box, Control layout | Keep controls together when you move around the drawing. | [Control panels](#presentation-and-visualization/12.6) |
-| DXF exchange | **[N]** **[!]** Export supported 2D objects, with fidelity and approximation information. | Export 2D geometry as DXF… | Hand off linework to CAD after checking what the export can represent. | [DXF export](#dxf-export) |
+| DXF exchange | **[N]** **[!]** Export supported 2D objects, with fidelity and approximation information. Import DXF `SPLINE` curves as read-only references saved with the document, manage them, and create `BSpline` constructions from them by conversion, approximation or batch mode. | Export 2D geometry as DXF…, Import DXF Reference…, Manage DXF References… | Hand off linework to CAD after checking what the export can represent, or bring CAD splines in as references. | [DXF export](#dxf-export) · [DXF references](#dxf-export/11.12) |
 | User tools and Classic | **[G]** Custom tools can be stored in `.ggb` drawings. **[A]** Tool management adds persistent choices and toolbar pins. **[N]** **[!]** The installed library and the separate Classic diagnostic session have their own availability. | User tools, Open Classic diagnostic session | Reuse a tool or check an older construction within the compatibility limits. | [User tools](#user-tools-and-automation) · [Classic](#classic-compatibility-and-diagnostics) |
 
 
@@ -2248,7 +2249,7 @@ SplineV2 DXF representation  = APPROXIMATE LWPOLYLINE
 ```
 
 There is no exact `SPLINE` entity in the approved export baseline, and none is
-produced. A Spline V2 is exported as approximate polyline geometry with its
+produced for constructions. A Spline V2 is exported as approximate polyline geometry with its
 evidence recorded. Any future exact rational `SPLINE` would require a separate
 authorization with mathematical exactness and independent reader-conformance
 evidence.
@@ -2360,8 +2361,9 @@ whatever the zoom.
 
 ### 11.11 Current export boundary
 
-DXF import only shows `SPLINE` entities as read-only references (section
-11.12); nothing is imported as a construction object. There is no viewport
+DXF import reads `SPLINE` entities as read-only references (section 11.12);
+constructions are created from them only by **Convert to B-spline**,
+**Approximate…** or the batch mode. There is no viewport
 export, no text export, no export of the legacy sampled `Locus`, no
 implicit-curve contouring, no exact `SPLINE` and no 3D export. Line weight,
 line style, fill, opacity, point size and labels are not transported; layer,
@@ -2438,7 +2440,8 @@ curves that are not part of the construction.
   the document; importing the same file twice gives two references. Importing,
   hiding, renaming, changing the export preference and removing them mark the
   document as modified, so New, Open and Close ask before discarding them; none
-  of these creates an Undo step, and Undo and Redo never change references.
+  of these creates an Undo step, and Undo and Redo never change references,
+  except the single Undo step of a batch import (see below).
   Copy and paste and **Insert** never transfer references: after an insertion a
   notice says how many were not inserted. The DXF file itself is only read and
   is never needed again.
@@ -2480,7 +2483,9 @@ curves that are not part of the construction.
   whose weights are all equal and that fits the B-spline limits (degree 1 to 7,
   at most 128 control points): it creates a `BSpline` with the same degree,
   knots and control points, value for value, with no measure. **Approximate…**
-  applies to the other references: you choose the degree q (1 to 7, default 3),
+  applies to the other references whose approximation fits the point limit (a
+  reference that admits neither operation stays as it is and remains
+  exportable): you choose the degree q (1 to 7, default 3),
   the tolerance ε in model units and the point limit (up to 128). The dialog
   proposes ε = max(10⁻⁵ × D, 2 × numerical floor), D being the diagonal of the
   box of the control points; you can change it, and a notice says when the
@@ -2931,8 +2936,9 @@ These are the limitations that affect what you can do in the application today.
   `LWPOLYLINE`.
 - Approximation evidence is `ESTIMATED_ERROR`, not a certified global error
   bound.
-- DXF import shows `SPLINE` entities only as read-only references saved with
-  the document (11.12). There is no viewport export, text export, legacy `Locus` export,
+- DXF import reads `SPLINE` entities as read-only references saved with the
+  document; only conversion, approximation or the batch mode create constructions
+  from them (11.12). There is no viewport export, text export, legacy `Locus` export,
   implicit-curve contouring or 3D export.
 - The approximation of a DXF reference publishes a sample residual and a held-out
   estimate, not a certified global error bound, and the approximating curve has no
@@ -3010,6 +3016,7 @@ These are the limitations that affect what you can do in the application today.
 |---|---|---|---|---|
 | **[N]** **[!]** Create a semantic locus | Construction → Semantic curves → Locus V2 | `LocusV2(G,u,dom)` | semantic curve | the domain is explicit; it does not come from a slider range |
 | **[N]** **[!]** Create a semantic spline | Construction → Semantic curves → Spline V2, Spline V2 with degree or Closed Spline V2 | `SplineV2({A,B,C,D},3)` | semantic curve | select the points in order, then the first point again; constructor points are not semantic points |
+| **[N]** **[!]** Create a control-point B-spline | — | `BSpline({A,B,C,D,E},3)` | semantic curve | no tool, type the command; degree 1 to 7, at most 128 control points; starts at the first control point and ends at the last (section 7.8) |
 | **[A]** Create a list in selection order | Construction → List tools → Create List from Selection | `{A,B,C}` | list | exact click order; select the first object again to finish |
 | **[N]** Choose the working layer | Toolbar → Move group → Working Layer, or click **Layer: n** in the status bar | — | session state | one-shot; click an object to use its layer or empty space to choose 0 to 99; not saved |
 | **[N]** Set the document units | Options → Document units…, or click a unit in the status bar | — | document metadata | one undo step; reinterprets the model and never converts coordinates; saved with the document |
@@ -3030,6 +3037,9 @@ These are the limitations that affect what you can do in the application today.
 | **[A]** **[!]** Reflect | same | `Reflect(S,line)` / `Mirror(S,line)` | new semantic curve | construct the mirror line explicitly; axes are not selectable |
 | **[A]** **[!]** Dilate | same | `Dilate(S,k,O)` | new semantic curve | length scales by `abs(k)`; `k=0` collapses but keeps its domain |
 | **[N]** **[!]** Export DXF | File → Export 2D geometry as DXF… | — | DXF file (+ manifest) | preflight first; strict complete request by default |
+| **[N]** **[!]** Import DXF references | File → Insert → Import DXF Reference… | — | read-only references saved with the document | `SPLINE` entities only; not construction objects; no Undo step (section 11.12) |
+| **[N]** **[!]** Manage DXF references | File → Insert → Manage DXF References… | — | — | Details…, Show/Hide, Rename…, DXF export…, Remove (not undoable), Convert to B-spline, Approximate… (section 11.12) |
+| **[N]** **[!]** Import references and constructions | File → Insert → Import DXF Reference… → References and constructions (automatic batch, one Undo step) | — | references and `BSpline` constructions | estimate before any change; Cancel restores the document until «Finalizing…»; one Undo step (section 11.12) |
 | **[A]** Export a picture | File → Graphics View as Picture… | `ExportImage` | PNG, PDF, SVG, EMF/EMF+ file | exact export area (section 4.5) |
 | **[N]** Choose the export area | File → Define export area… | — | — | session only; the outline is never exported |
 | **[N]** Use a sheet as the export area | File → Use selected ISO A border | — | session state | the paper boundary, live, never the frame; released by undo, redo and deletion |

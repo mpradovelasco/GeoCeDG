@@ -564,7 +564,7 @@ After `-Target All`, run the focused or composed artifact gate:
 
 ```powershell
 .\tools\agent\verify-packaging.ps1 -CheckToolchain -RequireArtifacts
-.\tools\agent\verify.ps1 -VerifyPackagingArtifacts
+.\tools\agent\verify.ps1 -Profile PACKAGING -VerifyPackagingArtifacts
 ```
 
 Inspect the generated evidence manually when needed:

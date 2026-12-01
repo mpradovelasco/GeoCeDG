@@ -255,7 +255,7 @@ ingest y promoción se documenta en
 [la especificación de integración legacy](geocedg/specs/legacy/controlled-integration.md).
 
 La exportación de geometría 2D se invoca desde
-`GeoCeDG > Export 2D geometry as DXF...`. Su alcance exacto,
+`Archivo → Exportar geometría 2D como DXF…` (en inglés, `File → Export 2D geometry as DXF…`). Su alcance exacto,
 unidades, entidades soportadas y warnings se documentan en
 [la guía de usuario](docs/user/geocedg_user_guide_es.md#11-exportación-dxf).
 

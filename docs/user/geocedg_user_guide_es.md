@@ -43,8 +43,9 @@ datos de partida. Es una aplicación de la geometría descriptiva al razonamient
 en 3D. El espacio de trabajo de esta guía ofrece herramientas 2D. Las relaciones
 entre las proyecciones se establecen en la propia construcción. La reconstrucción
 espacial automática y las asociaciones nativas de objetos 3D quedan fuera de su
-alcance actual. Puede acotar el dibujo e intercambiar con CAD la geometría 2D
-admitida mediante la [exportación DXF](#dxf-export). Los [límites conocidos](#known-limitations)
+alcance actual. Puede acotar el dibujo, intercambiar con CAD la geometría 2D
+admitida mediante la [exportación DXF](#dxf-export) y mostrar splines de CAD como
+[referencias DXF](#dxf-export/11.12) de solo lectura. Los [límites conocidos](#known-limitations)
 detallan el alcance de las vistas y la compatibilidad.
 
 ### 1.3 Versión y estado
@@ -66,7 +67,7 @@ en la revisión `9b93256b7df401ff056c37b502d82df4d72b1522`.
 | Capacidad | Aportación | Herramientas o comandos | Aplicación práctica | Enlace a la guía |
 | --- | --- | --- | --- | --- |
 | Geometría dinámica básica | **[G]** Los puntos, rectas, cónicas y polígonos conservan sus dependencias de construcción. | Punto, Segmento, Circunferencia, Polígono | Cambie un punto de partida y observe cómo se actualiza la construcción. | [Geometría básica](#basic-geometry) |
-| Curvas semánticas | **[N]** **[!]** Locus V2 y Spline V2 incorporan un parámetro con el que se pueden situar puntos y medir recorridos. | `LocusV2`, `SplineV2` | Trace un punto móvil o construya una curva suave a partir de una lista de puntos. | [Locus V2](#locus-v2/6.5) · [Spline V2](#spline-v2/7.2) |
+| Curvas semánticas | **[N]** **[!]** Locus V2, Spline V2 y `BSpline` incorporan un parámetro con el que se pueden situar puntos y medir recorridos. | `LocusV2`, `SplineV2`, `BSpline` | Trace un punto móvil, construya una curva suave a partir de una lista de puntos o modélela con puntos de control. | [Locus V2](#locus-v2/6.5) · [Spline V2](#spline-v2/7.2) · [B-spline](#spline-v2/7.8) |
 | Puntos e intersecciones | **[A]** **[!]** `Point` e `Intersect` admiten formas V2. Puede inspeccionar el resultado de una intersección antes de crear puntos. | `Point`, `Intersect`, Inspeccionar resultado rico | Elija una posición en la curva o examine las soluciones de una intersección. | [Puntos sobre curvas](#semantic-points-intersections-materialization/8.1) · [Resultados de intersección](#semantic-points-intersections-materialization/8.2) |
 | Tangencias y creación de puntos | **[G]** Herramienta ordinaria Tangentes. **[A]** **[!]** Los cruces V2 admitidos se pueden convertir en puntos. Ciertos contactos admiten una construcción explícita a partir del generador. | Tangentes, Crear punto de intersección seleccionado, `Intersect(L,r,D)` | Incorpore a la construcción un cruce admitido o un contacto comprobado. Una tangencia que aparece en el inspector no basta para crear un punto. | [Soluciones que pueden convertirse en puntos](#semantic-points-intersections-materialization/8.3) · [Puntos estructurales](#semantic-points-intersections-materialization/8.6) |
 | Longitud y recorrido | **[A]** **[!]** `Length` mide curvas V2 admitidas. **[N]** **[!]** `LocusLength` da un número cuando es admisible, conserva la evidencia de la medida y permite elegir el recorrido cuando corresponde. | `Length`, `LocusLength` | Mida una curva completa, el arco entre dos puntos o una vuelta de una rama periódica admitida. | [Recorrido y longitud](#lengths-and-measurements/9.2) |
@@ -76,7 +77,7 @@ en la revisión `9b93256b7df401ff056c37b502d82df4d72b1522`.
 | Presentación y capas | **[A]** Los estilos de objeto y las capas numéricas heredadas se amplían con controles de presentación y una capa de trabajo. | Preferencias, Capa de trabajo, visibilidad de capas | Agrupe objetos por capa y oculte elementos auxiliares al revisar el dibujo. | [Presentación](#presentation-and-visualization) · [Capa de trabajo](#presentation-and-visualization/12.5) |
 | Documento nativo e inserción | **[N]** Use el documento nativo `.cedg`. **[A]** **[!]** Insertar archivo comprueba la construcción antes de incorporarla. **[N]** **[!]** La revisión experta realiza un ensayo en una copia. **[A]** **[!]** Las imágenes del portapapeles permiten elegir la capa y la posición de construcción. | Guardar como…, Insertar archivo…, Insertar con revisión experta…, Imagen desde el portapapeles… | Incorpore una construcción existente o una imagen; revise los cambios de construcción antes de confirmar cuando esté disponible la revisión experta. | [Formatos](#documents/4.1) · [Inserción](#documents/4.2) |
 | Controles y paneles | **[G]** Deslizadores, botones, casillas y campos de entrada. **[N]** **[!]** Paneles fijos o vinculados al lienzo para controles aptos en Gráficos 1. | Deslizador, Botón, Casilla de control, Casilla de Entrada, Disposición de controles | Mantenga juntos los controles al desplazarse por el dibujo. | [Paneles de controles](#presentation-and-visualization/12.6) |
-| Intercambio DXF | **[N]** **[!]** Exportación de objetos 2D admitidos, con información sobre fidelidad y aproximaciones. | Exportar geometría 2D como DXF… | Entregue un trazado a CAD tras comprobar qué objetos se pueden representar. | [Exportación DXF](#dxf-export) |
+| Intercambio DXF | **[N]** **[!]** Exportación de objetos 2D admitidos, con información sobre fidelidad y aproximaciones. Importación de curvas `SPLINE` de DXF como referencias de solo lectura guardadas con el documento, su gestión y la creación de construcciones `BSpline` a partir de ellas por conversión, aproximación o modo por lotes. | Exportar geometría 2D como DXF…, Importar referencia DXF…, Gestionar referencias DXF… | Entregue un trazado a CAD tras comprobar qué objetos se pueden representar, o incorpore splines de CAD como referencias. | [Exportación DXF](#dxf-export) · [Referencias DXF](#dxf-export/11.12) |
 | Herramientas de usuario y Classic | **[G]** Las herramientas personalizadas se pueden guardar en dibujos `.ggb`. **[A]** La gestión de herramientas incorpora opciones persistentes y acceso fijo desde la barra. **[N]** **[!]** La biblioteca instalada y la sesión separada de diagnóstico Classic tienen su propia disponibilidad. | Herramientas de usuario, Abrir sesión de diagnóstico Classic | Reutilice una herramienta o compruebe una construcción antigua dentro de los límites de compatibilidad. | [Herramientas de usuario](#user-tools-and-automation) · [Classic](#classic-compatibility-and-diagnostics) |
 
 
@@ -2361,7 +2362,7 @@ SplineV2 DXF representation  = APPROXIMATE LWPOLYLINE
 ```
 
 No existe entidad `SPLINE` exacta en la línea base de exportación aprobada, y no
-se produce ninguna. Una Spline V2 se exporta como geometría poligonal aproximada
+se produce ninguna para las construcciones. Una Spline V2 se exporta como geometría poligonal aproximada
 con su evidencia registrada. Una futura `SPLINE` racional exacta exigiría una
 autorización separada con evidencia de exactitud matemática y de conformidad
 independiente de los lectores.
@@ -2478,8 +2479,9 @@ población, sea cual sea el zoom.
 
 ### 11.11 Frontera actual de exportación
 
-La importación DXF solo muestra entidades `SPLINE` como referencias de solo
-lectura (sección 11.12); nada se importa como objeto de la construcción. No hay
+La importación DXF lee las entidades `SPLINE` como referencias de solo lectura
+(sección 11.12); solo **Convertir en B-spline**, **Aproximar…** o el modo por
+lotes crean construcciones a partir de ellas. No hay
 exportación de viewport, exportación de texto, exportación del `Locus`
 muestreado heredado, contorneado de curvas implícitas, `SPLINE` exacta ni
 exportación 3D. El grosor y estilo de línea, el relleno, la opacidad, el tamaño
@@ -2522,7 +2524,7 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   indica cuántas referencias se incluirán y cuántas ya están representadas por
   construcciones y no se duplican. **Revisar…** lista cada referencia con su
   naturaleza y su estado (sin representación CeDG, convertida, aproximada,
-  construcción relacionada modificada, asociación no resuelta) y una casilla
+  construcción relacionada modificada, asociación sin resolver) y una casilla
   **Incluir**
   válida solo para esta exportación; la elección duradera es **Exportación
   DXF…** en la ventana de referencias. Las referencias incluidas se escriben
@@ -2564,7 +2566,8 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   dos referencias. Importarlas, ocultarlas, renombrarlas, cambiar su preferencia
   de exportación y quitarlas marcan el documento como modificado, de modo que
   Nuevo, Abrir y Cerrar preguntan antes de descartarlas; nada de ello crea un
-  paso de Deshacer, y Deshacer y Rehacer nunca cambian las referencias. Copiar y
+  paso de Deshacer, y Deshacer y Rehacer nunca cambian las referencias, salvo el
+  único paso de Deshacer de una importación por lotes (véase más abajo). Copiar y
   pegar e **Insertar** nunca transfieren referencias: tras una inserción un aviso
   dice cuántas no se han insertado. El archivo DXF solo se lee y ya no se
   necesita.
@@ -2610,7 +2613,9 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   o con todos los pesos iguales que cabe en los límites de B-spline (grado 1 a
   7, como máximo 128 puntos de control): crea un `BSpline` con el mismo grado,
   los mismos nudos y los mismos puntos de control, valor a valor, sin ninguna
-  medida. **Aproximar…** se aplica a las demás referencias: elige el grado q
+  medida. **Aproximar…** se aplica a las demás referencias cuya aproximación cabe
+  en el límite de puntos (una referencia que no admite ninguna de las dos
+  operaciones queda como está y sigue siendo exportable): elige el grado q
   (1 a 7, por defecto 3), la tolerancia ε en unidades del modelo y el límite de
   puntos (hasta 128). El diálogo propone ε = máx(10⁻⁵ × D, 2 × suelo numérico),
   donde D es la diagonal de la caja de los puntos de control; puede cambiarla, y
@@ -2633,7 +2638,7 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   diálogo ofrece dos modos: **Solo referencias** (preseleccionado, exactamente la
   importación anterior) y **Referencias y construcciones (lote automático, un
   único paso Deshacer)**. El segundo modo crea, para cada referencia admitida,
-  la misma construcción que **Convertir a B-spline**, o que **Aproximar…** si
+  la misma construcción que **Convertir en B-spline**, o que **Aproximar…** si
   permite la aproximación (grado q, límite de puntos y un factor de tolerancia
   relativo, por defecto 10⁻⁵ de la diagonal de cada referencia como arriba, o un
   ε absoluto en unidades del modelo); una referencia que no admite ninguna de las
@@ -3087,8 +3092,9 @@ Estas son las limitaciones que afectan a lo que hoy puede hacer en la aplicació
   `LWPOLYLINE` aproximada.
 - La evidencia de aproximación es `ESTIMATED_ERROR`, no una cota de error global
   certificada.
-- La importación DXF solo muestra entidades `SPLINE` como referencias de solo
-  lectura guardadas con el documento (11.12). No hay exportación de viewport, exportación
+- La importación DXF lee las entidades `SPLINE` como referencias de solo lectura
+  guardadas con el documento; solo la conversión, la aproximación o el modo por
+  lotes crean construcciones a partir de ellas (11.12). No hay exportación de viewport, exportación
   de texto, exportación del `Locus` heredado, contorneado de curvas implícitas
   ni exportación 3D.
 - La aproximación de una referencia DXF publica un residuo en las muestras y una
@@ -3171,6 +3177,7 @@ Estas son las limitaciones que afectan a lo que hoy puede hacer en la aplicació
 |---|---|---|---|---|
 | **[N]** **[!]** Crear un lugar geométrico semántico | Construcción → Curvas semánticas → Locus V2 | `LocusV2(G,u,dom)` | curva semántica | el dominio es explícito; no procede del rango de un deslizador |
 | **[N]** **[!]** Crear una spline semántica | Construcción → Curvas semánticas → Spline V2, Spline V2 con grado o Spline V2 cerrada | `SplineV2({A,B,C,D},3)` | curva semántica | seleccione los puntos en orden y después de nuevo el primero; los puntos constructores no son puntos semánticos |
+| **[N]** **[!]** Crear una B-spline de puntos de control | — | `BSpline({A,B,C,D,E},3)` | curva semántica | sin herramienta, escriba el comando; grado de 1 a 7, como máximo 128 puntos de control; empieza en el primer punto de control y termina en el último (sección 7.8) |
 | **[A]** Crear una lista en el orden de selección | Construcción → Herramientas de listas → Crear lista desde la selección | `{A,B,C}` | lista | orden exacto de clic; seleccione de nuevo el primer objeto para terminar |
 | **[N]** Elegir la capa de trabajo | Barra de herramientas → grupo Mueve → Capa de trabajo, o clic en **Capa: n** en la barra de estado | — | estado de sesión | de un solo uso; clic en un objeto para usar su capa o en un espacio vacío para elegir de 0 a 99; no se guarda |
 | **[N]** Definir las unidades del documento | Opciones → Unidades del documento…, o clic en una unidad de la barra de estado | — | metadatos del documento | un paso de deshacer; reinterpreta el modelo y nunca convierte coordenadas; se guarda con el documento |
@@ -3191,6 +3198,9 @@ Estas son las limitaciones que afectan a lo que hoy puede hacer en la aplicació
 | **[A]** **[!]** Reflejar | ídem | `Reflect(S,line)` / `Mirror(S,line)` | nueva curva semántica | construya la recta espejo explícitamente; los ejes no son seleccionables |
 | **[A]** **[!]** Homotecia | ídem | `Dilate(S,k,O)` | nueva curva semántica | la longitud se escala por `abs(k)`; en `k=0` colapsa pero conserva su dominio |
 | **[N]** **[!]** Exportar DXF | Archivo → Exportar geometría 2D como DXF… | — | archivo DXF (+ manifiesto) | preflight primero; petición completa estricta por defecto |
+| **[N]** **[!]** Importar referencias DXF | Archivo → Insertar → Importar referencia DXF… | — | referencias de solo lectura guardadas con el documento | solo entidades `SPLINE`; no son objetos de la construcción; sin paso de Deshacer (sección 11.12) |
+| **[N]** **[!]** Gestionar referencias DXF | Archivo → Insertar → Gestionar referencias DXF… | — | — | Detalles…, Mostrar/Ocultar, Renombrar…, Exportación DXF…, Quitar (no se puede deshacer), Convertir en B-spline, Aproximar… (sección 11.12) |
+| **[N]** **[!]** Importar referencias y construcciones | Archivo → Insertar → Importar referencia DXF… → Referencias y construcciones (lote automático, un único paso Deshacer) | — | referencias y construcciones `BSpline` | estimación antes de cualquier cambio; Cancelar restaura el documento hasta «Finalizando…»; un único paso de Deshacer (sección 11.12) |
 | **[A]** Exportar una imagen | Archivo → Vista gráfica como imagen… | `ExportImage` | archivo PNG, PDF, SVG, EMF/EMF+ | área de exportación exacta (sección 4.5) |
 | **[N]** Elegir el área de exportación | Archivo → Definir área de exportación… | — | — | solo de sesión; el contorno nunca se exporta |
 | **[N]** Usar una lámina como área de exportación | Archivo → Usar el marco ISO A seleccionado | — | estado de sesión | el borde del papel, en vivo, nunca el marco; deshacer, rehacer y borrar lo liberan |

@@ -143,7 +143,7 @@ exactly when the built profile admits the library. The SBOM lists each staged
 tool as a file component with its SHA-256.
 
 The composed authority always runs the static packaging gate. Use
-`tools/agent/verify.ps1 -VerifyPackagingArtifacts` after generating all
+`tools/agent/verify.ps1 -Profile PACKAGING -VerifyPackagingArtifacts` after generating all
 artifacts to include toolchain and artifact checks.
 
 Prerequisite setup is a separate operational responsibility.
