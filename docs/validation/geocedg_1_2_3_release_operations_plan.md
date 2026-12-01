@@ -19,8 +19,13 @@
    build satisfactorio, empaquetado validado, smoke autoral, aprobación del release y publicación.
 5. Paradas: fallo de una verificación obligatoria, discrepancia de digests o de procedencia,
    D-PKG-VERIFY no satisfecha, pérdida de documentos o preferencias del autor, pregunta de licencia
-   no resuelta, necesidad de tocar código de producto. Ante una obligación que la cobertura ordinaria
-   no pueda demostrar, `VERIFICATION_ESCALATION_REQUEST`. Excepción única: si el autor no autoriza la
+   no resuelta, necesidad de tocar código de producto, y cualquier defecto material de atomicidad,
+   identidad, Undo/Redo, cancelación, rollback, persistencia, aislamiento o integridad documental
+   observado en el empaquetado o el smoke, que detiene el cierre de la versión y obliga a reevaluar
+   con el autor la obligación afectada (decisión D-P0-1, condición 5; registro de estado §6.2).
+   D-P0-1 aplaza el endurecimiento de pruebas de DXF-BATCH a después de 1.2.3, pero no aplaza
+   D-PKG-VERIFY ni las comprobaciones de que el paquete funciona (§5). Ante una obligación que la
+   cobertura ordinaria no pueda demostrar, `VERIFICATION_ESCALATION_REQUEST`. Excepción única: si el autor no autoriza la
    reparación de D-INFRA (D-P0-2), un `INFRA_UNIT` `REJECTED` sólo por `infra.static-semantic` sobre
    `assets-manifest.yml` se registra como la deuda preexistente, como en D-CHK, y no detiene R2 por
    esa causa; cualquier otro rechazo sí la detiene.
@@ -28,8 +33,9 @@
 ## 2. R1 — congelación documental (`GEOCEDG-1.2.3-FREEZE`)
 
 - **Entrada:** revisión autoral de P0.
-- **Trabajo:** registrar las decisiones D-P0-1…8 (instrucción autoral literal en un registro de
-  decisiones, descendiente documental de la cabeza de P0, sólo `STATIC`).
+- **Trabajo:** registrar las decisiones D-P0-2…8 (instrucción autoral literal en un registro de
+  decisiones, descendiente documental de la cabeza de P0, sólo `STATIC`). D-P0-1 ya está registrada
+  en P0 (registro de estado, anexo B).
 - **Salida:** contenido de 1.2.3 cerrado; base del candidato de release = esa cabeza documental.
 - No se publica P0 por separado: la publicación de `v1.2.3` (R4) lleva a `main` toda la línea.
 
@@ -142,7 +148,8 @@ memoria física conjunta (D-MEM-PHYS) se trata según D-P0-7.
 Residual declarado: la sonda se ejecuta fuera del árbol y no es una prueba registrada. Satisface la
 obligación de comprobar el paquete de 1.2.3 antes del cierre del empaquetado, pero no cierra la
 carencia «sin prueba registrada» de BT-74; registrarla como prueba pertenece al endurecimiento de
-pruebas de DXF-BATCH (D-P0-1).
+pruebas de DXF-BATCH, aplazado a después de 1.2.3 por D-P0-1 (registro de estado §6.2). D-P0-1 no
+aplaza esta comprobación del paquete (condición 6).
 
 **5.3 Instalación y actualización** en el entorno que decida el autor (D-P0-6): instalar el MSI o EXE NC
 de 1.2.2 publicado; crear y guardar un documento; actualizar con el de 1.2.3 (mismo `upgrade_uuid`);
@@ -194,7 +201,9 @@ etiqueta y `main` van a **ese último commit**, el commit publicado `P`. Procedi
 ## 8. R5 — consolidación del roadmap y limpieza posterior
 
 **8.1 Roadmap restante.** Reconciliar el backlog (plan A–E §5 y registro de estado §6) con el estado
-publicado: cerrado, siguiente línea, diferido; sin autorizar incrementos.
+publicado: cerrado, siguiente línea, diferido; sin autorizar incrementos. El endurecimiento de
+pruebas de DXF-BATCH (registro de estado §6.2) se inscribe como backlog posterior a 1.2.3 y no se
+inicia: su ejecución exige planificación y autorización propias (D-P0-1, condición 4).
 
 **8.2 Inventario a 2026-12-01** (sólo lectura; se rehace completo antes de limpiar):
 
@@ -238,8 +247,8 @@ autoriza nada por sí mismo.
 GeoCeDG — 1.2.3-R1/R2. Congelación documental, empaquetado y smoke del producto empaquetado
 
 AUTORIZO:
-1. Registrar mis decisiones sobre P0 (D-P0-1…D-P0-8) en un descendiente documental de la cabeza
-   de P0 <SHA exacto>, con STATIC.
+1. Registrar mis decisiones sobre P0 (D-P0-2…D-P0-8; D-P0-1 ya está registrada) en un
+   descendiente documental de la cabeza de P0 <SHA exacto>, con STATIC.
 2. Crear release/geocedg-1.2.3 desde ese descendiente y aplicar los commits A y B del plan
    operativo §3, con versión 1.2.3 y fecha de versión <AAAA-MM-DD>; [con / sin] la reparación de
    D-INFRA (sin ella, INFRA_UNIT se registra REJECTED sólo por D-INFRA, plan §1.5); [con / sin]

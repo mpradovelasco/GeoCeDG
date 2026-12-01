@@ -6,6 +6,7 @@ selfApproved = false      (este registro no aprueba nada; las aprobaciones son d
 version      = 1.2.2      (sin cambio; el cambio a 1.2.3 pertenece a la etapa de empaquetado)
 FINAL        = NOT EXECUTED, NOT AUTHORIZED
 G9B          = DESIGNED — NOT AUTHORIZED
+D-P0-1       = DECIDIDA POR EL AUTOR (2026-12-01, anexo B); D-P0-2…D-P0-8 pendientes
 ```
 
 | Campo | Valor |
@@ -71,7 +72,7 @@ distintas de `SPLINE` 2D, actualización dinámica de aproximaciones, sustituci�
 
 | # | Pendiente | Tipo | Etapa (§5) |
 |---|---|---|---|
-| 1 | Revisión autoral de este paquete P0 y decisiones D-P0-1…D-P0-6 (§10) | decisión | R1 |
+| 1 | Revisión autoral de este paquete P0 y decisiones D-P0-2…D-P0-8 (§10; D-P0-1 decidida el 2026-12-01) | decisión | R1 |
 | 2 | Correcciones de guías EN/ES, índice, README y manual de operaciones ([plan §3](geocedg_1_2_3_release_operations_plan.md#3-candidato-de-release-cambios-preparados)); no se aplican en P0 porque esos ficheros son rutas de impacto de selecciones `PHASE` y se verificarán una sola vez junto con el cambio de versión | documentación ejecutable | R2 |
 | 3 | Versión `1.2.3` y fecha designada por el autor en `package.yml` y sus pines | metadatos | R2 |
 | 4 | Reparación de D-INFRA (dos líneas de pines), si el autor la autoriza (D-P0-2) | infraestructura | R2 |
@@ -88,7 +89,7 @@ distintas de `SPLINE` 2D, actualización dinámica de aproximaciones, sustituci�
 | A.2/A.3 DXF-BATCH-N0/S0 | candidato bloqueado en DB-25 | superado por S0-R3, N1 y la adopción N2 (`771c45aa`), antecesores de `main` | completado y publicado |
 | A.4 ROADMAP-1.2.3 | `PLANNING SEQUENCE — AUTHOR APPROVED` | sólo en ramas locales; incorporado a esta línea por fusión (§9) | aprobado como planificación; publicación pendiente con P0 |
 | B.0 S0-R3, B.1 adopción, B.2 implementación | planificados | DXF-BATCH `CLOSED: DOCUMENTARY CLOSEOUT COMPLETED UNDER THE AUTHOR'S AUTHORIZATION OF 2026-12-01`, D-CHK corregido, publicado en `b834585f` | completado y publicado |
-| C.1 integración y baseline | planificado | satisfecho por `main` publicado: todos los incrementos aprobados están integrados y verificados sobre `ed35b4e8`; no se repite ninguna campaña. Queda la decisión de contenido D-123-1 (= D-P0-1) | necesario: sólo la decisión |
+| C.1 integración y baseline | planificado | satisfecho por `main` publicado: todos los incrementos aprobados están integrados y verificados sobre `ed35b4e8`; no se repite ninguna campaña. De D-123-1 (= D-P0-1), el autor decidió el 2026-12-01 aplazar el endurecimiento de pruebas de DXF-BATCH a después de 1.2.3 (§6.2); el contenido es el de §2 y se cierra en R1 | necesario: sólo el cierre del contenido (R1) |
 | D.1 guías y ayuda | planificado | guías ya documentan RC, EXP, DXF1, UX-R1 y DXF-BATCH; quedan cuatro clases de afirmaciones obsoletas (plan §3) | necesario (R2) |
 | D.2 revisión legal y de composición | planificado | delta `v1.2.2..b834585f`: sin cambios de dependencias, `LICENSES/`, `NOTICE.md`, `THIRD_PARTY.md`, `packaging/` ni `tools/release/`; cambian `assets-manifest.yml` (tres iconos U2-R1), seis ficheros de idioma heredados (+21/−3 líneas de cadenas GeoCeDG) y `build.gradle.kts` de Desktop (heap de `checkstyleTest`, sólo pruebas) | necesario (R2), ligero |
 | D.3 versión 1.2.3 | planificado | sin hacer; versión `1.2.2`, fecha `2026-11-22` | necesario (R2) |
@@ -129,9 +130,9 @@ hay decisión autoral se dice.
 
 | Deuda | Impacto en 1.2.3 | Decisión vigente | Verificación pendiente | Responsable / fase |
 |---|---|---|---|---|
-| D-PKG-VERIFY: lanzador empaquetado del verificador O1-B sin prueba registrada | **PB** | «obligatoria antes del cierre de packaging de 1.2.3» (autor, anexo C pt. 2 del [registro de cierre](pre_g9b_maint_a_dxf_batch_closeout_record.md)) | sí: prueba focal del plan §5 sobre el `GeoCeDG.exe` NC real | R2 |
+| D-PKG-VERIFY: lanzador empaquetado del verificador O1-B sin prueba registrada | **PB** | «obligatoria antes del cierre de packaging de 1.2.3» (autor, anexo C pt. 2 del [registro de cierre](pre_g9b_maint_a_dxf_batch_closeout_record.md)); D-P0-1 no la aplaza (condición 6) | sí: prueba focal del plan §5 sobre el `GeoCeDG.exe` NC real | R2 |
 | D-INFRA: pin obsoleto de `assets-manifest.yml` | **PB condicional**: el cambio de versión modifica el mismo catálogo de contratos estáticos, cuyo cambio exige `INFRA_UNIT`; sin reparación, `INFRA_UNIT` seguirá `REJECTED` | «aplazada, visible; corrección de mantenimiento propia» (registro de cierre §9.1); sin decisión sobre la reparación | sí: `INFRA_UNIT` tras la reparación | R2, si el autor la autoriza (D-P0-2) |
-| Endurecimiento de pruebas de DXF-BATCH: D-BT27, D-BT41, D-BT42, D-BT46, D-BT51, D-PARTIAL, D-FOCAL, D-N6, D-TOKEN | **RB según el texto del registro**; ninguna garantía esencial comprometida | aplazamientos aprobados por el autor (anexo C); el registro de cierre §7.1 añade que la fase «deberá completarse antes de cerrar la consolidación 1.2.3» (registrado en el cierre completado bajo la autorización del anexo C; no es texto literal del autor) | sí: pruebas registradas | **contradicción material con el encargo P0 §7** ([anexo A](#anexo-a--encargo-p0-del-autor-texto-literal): «No ampliar la versión con mantenimiento no imprescindible»): decisión D-P0-1 |
+| Endurecimiento de pruebas de DXF-BATCH: D-BT27, D-BT41, D-BT42, D-BT46, D-BT51, D-PARTIAL, D-FOCAL, D-N6, D-TOKEN | **DF, posterior a la publicación de 1.2.3**; no bloquea el release salvo por la condición de parada de §6.2 | **decisión autoral D-P0-1 (2026-12-01, [anexo B](#anexo-b--decisión-autoral-d-p0-1-texto-literal))**: aplazamiento hasta después de la publicación de 1.2.3. Modifica expresamente la fase «consolidación 1.2.3» que fijan el registro de cierre §7.1, §9.2 y §11.3, que se conserva sin reescribir. Los aplazamientos y condiciones del anexo C siguen vigentes; los cinco casos críticos siguen `P` | sí, en el incremento posterior: pruebas registradas (§6.2) | backlog posterior a 1.2.3 (§6.2); no se inicia automáticamente |
 | D-MEM-PHYS: memoria física conjunta de las dos JVM sin caracterizar | DF | deuda de caracterización (anexo B pt. 2); fase registrada «próximo incremento que toque la admisión, o antes del empaquetado de 1.2.3» (§11.3); el encargo P0 §7 dice «No reabrir la caracterización salvo que el packaging real identifique un defecto material» | observación en el smoke empaquetado (OOM del verificador) | elección de fase: decisión D-P0-7 |
 | D-MEM: admisión conservadora (falsos rechazos ≤ ~800 MiB) | AL | modelo aprobado provisionalmente (anexo B pt. 2) | no | notas del release |
 | D-O9: ~4,2 s por edición del Protocolo con 13 601 filas | AL de hecho, DF formal | aplazada, deuda independiente ([registro O9](pre_g9b_maint_a_dxf_batch_o9_protocol_edit_cost_record.md)) | no | notas del release |
@@ -172,6 +173,51 @@ Ninguna deuda descubre un defecto de producto demostrado en `b834585f`.
   documental); mínimo `STATIC` + `INFRA_UNIT`, que debería pasar a `ACCEPTED` por primera vez desde
   `f99a9978`. No se ha ejecutado ninguna campaña para esta deuda.
 
+### 6.2 Backlog posterior a 1.2.3: endurecimiento de pruebas de DXF-BATCH (D-P0-1)
+
+Decisión del autor del 2026-12-01 ([anexo B](#anexo-b--decisión-autoral-d-p0-1-texto-literal)): el
+endurecimiento adicional de pruebas de DXF-BATCH se aplaza hasta después de la publicación de GeoCeDG
+1.2.3. Esa decisión sustituye, sólo en su condición temporal, la fase «endurecimiento de pruebas de
+DXF-BATCH en la consolidación 1.2.3» del [registro de cierre](pre_g9b_maint_a_dxf_batch_closeout_record.md)
+(§7.1, §9.2 y §11.3). El registro de cierre no se reescribe y sus decisiones originales no cambian.
+Desde esta decisión, la fase vigente es la de esta sección.
+
+Aplicación de sus condiciones:
+
+1. **Obligaciones y evidencia:** se conservan íntegras en el registro de cierre (obligación literal,
+   evidencia, cobertura pendiente, riesgo y condiciones de reapertura completas en §7.1; deuda en
+   §9.2). BT-27, 41, 42, 46 y 51 siguen parcialmente cubiertos (`P`) en la
+   [matriz de validación](pre_g9b_maint_a_dxf_batch_validation_matrix.md), y ninguno se declara `PASS`.
+2. **Documentos normativos:** este registro, el [plan operativo](geocedg_1_2_3_release_operations_plan.md),
+   una fila de revisión de la matriz de validación y una entrada aditiva del roadmap. Los registros
+   históricos no se tocan.
+3. **Backlog:** la tabla siguiente.
+4. **Sin arranque automático:** publicar 1.2.3 no inicia este incremento. Su identificador, alcance y
+   verificación se fijarán al planificarlo, y su ejecución exige la autorización del autor según el
+   roadmap vigente.
+5. **Parada:** si durante el empaquetado o el smoke de 1.2.3 aparece un defecto material de
+   atomicidad, identidad, Undo/Redo, cancelación, rollback, persistencia, aislamiento o integridad
+   documental, se detiene el cierre de la versión y se reevalúa con el autor la obligación afectada
+   ([plan](geocedg_1_2_3_release_operations_plan.md) §1.5).
+6. **Lo que no se aplaza:** D-PKG-VERIFY y las comprobaciones que demuestran que el paquete 1.2.3
+   funciona (plan §5).
+
+| Deuda | Prueba aplazada | Riesgo residual (registro de cierre) | Condiciones de reapertura (texto completo en el registro de cierre) |
+|---|---|---|---|
+| D-BT27 | registrar como pruebas las seis variantes de la validación focal de BT-27 y una costura que aísle los operandos de aplicabilidad y de número de objetos | bajo; condición del autor verificada (seis defectos inyectados, todos con el rollback completo) | cambio en `GeoCeDGDxfBatchTransaction.slice`, `DxfReferenceConversionService.createForBatch`, `BSplinePersistenceSelfCheck` o la aplicabilidad de la procedencia; curva confirmada indefinida, no `APPLICABLE`, con datos, digest, bloque o número de objetos distintos de los previstos; fallo de verificación sin rollback completo (§7.1) |
+| D-BT41 | prueba de extremo a extremo con un almacén real retenido en la barrera, con una costura de prueba en `GeoCeDGUndoManager` | bajo tras la revisión; peor efecto: perder el paso de Deshacer de la acción anterior, no el documento | cambio en la contabilidad de `GeoCeDGUndoManager` (`storeUndoInfo`, `onStoreUndo`, `isQuiescent`), en la sincronización de `UndoManagerD.doStoreUndoInfo` o en el orden de `GeoCeDGDxfBatchTransaction.begin`; un paso de Deshacer anterior perdido, duplicado o absorbido tras un lote (§7.1) |
+| D-BT42 | tarea real retenida más allá del aplazamiento y su aterrizaje (costura de D-BT41) | bajo; el rechazo antes de mutar está probado | las de D-BT41; cambio de `STORE_DEFERRAL_MS` o del número de aplazamientos (§7.1) |
+| D-BT46 | almacén tardío retenido en un documento con distribución de controles y estados nativos | bajo; las dos mitades están probadas por separado | cambio de `ControlLayoutFileState` o de la restauración (contrato §12.8); restauración incompleta observada en un documento con distribución (§7.1) |
+| D-BT51 | inyección del fallo de `createUndoState` de un almacén caduco y comprobación de `degraded` y de la bandera de guardado (costura propia o decisión del autor sobre un cambio heredado) | bajo; el contrato lo califica de hipotético y la contabilidad lleva al camino seguro | fallo de `createUndoState` observado en uso; cambio en la contabilidad de `GeoCeDGUndoManager` o en `doStoreUndoInfo` (§7.1) |
+| D-PARTIAL | regresiones negativas (sensibilidad) de BT-33, 36, 39, 52, 56, 61, 67 y 69 | bajo; el comportamiento está afirmado | el registro de cierre no fija condiciones propias; rige la parada del punto 5 |
+| D-FOCAL | registrar como pruebas las sondas del cierre (§4, §7.1, BT-62/P5, mensaje 2.1 EN/ES) | ninguno para el candidato; sin protección frente a regresiones futuras | ídem |
+| D-N6 | corregir el oráculo de archivos temporales de Undo, que mira el directorio compartido | sólo pruebas: un archivo ajeno podría dar un falso positivo | ídem |
+| D-TOKEN | que una porción descartada del lote abierto tras un cambio forzado del token termine en rollback | inalcanzable con la guarda de un lote por documento | ídem |
+
+Queda también en este backlog la carencia «sin prueba registrada» de BT-74 que persista tras
+D-PKG-VERIFY: la comprobación del paquete se hace en R2, y su registro como prueba pertenece a este
+endurecimiento (plan §5.2).
+
 ## 7. Riesgos de release
 
 | Riesgo | Mitigación prevista |
@@ -180,7 +226,7 @@ Ninguna deuda descubre un defecto de producto demostrado en `b834585f`.
 | La actualización sobre una instalación 1.2.2 (mismo `upgrade_uuid`) afecta a la instalación del autor | entorno decidido por el autor (D-P0-6); nunca se desinstala la instalación real sin decisión |
 | Ruta larga del worktree para WiX | precedente: unidad `subst` para construir; `PACKAGING` desde la ruta real |
 | Correcciones de guías rompen pines de pruebas de guía | se verifican una vez con el cambio de versión (selecciones que contienen `docs/user`) |
-| El encargo P0 y el registro de cierre de DXF-BATCH discrepan sobre el endurecimiento de pruebas | decisión D-P0-1 antes de R2 |
+| Con el endurecimiento de pruebas aplazado (D-P0-1), el empaquetado o el smoke revelan un defecto material de atomicidad, identidad, Undo/Redo, cancelación, rollback, persistencia, aislamiento o integridad documental | parada del cierre de 1.2.3 y reevaluación con el autor de la obligación afectada (§6.2, condición 5) |
 | Composición NC: cadenas GeoCeDG en ficheros de idioma heredados y texto de estado de los iconos | revisión factual en R2 con `tools/release/licensing-impact-delta.ps1`; sin conclusiones jurídicas |
 | Mensajes del manifiesto de construcción heredados («FINAL AUTHOR/LEGAL REVIEW REQUIRED», baseline fija) | se registran como hechos; no se cambia `tools/release/` sin autorización |
 
@@ -218,10 +264,12 @@ la baseline editorial la decide el autor.
 | Commit | Cambio |
 |---|---|
 | `2f8582055549ddfa4ef0874d2bccae644c54dff2` (árbol `a3cc8200e34527af942c239f54cfc7b820d49462`) | fusión `--no-ff` de `integration/pre-g9b-maint-gate-a` (`9970efd4`): incorpora el [plan A–E](../architecture/geocedg_1_2_3_program_plan_candidate.md), los informes [coordinado](pre_g9b_gate_a_1_2_3_coordinated_report.md) y de [resolución focal](pre_g9b_gate_a_1_2_3_focal_resolution_report.md) de la puerta A y sus dos entradas del roadmap del 2026-11-27, únicos contenidos exclusivos de esas ramas (el mensaje del commit dice por error «four»). Conflicto del final del roadmap resuelto en orden de fecha: las 79 líneas de las entradas son idénticas byte a byte a las de `f2d61a745e`; se añadió sólo el salto de línea que faltaba a su última línea (fin de fichero en el origen) y la línea en blanco separadora. Los documentos conservan el estado de su fecha |
-| commit de este registro | este registro; el [plan operativo](geocedg_1_2_3_release_operations_plan.md); filas de cabecera del roadmap (versión documental, fecha, `main` publicado, última fase cerrada y ejecutada, estado actual, siguiente puerta) con el patrón «Anterior:»; entrada aditiva del roadmap del 2026-12-01 que inscribe las publicaciones de `a59f1faf` y `b834585f` |
+| `400758cf1b27d15ee38dabec349234a155d003c7` y su descendiente `125cfdfa8e12c97ca4ee2045fca5585092a51083` (correcciones de la revisión independiente) | este registro; el [plan operativo](geocedg_1_2_3_release_operations_plan.md); filas de cabecera del roadmap (versión documental, fecha, `main` publicado, última fase cerrada y ejecutada, estado actual, siguiente puerta) con el patrón «Anterior:»; entrada aditiva del roadmap del 2026-12-01 que inscribe las publicaciones de `a59f1faf` y `b834585f` |
+| descendiente de `125cfdfa` con la decisión D-P0-1 | anexo B (texto literal); §3, §4, §6, §6.2, §7, §10 y §11 de este registro; plan operativo §1.5, §2, §5.2, §8.1 y anexo A; fila «Revisión 16» de la [matriz de validación de DXF-BATCH](pre_g9b_maint_a_dxf_batch_validation_matrix.md), que no cambia ningún caso; fila «Siguiente puerta» del roadmap y entrada aditiva del 2026-12-01 sobre D-P0-1 |
 
 No se tocan código, pruebas, guías, especificaciones, ADR, contratos de verificación, `package.yml`,
-la versión, registros históricos ni el libro.
+la versión, registros históricos ni el libro. La matriz de validación es un documento vivo con su
+propia tabla de revisiones, y sólo recibe una fila nueva.
 
 `GUIDE_IMPACT` heredado: RC, EXP, DXF1, UX-R1 e I1 de DXF-BATCH declararon `UPDATE`; O1-B queda
 cubierto por I1 (guía §11.12); S6 y D-CHK no tienen efecto visible (`NONE`). P0 no reescribe esos
@@ -231,7 +279,7 @@ registros.
 
 | Id | Decisión | Recomendación del coordinador |
 |---|---|---|
-| D-P0-1 | Contenido de 1.2.3 y endurecimiento de pruebas de DXF-BATCH: (a) completarlo antes del release, como dice el registro de cierre §7.1; (b) reasignarlo a un incremento posterior a 1.2.3, conservando las deudas y sus condiciones de reapertura | (b): la versión publica código ya verificado; las condiciones de BT-27/BT-41 se verificaron y ninguna deuda compromete una garantía esencial |
+| D-P0-1 | Contenido de 1.2.3 y endurecimiento de pruebas de DXF-BATCH: (a) completarlo antes del release, como dice el registro de cierre §7.1; (b) reasignarlo a un incremento posterior a 1.2.3, conservando las deudas y sus condiciones de reapertura | **Decidida por el autor el 2026-12-01: (b), con seis condiciones** ([anexo B](#anexo-b--decisión-autoral-d-p0-1-texto-literal)); aplicada en §6 y §6.2 |
 | D-P0-2 | En el commit del cambio de versión (R2): (a) reparación de D-INFRA (dos líneas de pines); (b) estado de redistribución de los cinco iconos «pending author review» de `assets-manifest.yml` (tres de U2-R1, dos de R6-plus-E2), con el texto literal que el autor decida, sin fecha inferida; (c) corrección del ejemplo de orden de `geocedg/specs/packaging/windows-packaging.md` línea 146 (especificación) | autorizar (a) y (c); (b) sólo con decisión autoral expresa sobre esas obras |
 | D-P0-3 | Fecha de versión de 1.2.3 | la designa el autor al congelar el candidato |
 | D-P0-4 | `FINAL` para 1.2.3 | no autorizar: `CORE + FOCUSED` es la regla ordinaria y D-CU2 impide hoy refrescar `final.desktop` |
@@ -251,8 +299,9 @@ ningún resultado productivo se atribuye a los commits de P0.
 | Commit | Resultado |
 |---|---|
 | `400758cf1b27d15ee38dabec349234a155d003c7` (árbol `181bf71d6748b43816611563ae114f6bf5bbb956`), primera versión de este registro | `STATIC` `verification-80ad7f0af14b451b86d23fa8024a5052` `ACCEPTED / COMPLETE`, `result_hash` `d4cf1629…`, sólo los diagnósticos permanentes (`diagnostic.governance` `DIAGNOSTIC_FINDING`, `diagnostic.historical-consistency` `DIAGNOSTIC_UNAVAILABLE`); `documentary-descendant` frente a `ed35b4e8`: `DOCUMENTARY_ONLY` |
-| Revisión independiente de `400758cf` (agente nuevo, sólo lectura) | ninguna violación de autoridad ni aprobación atribuida; un error de hecho (número de entradas del roadmap fusionadas) y quince correcciones de precisión, todas aplicadas en el descendiente que contiene esta tabla |
-| descendiente con las correcciones | lo informa la entrega del coordinador; este registro no cita su propia identidad |
+| Revisión independiente de `400758cf` (agente nuevo, sólo lectura) | ninguna violación de autoridad ni aprobación atribuida; un error de hecho (número de entradas del roadmap fusionadas) y quince correcciones de precisión, todas aplicadas en `125cfdfa` |
+| `125cfdfa8e12c97ca4ee2045fca5585092a51083` (árbol `261aa60571939095ec910a7794befdd95643ae7b`), descendiente con las correcciones | `STATIC` `verification-a9f0063a50564db8be1e5c0a9dac2fbf` `ACCEPTED / COMPLETE`, `result_hash` `f626726f…`, sólo los diagnósticos permanentes; `documentary-descendant` frente a `ed35b4e8`: `DOCUMENTARY_ONLY` |
+| descendiente con la decisión D-P0-1 | lo informa la entrega del coordinador; este registro no cita su propia identidad |
 
 ## Anexo A — Encargo P0 del autor, texto literal
 
@@ -597,4 +646,28 @@ Después de revisar P0, el autor prevé autorizar una ejecución secuencial:
 `1.2.3 documentation freeze → packaging and packaged smoke → release approval → publication → roadmap and worktree cleanup → book handoff`
 Preparar esta secuencia para que sea breve y no requiera reabrir el diseño del producto.
 Ejecuta ahora P0 y la consolidación documental autorizada. Prioriza el cierre de la versión frente a la ampliación del proyecto.
+```
+
+## Anexo B — Decisión autoral D-P0-1, texto literal
+
+Decisión «GeoCeDG 1.2.3 — Decisión autoral D-P0-1», 2026-12-01, tal como se recibió (pegada en la
+conversación). SHA-256 del texto (UTF-8, LF, sin salto final):
+`003d90b8ce13de1b67d72f5f945603c22ed8b3c18b9a63b4f9b5f8641c2198d0`.
+
+```text
+GeoCeDG 1.2.3 — Decisión autoral D-P0-1
+APRUEBO aplazar el endurecimiento adicional de pruebas de DXF-BATCH hasta después de la publicación de GeoCeDG 1.2.3.
+Esta decisión modifica expresamente la condición temporal de las deudas de validación que exigían completarse antes de cerrar la consolidación 1.2.3.
+Condiciones:
+
+1. Conservar íntegramente las obligaciones y la evidencia ya registrada. Los casos parcialmente cubiertos siguen siendo parciales.
+2. Actualizar los documentos normativos afectados para eliminar la contradicción, sin reescribir los registros históricos ni alterar sus decisiones originales.
+3. Registrar las pruebas aplazadas en el backlog posterior a 1.2.3, con su riesgo residual y sus condiciones de reapertura.
+4. No iniciar automáticamente ese endurecimiento tras publicar 1.2.3: su ejecución requerirá planificación y autorización según el roadmap vigente.
+5. Si durante packaging o smoke aparece un defecto material de atomicidad, identidad, Undo/Redo, cancelación, rollback, persistencia, aislamiento o integridad documental, detener el cierre y reevaluar la obligación afectada.
+6. Esta decisión no aplaza D-PKG-VERIFY ni las comprobaciones necesarias para demostrar que el paquete 1.2.3 funciona correctamente.
+
+AUTORIZO incorporar D-P0-1 a la consolidación documental P0, ejecutar exclusivamente las verificaciones que correspondan a esos cambios y preparar el cierre de P0 para revisión autoral.
+No autoriza todavía packaging, publicación, FINAL, limpieza de worktrees ni G9B.
+Mantener como siguiente objetivo la ejecución ágil de packaging y publicación de 1.2.3, sin ampliaciones funcionales.
 ```
