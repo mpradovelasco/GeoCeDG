@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Carácter | Plan operativo preparado en `GEOCEDG-1.2.3-P0`. **No autoriza ninguna etapa**: cada una exige la autorización expresa del autor que se indica. Reutiliza los mecanismos oficiales; no crea herramientas |
-| Estado consolidado | [registro de estado 1.2.3](geocedg_1_2_3_consolidated_status_record.md) (contenido, deudas, decisiones D-P0-1…8) |
+| Estado consolidado | [registro de estado 1.2.3](geocedg_1_2_3_consolidated_status_record.md) (contenido, deudas, decisiones D-P0-1…9) |
 | Autoridades | [`AGENTS.md`](../../AGENTS.md) §7, §8.1 y §14; [niveles de verificación](../../geocedg/specs/operations/verification-levels.md); [contrato de empaquetado](../../geocedg/specs/packaging/windows-packaging.md); [`package.yml`](../../packaging/windows/package.yml); [registros de release](../releases/README.md); [PROFILE NC](../licensing/geocedg_profile_nc.md); [manual de operaciones](../developer/geocedg_operations_manual.md) |
 | Precedentes | 1.2.1: cambio de versión `4267cff35`, `STATIC` + `PACKAGING`. 1.2.2: cambio de versión `b2c5aad355`, candidato `a6562fa30` con `STATIC`, `PHASE`, `INTEGRATION` y `PACKAGING`, descendiente documental etiquetado `1b54ff95d`, registro posterior `f80f0e9b0` ([autorización 1.2.2](geocedg_1_2_2_publication_authorization_record.md), [evidencia de cierre](geocedg_1_2_2_closing_evidence.md)) |
 
@@ -33,7 +33,7 @@
 ## 2. R1 — congelación documental (`GEOCEDG-1.2.3-FREEZE`)
 
 - **Entrada:** revisión autoral de P0.
-- **Trabajo:** registrar las decisiones D-P0-2…8 (instrucción autoral literal en un registro de
+- **Trabajo:** registrar las decisiones D-P0-2…9 (instrucción autoral literal en un registro de
   decisiones, descendiente documental de la cabeza de P0, sólo `STATIC`). D-P0-1 ya está registrada
   en P0 (registro de estado, anexo B).
 - **Salida:** contenido de 1.2.3 cerrado; base del candidato de release = esa cabeza documental.
@@ -147,9 +147,9 @@ memoria física conjunta (D-MEM-PHYS) se trata según D-P0-7.
 
 Residual declarado: la sonda se ejecuta fuera del árbol y no es una prueba registrada. Satisface la
 obligación de comprobar el paquete de 1.2.3 antes del cierre del empaquetado, pero no cierra la
-carencia «sin prueba registrada» de BT-74; registrarla como prueba pertenece al endurecimiento de
-pruebas de DXF-BATCH, aplazado a después de 1.2.3 por D-P0-1 (registro de estado §6.2). D-P0-1 no
-aplaza esta comprobación del paquete (condición 6).
+carencia «sin prueba registrada» de BT-74. Esa carencia forma parte de D-PKG-VERIFY, que D-P0-1 no
+aplaza (condición 6), y no es una de las deudas de endurecimiento aplazadas (registro de estado
+§6.2). Si queda tras esta prueba, su destino lo decide el autor (D-P0-9).
 
 **5.3 Instalación y actualización** en el entorno que decida el autor (D-P0-6): instalar el MSI o EXE NC
 de 1.2.2 publicado; crear y guardar un documento; actualizar con el de 1.2.3 (mismo `upgrade_uuid`);
@@ -247,7 +247,7 @@ autoriza nada por sí mismo.
 GeoCeDG — 1.2.3-R1/R2. Congelación documental, empaquetado y smoke del producto empaquetado
 
 AUTORIZO:
-1. Registrar mis decisiones sobre P0 (D-P0-2…D-P0-8; D-P0-1 ya está registrada) en un
+1. Registrar mis decisiones sobre P0 (D-P0-2…D-P0-9; D-P0-1 ya está registrada) en un
    descendiente documental de la cabeza de P0 <SHA exacto>, con STATIC.
 2. Crear release/geocedg-1.2.3 desde ese descendiente y aplicar los commits A y B del plan
    operativo §3, con versión 1.2.3 y fecha de versión <AAAA-MM-DD>; [con / sin] la reparación de

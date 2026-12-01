@@ -5373,20 +5373,22 @@ Referencias: [registro de estado](../validation/geocedg_1_2_3_consolidated_statu
 ## 2026-12-01 — GeoCeDG 1.2.3-P0: decisión autoral D-P0-1
 
 Registro aditivo por la decisión «GeoCeDG 1.2.3 — Decisión autoral D-P0-1» (2026-12-01). No altera
-fechas, aprobaciones ni resultados anteriores.
+fechas, aprobaciones ni resultados anteriores. Actualiza la viñeta «Deudas» de la entrada anterior del
+mismo día, que dejaba el endurecimiento pendiente de D-P0-1.
 
 - **Decisión:** el endurecimiento adicional de pruebas de DXF-BATCH (D-BT27, D-BT41, D-BT42, D-BT46,
   D-BT51, D-PARTIAL, D-FOCAL, D-N6 y D-TOKEN) se aplaza hasta después de la publicación de GeoCeDG
-  1.2.3. Modifica expresamente la fase «consolidación 1.2.3» del registro de cierre de DXF-BATCH, que
+  1.2.3. Modifica expresamente la fase «consolidación 1.2.3» del registro de cierre de DXF-BATCH; el registro
   se conserva sin reescribir.
-- **Conservado:** obligaciones, evidencia y condiciones de reapertura; BT-27, 41, 42, 46 y 51 siguen
-  parciales. Las pruebas aplazadas se inscriben en el backlog posterior a 1.2.3 y no se inician
+- **Conservado:** obligaciones, evidencia y condiciones de reapertura; los casos parciales,
+  entre ellos BT-27, 41, 42, 46 y 51, siguen parciales. Las pruebas aplazadas se inscriben en el backlog posterior a 1.2.3 y no se inician
   automáticamente: su ejecución exige planificación y autorización según este roadmap.
 - **Parada:** un defecto material de atomicidad, identidad, Undo/Redo, cancelación, rollback,
   persistencia, aislamiento o integridad documental observado en el empaquetado o el smoke detiene el
-  cierre de 1.2.3 y obliga a reevaluar la obligación afectada. D-PKG-VERIFY no se aplaza.
+  cierre de 1.2.3 y obliga a reevaluar la obligación afectada. D-PKG-VERIFY y las comprobaciones de que el paquete 1.2.3
+  funciona no se aplazan.
 - **Estado:** `GEOCEDG-1.2.3-P0 — DOCUMENTARY CONSOLIDATION CANDIDATE — READY FOR AUTHOR REVIEW`, con
-  D-P0-2 a D-P0-8 pendientes. Sin empaquetado, publicación, `FINAL`, limpieza ni G9B;
+  D-P0-2 a D-P0-9 pendientes. Sin empaquetado, publicación, `FINAL`, limpieza ni G9B;
   `selfApproved=false`.
 
 Referencias: [registro de estado](../validation/geocedg_1_2_3_consolidated_status_record.md) §6.2 y
