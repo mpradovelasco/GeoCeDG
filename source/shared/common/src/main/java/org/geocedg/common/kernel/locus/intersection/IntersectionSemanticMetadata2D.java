@@ -217,7 +217,14 @@ public final class IntersectionSemanticMetadata2D {
 		/** The cells of the conditioned evidence that a resolution used (section 6.5). */
 		CONDITIONED_EVIDENCE_USED,
 		/** The reuse guard of a branch-frame token failed: the token is withheld. */
-		BRANCH_FRAME_TOKEN_WITHHELD
+		BRANCH_FRAME_TOKEN_WITHHELD,
+		/**
+		 * A sample whose locus evaluation failed computationally inside a certified component
+		 * was replaced by a valid sample of the same open interval (GeoCeDG 1.2.4, D-CU2,
+		 * correction B-1). The replacement is a sampling choice: it establishes neither a root
+		 * nor coverage.
+		 */
+		INVALID_SAMPLE_RECOVERED
 	}
 
 	private IntersectionSemanticMetadata2D() {

@@ -19,6 +19,7 @@ import org.geocedg.common.kernel.locus.LocusBranch2D;
 import org.geocedg.common.kernel.locus.LocusEvaluation2D;
 import org.geocedg.common.kernel.locus.LocusInterval2D;
 import org.geocedg.common.kernel.locus.LocusPoint2D;
+import org.geocedg.common.kernel.locus.LocusSemanticMetadata2D.EvaluationStatus;
 import org.geocedg.common.kernel.locus.LocusSemanticMetadata2D.NumericGuarantee;
 import org.geocedg.common.kernel.locus.intersection.IntersectionSemanticMetadata2D.Completeness;
 import org.geocedg.common.kernel.locus.intersection.IntersectionSemanticMetadata2D.CompletenessMethod;
@@ -81,6 +82,7 @@ public final class ExtendedTargetIntersectionCapability2D
 		ArrayList<String> unsampledComponents = new ArrayList<>();
 		boolean[] invalidTargetObserved = {false};
 		boolean[] nonIsolatedZeroRun = {false};
+		int[] recoveredSamples = {0};
 		for (LocusBranch2D branch : context.getDefinition().getBranches()) {
 			List<LocusInterval2D> components = branch.getSearchIntervals();
 			for (int componentIndex = 0;
@@ -91,7 +93,7 @@ public final class ExtendedTargetIntersectionCapability2D
 				// covered, and no root or absence of roots is claimed on it.
 				(isolateComponent(context, branch.getBranchKey(), componentKey,
 						components.get(componentIndex), roots,
-						invalidTargetObserved, nonIsolatedZeroRun, certified)
+						invalidTargetObserved, nonIsolatedZeroRun, recoveredSamples, certified)
 								? examinedComponents : unsampledComponents).add(componentKey);
 			}
 		}
@@ -102,6 +104,9 @@ public final class ExtendedTargetIntersectionCapability2D
 						+ "but does not prove exhaustive component coverage"));
 		if (!unsampledComponents.isEmpty()) {
 			diagnostics.add(unsampledDiagnostic(unsampledComponents));
+		}
+		if (recoveredSamples[0] > 0) {
+			diagnostics.add(recoveredDiagnostic(recoveredSamples[0]));
 		}
 		if (invalidTargetObserved[0]) {
 			diagnostics.add(new IntersectionDiagnostic2D(
@@ -189,12 +194,50 @@ public final class ExtendedTargetIntersectionCapability2D
 						+ "on it");
 	}
 
+	/**
+	 * The typed notice of correction B-1 (GeoCeDG 1.2.4, D-CU2): computational evaluation
+	 * failures inside certified components were replaced by valid samples.
+	 */
+	static IntersectionDiagnostic2D recoveredDiagnostic(int count) {
+		return new IntersectionDiagnostic2D(DiagnosticCode.INVALID_SAMPLE_RECOVERED,
+				count + " sample(s) whose locus evaluation failed computationally inside a "
+						+ "certified component were replaced by valid samples of the same open "
+						+ "interval; the replacement is a sampling choice and establishes "
+						+ "neither a root nor coverage");
+	}
+
+	/**
+	 * Correction B-1 (GeoCeDG 1.2.4, D-CU2): replaces a failed sample by the first valid probe
+	 * of {@link IntersectionCapabilityContext2D#recoveryProbes}, each probe charged to the query
+	 * budget as one isolation subdivision and one semantic evaluation. A probe that fails for
+	 * any other reason than a computational failure (outside the existence domain, an undefined
+	 * target) ends the search: it is a barrier, and the sample stays failed.
+	 *
+	 * @return the valid replacement, or {@code null}
+	 */
+	private static Sample recover(IntersectionCapabilityContext2D context, String branchKey,
+			LocusInterval2D component, double failed, double low, double high,
+			boolean[] invalidTargetObserved) {
+		for (double probe : context.recoveryProbes(branchKey, component, failed, low, high)) {
+			context.getInstrumentation().recordIsolationSubdivision(1);
+			Sample sample = sample(context, branchKey, probe, invalidTargetObserved);
+			if (sample.isFinite()) {
+				return sample;
+			}
+			if (!sample.computationalFailure) {
+				return null;
+			}
+		}
+		return null;
+	}
+
 	/** @return whether the component was examined; {@code false} leaves it uncovered */
 	private static boolean isolateComponent(
 			IntersectionCapabilityContext2D context, String branchKey,
 			String componentKey, LocusInterval2D component,
 			List<LocalizedRoot> roots, boolean[] invalidTargetObserved,
-			boolean[] nonIsolatedZeroRun, ResidualJetSource2D certified) {
+			boolean[] nonIsolatedZeroRun, int[] recoveredSamples,
+			ResidualJetSource2D certified) {
 		// A neighbour of an excluded arc end is sampled on the component's own side: its
 		// canonical form must not round onto the parameter that the two ends share. Without
 		// such a neighbour the component is not sampled at all.
@@ -232,10 +275,25 @@ public final class ExtendedTargetIntersectionCapability2D
 		int zeroRun = 0;
 		List<Double> semanticGrid = semanticGrid(context, branchKey, lower,
 				upper, subdivisions);
+		boolean recoverable = context.isRecoverableFailure(branchKey, component,
+				EvaluationStatus.EVALUATION_FAILED);
 		for (int index = 0; index < semanticGrid.size(); index++) {
 			double parameter = semanticGrid.get(index);
 			Sample current = sample(context, branchKey, parameter,
 					invalidTargetObserved);
+			// B-1 (GeoCeDG 1.2.4, D-CU2): an interior sample whose evaluation failed only
+			// computationally inside a certified component is replaced, when possible, by a
+			// valid sample strictly between its grid neighbours. End samples are never moved.
+			if (!current.isFinite() && current.computationalFailure && recoverable
+					&& index > 0 && index + 1 < semanticGrid.size()) {
+				Sample replacement = recover(context, branchKey, component, parameter,
+						semanticGrid.get(index - 1), semanticGrid.get(index + 1),
+						invalidTargetObserved);
+				if (replacement != null) {
+					current = replacement;
+					recoveredSamples[0]++;
+				}
+			}
 			samples.add(current);
 			if (index > 0) {
 				context.getInstrumentation().recordIsolationSubdivision(1);
@@ -272,7 +330,8 @@ public final class ExtendedTargetIntersectionCapability2D
 				if (previous.isFinite()
 						&& oppositeSigns(previous.level, current.level)) {
 					Refinement refined = refineSignChange(context, branchKey,
-							previous, current, invalidTargetObserved);
+							component, recoverable, previous, current,
+							invalidTargetObserved, recoveredSamples);
 					if (refined.valid && acceptable(context, refined.best)) {
 						roots.add(new LocalizedRoot(branchKey, componentKey,
 								component, refined.best.parameter,
@@ -349,7 +408,8 @@ public final class ExtendedTargetIntersectionCapability2D
 
 	private static Refinement refineSignChange(
 			IntersectionCapabilityContext2D context, String branchKey,
-			Sample left, Sample right, boolean[] invalidTargetObserved) {
+			LocusInterval2D component, boolean recoverable, Sample left, Sample right,
+			boolean[] invalidTargetObserved, int[] recoveredSamples) {
 		context.getInstrumentation().recordRefinementStarted();
 		double tolerance = context.getQuery().getPolicy()
 				.getRootParameterTolerance().getValue();
@@ -367,6 +427,16 @@ public final class ExtendedTargetIntersectionCapability2D
 					+ (upper.parameter - lower.parameter) / 2;
 			Sample middle = sample(context, branchKey, middleParameter,
 					invalidTargetObserved);
+			// B-1: the bisection steps off a computational failure inside a certified
+			// component; the bracket stays between two valid samples of opposite signs.
+			if (!middle.isFinite() && middle.computationalFailure && recoverable) {
+				Sample replacement = recover(context, branchKey, component, middleParameter,
+						lower.parameter, upper.parameter, invalidTargetObserved);
+				if (replacement != null) {
+					middle = replacement;
+					recoveredSamples[0]++;
+				}
+			}
 			if (!middle.isFinite()) {
 				return Refinement.invalid();
 			}
@@ -438,13 +508,14 @@ public final class ExtendedTargetIntersectionCapability2D
 		LocusEvaluation2D evaluation = context.evaluate(branchKey, parameter);
 		if (!evaluation.isValid() || evaluation.getPoint() == null
 				|| !finite(evaluation.getPoint())) {
-			return Sample.invalid(parameter);
+			return Sample.invalid(parameter, !evaluation.isValid()
+					&& evaluation.getStatus() == EvaluationStatus.EVALUATION_FAILED);
 		}
 		TargetCandidateEvaluation2D target =
 				context.evaluateCandidateLevel(evaluation.getPoint());
 		if (!target.isEstablished()) {
 			invalidTargetObserved[0] = true;
-			return Sample.invalid(parameter);
+			return Sample.invalid(parameter, false);
 		}
 		Sample sample = new Sample(parameter, target.getLevel().getAsDouble(),
 				target.getCharacteristicScale().getAsDouble(), true);
@@ -703,6 +774,8 @@ public final class ExtendedTargetIntersectionCapability2D
 		private final double level;
 		private final double characteristicScale;
 		private final boolean finite;
+		/** The locus evaluation failed with {@code EVALUATION_FAILED} (B-1 candidate). */
+		private boolean computationalFailure;
 		private double x;
 		private double y;
 
@@ -714,8 +787,10 @@ public final class ExtendedTargetIntersectionCapability2D
 			this.finite = finite;
 		}
 
-		static Sample invalid(double parameter) {
-			return new Sample(parameter, 0, 1, false);
+		static Sample invalid(double parameter, boolean computationalFailure) {
+			Sample sample = new Sample(parameter, 0, 1, false);
+			sample.computationalFailure = computationalFailure;
+			return sample;
 		}
 
 		boolean isFinite() {

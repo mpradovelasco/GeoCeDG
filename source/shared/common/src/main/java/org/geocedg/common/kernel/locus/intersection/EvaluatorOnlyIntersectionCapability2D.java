@@ -17,6 +17,7 @@ import org.geocedg.common.kernel.locus.LocusBranch2D;
 import org.geocedg.common.kernel.locus.LocusEvaluation2D;
 import org.geocedg.common.kernel.locus.LocusInterval2D;
 import org.geocedg.common.kernel.locus.LocusPoint2D;
+import org.geocedg.common.kernel.locus.LocusSemanticMetadata2D.EvaluationStatus;
 import org.geocedg.common.kernel.locus.LocusSemanticMetadata2D.NumericGuarantee;
 import org.geocedg.common.kernel.locus.intersection.IntersectionSemanticMetadata2D.Completeness;
 import org.geocedg.common.kernel.locus.intersection.IntersectionSemanticMetadata2D.CompletenessMethod;
@@ -57,6 +58,7 @@ public final class EvaluatorOnlyIntersectionCapability2D
 		List<IntersectionCandidate2D> candidates = new ArrayList<>();
 		List<String> examinedComponents = new ArrayList<>();
 		List<String> unsampledComponents = new ArrayList<>();
+		int[] recoveredSamples = {0};
 		for (LocusBranch2D branch : context.getDefinition().getBranches()) {
 			List<LocusInterval2D> components = branch.getSearchIntervals();
 			for (int componentIndex = 0; componentIndex < components.size();
@@ -66,7 +68,7 @@ public final class EvaluatorOnlyIntersectionCapability2D
 				// A component without an admissible end sample is not examined: it is not
 				// covered, and no root or absence of roots is claimed on it.
 				(isolateComponent(context, branch, componentKey,
-						components.get(componentIndex), candidates)
+						components.get(componentIndex), candidates, recoveredSamples)
 								? examinedComponents : unsampledComponents).add(componentKey);
 			}
 		}
@@ -81,6 +83,10 @@ public final class EvaluatorOnlyIntersectionCapability2D
 			diagnostics.add(ExtendedTargetIntersectionCapability2D.unsampledDiagnostic(
 					unsampledComponents));
 		}
+		if (recoveredSamples[0] > 0) {
+			diagnostics.add(ExtendedTargetIntersectionCapability2D.recoveredDiagnostic(
+					recoveredSamples[0]));
+		}
 		return new IntersectionCandidateSet2D(Completeness.NOT_ESTABLISHED,
 				CompletenessMethod.NOT_ESTABLISHED,
 				deduplicated.isEmpty() ? GeometryKind.UNRESOLVED
@@ -91,10 +97,34 @@ public final class EvaluatorOnlyIntersectionCapability2D
 				diagnostics);
 	}
 
+	/**
+	 * Correction B-1 (GeoCeDG 1.2.4, D-CU2), as in
+	 * {@link ExtendedTargetIntersectionCapability2D}: the first valid probe of
+	 * {@link IntersectionCapabilityContext2D#recoveryProbes}, each charged as one isolation
+	 * subdivision and one semantic evaluation; a probe that fails for another reason than a
+	 * computational failure ends the search.
+	 *
+	 * @return the valid replacement, or {@code null}
+	 */
+	private static Sample recover(IntersectionCapabilityContext2D context, String branchKey,
+			LocusInterval2D interval, double failed, double low, double high) {
+		for (double probe : context.recoveryProbes(branchKey, interval, failed, low, high)) {
+			context.getInstrumentation().recordIsolationSubdivision(1);
+			Sample sample = sample(context, branchKey, probe);
+			if (sample.isFinite()) {
+				return sample;
+			}
+			if (!sample.computationalFailure) {
+				return null;
+			}
+		}
+		return null;
+	}
+
 	/** @return whether the component was examined; {@code false} leaves it uncovered */
 	private static boolean isolateComponent(IntersectionCapabilityContext2D context,
 			LocusBranch2D branch, String componentKey, LocusInterval2D interval,
-			List<IntersectionCandidate2D> candidates) {
+			List<IntersectionCandidate2D> candidates, int[] recoveredSamples) {
 		// A neighbour of an excluded arc end is sampled on the component's own side: its
 		// canonical form must not round onto the parameter that the two ends share. Without
 		// such a neighbour the component is not sampled at all.
@@ -126,10 +156,24 @@ public final class EvaluatorOnlyIntersectionCapability2D
 				context.getQuery().getPolicy().getWorkBudget()
 						.getMaximumIsolationSubdivisions());
 		List<Sample> samples = new ArrayList<>();
+		boolean recoverable = context.isRecoverableFailure(branch.getBranchKey(), interval,
+				EvaluationStatus.EVALUATION_FAILED);
 		for (int index = 0; index <= subdivisions; index++) {
-			double parameter = index == subdivisions ? upper
-					: lower + (upper - lower) * index / subdivisions;
-			samples.add(sample(context, branch.getBranchKey(), parameter));
+			double parameter = gridParameter(lower, upper, subdivisions, index);
+			Sample current = sample(context, branch.getBranchKey(), parameter);
+			// B-1: an interior computational failure inside a certified component is replaced,
+			// when possible, by a valid sample strictly between its grid neighbours.
+			if (!current.isFinite() && current.computationalFailure && recoverable
+					&& index > 0 && index < subdivisions) {
+				Sample replacement = recover(context, branch.getBranchKey(), interval,
+						parameter, gridParameter(lower, upper, subdivisions, index - 1),
+						gridParameter(lower, upper, subdivisions, index + 1));
+				if (replacement != null) {
+					current = replacement;
+					recoveredSamples[0]++;
+				}
+			}
+			samples.add(current);
 			if (index > 0) {
 				context.getInstrumentation().recordIsolationSubdivision(1);
 			}
@@ -152,7 +196,8 @@ public final class EvaluatorOnlyIntersectionCapability2D
 				if (previous.isFinite() && oppositeSigns(previous.residual,
 						current.residual)) {
 					Sample refined = refineSignChange(context,
-							branch.getBranchKey(), previous, current);
+							branch.getBranchKey(), interval, recoverable, previous, current,
+							recoveredSamples);
 					candidates.add(candidate(branch.getBranchKey(), componentKey,
 							refined.parameter, previous.parameter,
 							current.parameter));
@@ -181,8 +226,14 @@ public final class EvaluatorOnlyIntersectionCapability2D
 		return true;
 	}
 
+	private static double gridParameter(double lower, double upper, int subdivisions,
+			int index) {
+		return index == subdivisions ? upper : lower + (upper - lower) * index / subdivisions;
+	}
+
 	private static Sample refineSignChange(IntersectionCapabilityContext2D context,
-			String branchKey, Sample left, Sample right) {
+			String branchKey, LocusInterval2D interval, boolean recoverable, Sample left,
+			Sample right, int[] recoveredSamples) {
 		context.getInstrumentation().recordRefinementStarted();
 		double tolerance = context.getQuery().getPolicy()
 				.getRootParameterTolerance().getValue();
@@ -194,6 +245,15 @@ public final class EvaluatorOnlyIntersectionCapability2D
 			double middleParameter = lower.parameter
 					+ (upper.parameter - lower.parameter) / 2;
 			Sample middle = sample(context, branchKey, middleParameter);
+			// B-1: the bisection steps off a computational failure inside a certified component.
+			if (!middle.isFinite() && middle.computationalFailure && recoverable) {
+				Sample replacement = recover(context, branchKey, interval, middleParameter,
+						lower.parameter, upper.parameter);
+				if (replacement != null) {
+					middle = replacement;
+					recoveredSamples[0]++;
+				}
+			}
 			if (!middle.isFinite() || middle.residual == 0
 					|| upper.parameter - lower.parameter <= tolerance) {
 				return middle;
@@ -251,7 +311,8 @@ public final class EvaluatorOnlyIntersectionCapability2D
 			String branchKey, double parameter) {
 		LocusEvaluation2D evaluation = context.evaluate(branchKey, parameter);
 		if (!evaluation.isValid()) {
-			return Sample.invalid(parameter);
+			return Sample.invalid(parameter,
+					evaluation.getStatus() == EvaluationStatus.EVALUATION_FAILED);
 		}
 		LocusPoint2D point = evaluation.getPoint();
 		try {
@@ -259,7 +320,7 @@ public final class EvaluatorOnlyIntersectionCapability2D
 			return new Sample(parameter, residual.getNormalizedResidual(),
 					residual.getCharacteristicScale(), true);
 		} catch (IllegalArgumentException exception) {
-			return Sample.invalid(parameter);
+			return Sample.invalid(parameter, false);
 		}
 	}
 
@@ -331,6 +392,8 @@ public final class EvaluatorOnlyIntersectionCapability2D
 		private final double residual;
 		private final double characteristicScale;
 		private final boolean finite;
+		/** The locus evaluation failed with {@code EVALUATION_FAILED} (B-1 candidate). */
+		private boolean computationalFailure;
 
 		Sample(double parameter, double residual, double characteristicScale,
 				boolean finite) {
@@ -340,8 +403,10 @@ public final class EvaluatorOnlyIntersectionCapability2D
 			this.finite = finite;
 		}
 
-		static Sample invalid(double parameter) {
-			return new Sample(parameter, 0, 1, false);
+		static Sample invalid(double parameter, boolean computationalFailure) {
+			Sample sample = new Sample(parameter, 0, 1, false);
+			sample.computationalFailure = computationalFailure;
+			return sample;
 		}
 
 		boolean isFinite() {

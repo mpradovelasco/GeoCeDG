@@ -19,6 +19,7 @@ import org.geocedg.common.kernel.locus.LocusExistenceStructure2D;
 import org.geocedg.common.kernel.locus.LocusInterval2D;
 import org.geocedg.common.kernel.locus.LocusParameterPartition2D;
 import org.geocedg.common.kernel.locus.LocusPoint2D;
+import org.geocedg.common.kernel.locus.LocusSemanticMetadata2D.EvaluationStatus;
 import org.geocedg.common.kernel.locus.LocusSemanticMetadata2D.NumericGuarantee;
 import org.geocedg.common.kernel.locus.LocusSemanticMetadata2D.Regularity;
 import org.geocedg.common.kernel.locus.PiecewisePolynomialLocus2D;
@@ -171,6 +172,105 @@ public final class IntersectionCapabilityContext2D {
 			}
 		}
 		return OptionalDouble.empty();
+	}
+
+	/**
+	 * Upper bound of the recovery probes for one failed sample (GeoCeDG 1.2.4, D-CU2,
+	 * correction B-1). Each probe is also charged to the query budget like any other sample.
+	 */
+	public static final int RECOVERY_PROBES_MAX = 128;
+
+	/**
+	 * GeoCeDG 1.2.4, D-CU2, correction B-1: whether a failed locus evaluation at a lifted
+	 * parameter of a component may be retried at another parameter of the same component.
+	 *
+	 * <p>Only a computational failure inside certified existence is recoverable: the status is
+	 * {@code EVALUATION_FAILED} and the extent is a search component of the branch whose
+	 * existence is certified, so the locus exists and is continuous there although the
+	 * evaluator could not compute the point. A parameter outside the existence domain, a point
+	 * component, an unsupported nondeterminism, an uncertified component or an undefined target
+	 * is not recoverable: it stays a barrier, as before.</p>
+	 *
+	 * @param componentExtent lifted interval of the examined component
+	 * @param status status of the failed locus evaluation
+	 * @return whether the failure is a recoverable computational failure
+	 */
+	public boolean isRecoverableFailure(String branchKey, LocusInterval2D componentExtent,
+			EvaluationStatus status) {
+		if (status != EvaluationStatus.EVALUATION_FAILED) {
+			return false;
+		}
+		LocusExistenceStructure2D.ContinuousComponent component = searchComponent(branchKey,
+				componentExtent);
+		return component != null && component.getNature().certifies();
+	}
+
+	/**
+	 * GeoCeDG 1.2.4, D-CU2, correction B-1: the deterministic probes that may replace a failed
+	 * sample of a component.
+	 *
+	 * <p>The probes are {@code failed + d, failed - d, failed + 2d, failed - 2d, ...}, with
+	 * {@code d} the ulp of the failed parameter doubled at each step, kept only when they lie in
+	 * the open interval {@code (low, high)} and on the component's own side (the guard of
+	 * {@link #insideExcludedEnd}: the arc coordinate of the canonical form is the coordinate of
+	 * the lifted position, so no probe reads the image of the other end of an arc), and at most
+	 * {@link #RECOVERY_PROBES_MAX} of them. The order fixes which probe is tried first; it does
+	 * not make the first valid probe the nearest valid parameter.</p>
+	 *
+	 * @param componentExtent lifted interval of the examined component
+	 * @param failed lifted parameter whose evaluation failed
+	 * @param low exclusive lower bound of the probes (the previous sample)
+	 * @param high exclusive upper bound of the probes (the next sample)
+	 * @return the probes in their order; empty when the component is unknown
+	 */
+	public List<Double> recoveryProbes(String branchKey, LocusInterval2D componentExtent,
+			double failed, double low, double high) {
+		LocusExistenceStructure2D.ContinuousComponent component = searchComponent(branchKey,
+				componentExtent);
+		ArrayList<Double> probes = new ArrayList<>();
+		if (component == null || !(low < failed && failed < high)) {
+			return probes;
+		}
+		LocusDriverDomainProvider2D provider = definition.getProvider();
+		for (double step = Math.ulp(failed); probes.size() < RECOVERY_PROBES_MAX
+				&& Double.isFinite(step) && (failed + step < high || failed - step > low);
+				step *= 2) {
+			for (double probe : new double[] {failed + step, failed - step}) {
+				if (low < probe && probe < high && probes.size() < RECOVERY_PROBES_MAX
+						&& onOwnSide(provider, component, probe)) {
+					probes.add(probe);
+				}
+			}
+		}
+		return probes;
+	}
+
+	private LocusExistenceStructure2D.ContinuousComponent searchComponent(String branchKey,
+			LocusInterval2D componentExtent) {
+		LocusBranch2D branch = definition.getBranch(branchKey);
+		if (branch == null) {
+			return null;
+		}
+		for (LocusExistenceStructure2D.ContinuousComponent component
+				: branch.getSearchComponents()) {
+			if (component.getInterval().equals(componentExtent)) {
+				return component;
+			}
+		}
+		return null;
+	}
+
+	/** The own-side test of {@link #ownSideOfExcludedEnd}, for one lifted parameter. */
+	private static boolean onOwnSide(LocusDriverDomainProvider2D provider,
+			LocusExistenceStructure2D.ContinuousComponent component, double parameter) {
+		LocusInterval2D extent = component.getInterval();
+		if (component.isClosedPeriodic() || !Double.isFinite(extent.getLower())
+				|| !Double.isFinite(extent.getUpper())) {
+			return true;
+		}
+		double coordinate = component.getArcCoordinate(provider.canonicalize(parameter));
+		return !Double.isNaN(coordinate) && Math.abs(coordinate
+				- (parameter - extent.getLower())) <= component.getLength() / 2;
 	}
 
 	/**
