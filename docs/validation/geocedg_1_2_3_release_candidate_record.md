@@ -10,6 +10,15 @@ publicación   = NO REALIZADA, NO AUTORIZADA (sin push, sin etiqueta v1.2.3, sin
 G9B           = DESIGNED — NOT AUTHORIZED
 ```
 
+> **Actualización R4 (2026-12-02).** El autor decidió el 2026-12-01 la fecha de versión `2026-12-01`, el
+> cierre sin `FINAL`, OBS-123-1, D-P0-2, D-P0-9, las notas y la etiqueta `v1.2.3` sobre `T`, y el
+> 2026-12-02, tras su smoke del paquete portable, **aprobó el candidato `T`**
+> ([registro de aprobación](geocedg_1_2_3_author_approval_record.md)). Estado vigente: **candidato
+> aprobado por el autor — publicación no autorizada — no publicado**. El bloque anterior y el resto de
+> este registro conservan el estado de R3. Las decisiones de §9 ya tomadas están en el registro de
+> aprobación §5, y las que siguen pendientes, en su §6. La disposición vigente de las deudas de §8 está
+> en el [registro de deudas](../roadmap/geocedg_debt_register.md).
+
 | Campo | Valor |
 |---|---|
 | Carácter | Registro aditivo de los resultados de R1, R2 y R3 de GeoCeDG 1.2.3. Distingue implementación verificada, empaquetado verificado, candidato congelado, aprobación autoral y publicación: sólo los tres primeros se alcanzan aquí |

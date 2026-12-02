@@ -1,57 +1,41 @@
-# GeoCeDG 1.2.3 — Expediente de prepublicación (R3)
+# GeoCeDG 1.2.3 — Expediente de prepublicación (R3, revisado en R4)
 
 ```text
-PROPUESTA — NO APROBADA — NO PUBLICADA
+CANDIDATO APROBADO POR EL AUTOR (2026-12-02) — PUBLICACIÓN NO AUTORIZADA — NO PUBLICADO
 selfApproved = false. Este expediente prepara la publicación; no la autoriza ni la ejecuta.
 Candidato técnico T = 503994b68553940b33b800d0281214eedbbfe8e6 (árbol 3408f843952cd2f40f0c071e47de916dc2429521)
+Etiqueta futura v1.2.3 → T (decisión del autor, 2026-12-01). main podrá avanzar a un descendiente documental P de T.
 ```
 
 | Campo | Valor |
 |---|---|
-| Carácter | Preparación íntegra, local y auditable de la futura publicación de GeoCeDG 1.2.3 (R3.2 de la instrucción del 2026-12-01). Los textos de este documento son propuestas para el autor |
+| Carácter | Preparación íntegra, local y auditable de la futura publicación de GeoCeDG 1.2.3 (R3.2 de la instrucción del 2026-12-01), revisada en R4 con las decisiones del autor. Las propuestas que quedan se marcan como tales |
 | Resultados y evidencia | [registro del candidato](geocedg_1_2_3_release_candidate_record.md) |
+| Aprobación | [registro de la aprobación autoral](geocedg_1_2_3_author_approval_record.md), 2026-12-02 |
 | Orden fijado por el autor | `R1 → R2 → R3 → R4 → R5 → publicación de 1.2.3 en GitHub → transición al libro` |
 
-## 1. Propuesta de registro de aprobación autoral
+| Revisión | Commit | Cambio |
+|---|---|---|
+| R3 | `959662811b41fb43a1bc06612cccb6990ed62f79` | expediente original: propuesta de aprobación, notas propuestas, inventario, release, etiqueta sobre el último descendiente documental `P`, procedimiento, ficha R4/R5 |
+| R4 (2026-12-02) | descendiente documental de `D` (lo informa la entrega del coordinador) | §1 remite al registro de aprobación; §2 lleva las notas aprobadas por el autor; §4–§7 ponen la etiqueta sobre `T` y `main` sobre `P`; §8 y §9 remiten a los registros R4 y R5 y a las decisiones pendientes. El texto R3 sigue en `D` y en la evidencia `geocedg-1.2.3-release-docs-static-95966281` |
 
-Se creará, con la decisión literal del autor, como `docs/validation/geocedg_1_2_3_author_approval_record.md`
-en un descendiente documental, siguiendo el patrón de `geocedg_1_2_2_author_approval_record.md`:
+## 1. Registro de aprobación autoral
 
-```text
-# GeoCeDG 1.2.3 — registro de la aprobación autoral del candidato de release
+Creado en R4: [registro de la aprobación autoral](geocedg_1_2_3_author_approval_record.md), con el
+texto literal del autor (aprobación del 2026-12-02 y decisiones del 2026-12-01). La propuesta de R3 que
+ocupaba esta sección queda sustituida por ese registro.
 
-**GeoCeDG 1.2.3 — CANDIDATO 503994b6 — <estado que el autor decida, con sus palabras>**
+## 2. Notas de la versión (aprobadas por el autor)
 
-| Campo | Valor |
-|---|---|
-| Carácter | Registro de la decisión autoral; selfApproved=false: la decisión es del autor y este registro solo la transcribe |
-| Fecha de la decisión | <fecha> |
-| Candidato aprobado | 503994b68553940b33b800d0281214eedbbfe8e6, árbol 3408f843952cd2f40f0c071e47de916dc2429521 |
-| Versión y fecha de versión | GeoCeDG 1.2.3, <2026-12-01 u otra fecha designada por el autor> |
-| Evidencia presentada | registro del candidato y este expediente, commit <descendiente documental> |
-| main | b834585fef608dcea9273eb2dd82571505656069, sin tocar; etiquetas v1.2.0, v1.2.1, v1.2.2 |
+El autor aprobó el 2026-12-01 las notas EN/ES con tres retoques: actualización desde 1.2.2 ensayada con
+MSI frente a instalación limpia y desinstalación con EXE, descripción sencilla de OBS-123-1 y alcance de
+D-O9 ([registro de aprobación](geocedg_1_2_3_author_approval_record.md), anexo C, apartado 4). Los textos
+siguientes son los aprobados, idénticos a `artifacts/agent/geocedg-1.2.3-author-decisions/release-notes-en.md`
+(SHA-256 `eeabe0e8fb7e81aa87cc9d94b916ab269e89f852ac79035b40e8934c7ec97e56`) y `release-notes-es.md` (SHA-256 `f24eead59ccd0e989d3cc69595d64ca8b616949d6546ac81cba95f21e4ab561a`) del checkout
+principal. La descripción técnica completa de OBS-123-1 sigue en el registro del candidato §8.
 
-## 1. Decisión
-Pregunta presentada al autor: «¿Aprueba el candidato 503994b6, con sus nueve artefactos NC,
-como GeoCeDG 1.2.3?». Respuesta literal del autor: <texto>.
-Limitaciones aceptadas como límites declarados de 1.2.3: las del registro del candidato §8.
-«PASS» designa el resultado técnico de STATIC, INFRA_UNIT, PHASE PRE-G9B-R6-PLUS-G,
-PHASE PRE-G9B-CU9, INTEGRATION y PACKAGING, y nada más; FINAL no se ejecutó.
-
-## 2. Qué no decide
-La promoción a main, la etiqueta v1.2.3, la GitHub Release y la publicación de los paquetes
-exigen una autorización expresa separada para el commit y el árbol exactos.
-
-## 3. Identidad aprobada
-<tabla de §3 y §5 de este expediente>
-```
-
-## 2. Notas de la versión
-
-Título propuesto: **GeoCeDG 1.2.3 — DXF References, B-splines and Batch Import** (ES: «Referencias DXF,
-B-splines e importación por lotes»). La fecha que figura es la provisional `2026-12-01`; se sustituye por la que el autor
-designe. Precedente 1.2.2: el cuerpo de la GitHub Release se publicó sólo en inglés; se
-proponen ambas versiones para que el autor decida si la release lleva una o las dos.
+El idioma del cuerpo de la GitHub Release (sólo inglés, como 1.2.2, o ambos) es una decisión pendiente
+([registro de aprobación](geocedg_1_2_3_author_approval_record.md) §6, n.º 1).
 
 ### 2.1 English
 
@@ -79,7 +63,8 @@ It is a stabilization and distribution release. It brings to an installable vers
 
 ## Compatibility
 
-- Documents created with GeoCeDG 1.2.2 open in 1.2.3 without conversion. The MSI and EXE installers upgrade an existing 1.2.2 installation.
+- Documents created with GeoCeDG 1.2.2 open in 1.2.3 without conversion.
+- The MSI installer upgrades an existing 1.2.2 installation; this upgrade was tested. The EXE installer was tested for a new installation and its uninstallation; an upgrade with the EXE was not tested.
 - A length that 1.2.2 showed as a number can now appear as undefined, when the stricter jump detection no longer certifies it.
 - GeoCeDG 1.2.2 and earlier versions do not keep DXF references and cannot open documents that contain `BSpline` curves.
 
@@ -91,8 +76,9 @@ It is a stabilization and distribution release. It brings to an installable vers
 - The batch import admits a batch only when the estimated memory is clearly available. On some workstations it can refuse batches that would have fitted. Its duration estimate was calibrated on one workstation.
 - The final phase of a batch cannot be cancelled. Use Undo after it ends.
 - A batch is refused while the Construction Protocol is playing.
-- With very large documents, each edit of the Construction Protocol can take several seconds (about 4 s with 13,600 rows).
+- In documents with a very long Construction Protocol (about 13,600 rows), adding, renaming or deleting an object takes about 4 s, even with the Construction Protocol panel closed. Moving objects is not affected. The operations of the Construction Protocol itself were not measured.
 - Some texts of the extended DXF dialog are shown in English.
+- Opening certain documents directly from the file explorer can update some presentation attributes of hidden auxiliary objects. This does not affect the geometry, the values or the dependency relations of the model.
 - The limitations of 1.2.2 on conditioned Locus V2 use remain.
 
 ## Windows downloads
@@ -150,7 +136,8 @@ Es una versión de estabilización y distribución. Lleva a una versión instala
 
 ## Compatibilidad
 
-- Los documentos creados con GeoCeDG 1.2.2 se abren en 1.2.3 sin conversión. Los instaladores MSI y EXE actualizan una instalación existente de 1.2.2.
+- Los documentos creados con GeoCeDG 1.2.2 se abren en 1.2.3 sin conversión.
+- El instalador MSI actualiza una instalación existente de 1.2.2; esa actualización se ha ensayado. El instalador EXE se ha ensayado en una instalación nueva y en su desinstalación; la actualización con el EXE no se ha ensayado.
 - Una longitud que 1.2.2 mostraba como número puede aparecer ahora sin definir, cuando la detección de saltos más estricta ya no la certifica.
 - GeoCeDG 1.2.2 y las versiones anteriores no conservan las referencias DXF y no pueden abrir documentos que contengan curvas `BSpline`.
 
@@ -162,8 +149,9 @@ Es una versión de estabilización y distribución. Lleva a una versión instala
 - La importación por lotes solo admite un lote cuando la memoria estimada está claramente disponible. En algunos equipos puede rechazar lotes que habrían cabido. Su estimación de duración se calibró en un único equipo.
 - La fase final de un lote no se puede cancelar. Use Deshacer cuando termine.
 - Un lote se rechaza mientras se reproduce el Protocolo de construcción.
-- Con documentos muy grandes, cada edición del Protocolo de construcción puede tardar varios segundos (unos 4 s con 13 600 filas).
+- En documentos con un Protocolo de construcción muy largo (unas 13 600 filas), añadir, renombrar o borrar un objeto tarda unos 4 s, aunque el panel del Protocolo esté cerrado. Mover objetos no se ve afectado. Las operaciones propias del Protocolo de construcción no se han medido.
 - Algunos textos del diálogo DXF ampliado se muestran en inglés.
+- Al abrir determinados documentos directamente desde el explorador de archivos, pueden actualizarse algunos atributos de presentación de objetos auxiliares ocultos. Esto no afecta a la geometría, los valores ni las relaciones de dependencia del modelo.
 - Se mantienen las limitaciones de 1.2.2 sobre el uso condicionado de Locus V2.
 
 ## Descargas para Windows
@@ -199,7 +187,7 @@ GeoCeDG es un proyecto independiente basado en GeoGebra. No es un producto ofici
 
 Los nueve activos de la release (patrón de 1.2.2), construidos desde `T` con perfil NC. Origen:
 `artifacts/packaging/windows-1.2.3-nc-candidate/` del checkout principal (copia verificada de la
-salida del worktree de release).
+salida del worktree de release). Recomprobados el 2026-12-02 sin diferencias.
 
 | Activo | Bytes | SHA-256 |
 |---|---|---|
@@ -221,89 +209,86 @@ no se publica como activo independiente: su contenido está en el ZIP (433 fiche
 
 | Campo | Propuesta |
 |---|---|
-| Etiqueta | `v1.2.3`, anotada, sobre el commit publicado `P` (§6) |
-| Título | `GeoCeDG 1.2.3 — DXF References, B-splines and Batch Import` |
-| Cuerpo | §2.1 (y §2.2 si el autor lo decide) con la fecha de versión designada |
+| Etiqueta | `v1.2.3`, anotada, sobre el candidato técnico `T` `503994b68553940b33b800d0281214eedbbfe8e6` (decisión del autor; §6) |
+| Título | `GeoCeDG 1.2.3 — DXF References, B-splines and Batch Import` (encabezado de las notas aprobadas; su uso como título de la release se confirma en la autorización de publicación) |
+| Cuerpo | §2.1, y §2.2 si el autor lo decide |
 | Tipo | release normal, no preliminar, marcada como `latest` |
 | Activos | los nueve de §3, con esos nombres exactos |
 | Creación | primero como borrador; comparar el tamaño y el `digest` SHA-256 de cada activo devuelto por la API con §3; publicar sólo si coinciden todos |
 
 ## 5. Texto propuesto de la etiqueta anotada `v1.2.3`
 
-Patrón de `v1.2.2`. Los campos entre `<…>` se completan en la operación de publicación:
+Patrón de `v1.2.2`, adaptado a la etiqueta sobre `T`. Los campos entre `<…>` se completan en la
+operación de publicación:
 
 ```text
 GeoCeDG 1.2.3 — DXF References, B-splines and Batch Import
-Author-designated version date: <2026-12-01 or the date the author designates>
-Stabilization and distribution release of the published maintenance line (BSpline, DXF references, exact conversion and approximation, batch import with one Undo step); approved by the author on <date>.
-Technical candidate: 503994b68553940b33b800d0281214eedbbfe8e6
-Technical tree: 3408f843952cd2f40f0c071e47de916dc2429521
-Published commit: <P> (documentary-only descendant of the candidate, with the release records, the approval record and the publication authorization record)
-Published tree: <tree of P>
-Candidate verification: STATIC verification-598eed3db8414b618b04473cdde0529b, INFRA_UNIT verification-944d1391aa2649908cbfb95f67943da8, PHASE PRE-G9B-R6-PLUS-G verification-61d4d2401f134f05931c23279a797514, PHASE PRE-G9B-CU9 verification-a6147e4cf2cc4c1c9b1dd8082c09073b, INTEGRATION verification-674e4fb830274439a6bc134a291f5676 and PACKAGING verification-534e1e6ca4a543b495556fee0ab96a6e, ACCEPTED / COMPLETE. Published commit: STATIC <run> ACCEPTED / COMPLETE; documentary-descendant DOCUMENTARY_ONLY.
-FINAL NOT EXECUTED — CORE + FOCUSED (verification-levels.md); <author decision record>.
+Author-designated version date: 2026-12-01
+Stabilization and distribution release of the published maintenance line (BSpline, DXF references, exact conversion and approximation, batch import with one Undo step); candidate approved by the author on 2026-12-02.
+Tagged commit: 503994b68553940b33b800d0281214eedbbfe8e6 (technical candidate T, source_revision of the published packages)
+Tagged tree: 3408f843952cd2f40f0c071e47de916dc2429521
+Candidate verification: STATIC verification-598eed3db8414b618b04473cdde0529b, INFRA_UNIT verification-944d1391aa2649908cbfb95f67943da8, PHASE PRE-G9B-R6-PLUS-G verification-61d4d2401f134f05931c23279a797514, PHASE PRE-G9B-CU9 verification-a6147e4cf2cc4c1c9b1dd8082c09073b, INTEGRATION verification-674e4fb830274439a6bc134a291f5676 and PACKAGING verification-534e1e6ca4a543b495556fee0ab96a6e, ACCEPTED / COMPLETE.
+FINAL NOT EXECUTED — CORE + FOCUSED (verification-levels.md); not required by the author's decision of 2026-12-01.
+Release records (approval, publication authorization, release record) live in documentary-only descendants of the tagged commit on main: <P> (tree <tree of P>).
 Binary distribution: Windows x64, PROFILE NC only.
 ```
 
-No se crea la etiqueta en R3: su destino `P` todavía no existe y crearla sobre `T` o sobre este
-descendiente generaría ambigüedad con el commit que se publicará.
+La etiqueta no se crea en R4 ni en R5: su creación queda excluida hasta la autorización de publicación
+(registro de aprobación §3).
 
 ## 6. Relación entre commits, árboles, binarios y hashes
 
 | Elemento | Identidad | Regla |
 |---|---|---|
-| Candidato técnico `T` | `503994b6…` / árbol `3408f843…` | fuente de los binarios: `build-manifest.json` `source_revision` = `T`; procedencia `CLEAN` en `desktop.jar` |
+| Candidato técnico `T` | `503994b6…` / árbol `3408f843…` | fuente de los binarios: `build-manifest.json` y `app/geocedg-distribution.json` con `source_revision` = `T`; procedencia `CLEAN` en `desktop.jar`; verificaciones aceptadas sobre `T`. **Destino de la etiqueta `v1.2.3`** ([política de identidad de release](../releases/README.md)) |
 | Binarios NC | §3 | inmutables. Cualquier cambio de código, configuración, versión, fecha o toolchain obliga a reconstruir y a volver a la puerta de R2; los hashes de §3 nunca se actualizan en silencio |
-| Descendientes documentales (R3, R4, R5, aprobación, autorización) | posteriores a `T` | sólo documentos; `documentary-descendant.ps1 -TechnicalCommit T` debe dar `DOCUMENTARY_ONLY` para cada uno |
-| Commit publicado `P` | último descendiente documental, con la autorización de publicación | destino de `main` y de la etiqueta `v1.2.3`; su árbol difiere del de `T` sólo en documentos |
+| Descendientes documentales (R3, R4, R5, autorización de publicación) | posteriores a `T` | sólo documentos; `documentary-descendant.ps1 -TechnicalCommit T` debe dar `DOCUMENTARY_ONLY` para cada uno |
+| Commit publicado `P` | último descendiente documental aprobado, con la autorización de publicación | destino de `main`; no lleva la etiqueta. `T` es antecesor de `P`, y su árbol difiere del de `T` sólo en documentos |
 
 ## 7. Procedimiento exacto de publicación y comprobación posterior
 
-Requiere la autorización expresa del autor, después de R4 y R5, que nombre `P` y su árbol.
-Procedimiento de `AGENTS.md` §8.1 y precedente 1.2.2:
+Requiere la autorización expresa del autor que nombre `P` y su árbol. Procedimiento de `AGENTS.md`
+§8.1, precedente 1.2.2 y política de identidad de release:
 
-1. **Comprobación de identidad R3.** `T` = `503994b6…` y árbol `3408f843…`; `T` es antecesor de `P`;
+1. **Comprobación de identidad.** `T` = `503994b6…` y árbol `3408f843…`; `T` es antecesor de `P`;
    `documentary-descendant.ps1 -TechnicalCommit T -DocumentCommit P` = `DOCUMENTARY_ONLY`. Recalcular
    el SHA-256 de los nueve activos de §3 en `artifacts/packaging/windows-1.2.3-nc-candidate/` y
    comprobar que coinciden con §3 y con `SHA256SUMS.txt`; `build-manifest.json` con `source_revision` =
-   `T`, versión 1.2.3 y la fecha de versión designada. Si la fecha designada no es `2026-12-01`, el
-   procedimiento se detiene: hay que reconstruir y volver a R2.
-2. **Registros.** Registro de aprobación (§1) y registro de autorización de publicación con la
-   instrucción literal y la auditoría previa, en descendientes documentales; el último es `P`. `STATIC`
-   sobre `P`.
+   `T`, versión `1.2.3` y fecha `2026-12-01`.
+2. **Registros.** Registro de autorización de publicación con la instrucción literal y la auditoría
+   previa, en un descendiente documental; el último es `P`. `STATIC` sobre `P` y
+   `documentary-descendant` frente a `T`.
 3. **Base remota.** `git ls-remote origin refs/heads/main`; reconciliar `origin/main`; registrar la base;
    comprobar que `origin/main` es antecesor de `P` y que los worktrees de `P` y de `main` están limpios.
 4. **Promoción.** Volver a leer el `main` remoto y detenerse si cambió; avance rápido no forzado de
    `main` local a `P` en el checkout principal; confirmar la base justo antes de `git push origin main`;
    registrar las líneas de omisión de reglas; comprobar que remoto, `origin/main` y local resuelven a
    `P` y a su árbol. Si el servidor rechaza el push, registrar la respuesta y detenerse.
-5. **Etiqueta.** `git tag -a v1.2.3 P` con el texto de §5; `git push origin v1.2.3`; comprobar el
-   objeto de etiqueta remoto y su destino.
+5. **Etiqueta sobre `T`.** `git tag -a v1.2.3 503994b68553940b33b800d0281214eedbbfe8e6` con el texto de
+   §5; comprobar `git rev-parse v1.2.3^{commit}` = `T` y `v1.2.3^{tree}` = `3408f843…`, y que `T` es
+   antecesor de `main`; `git push origin refs/tags/v1.2.3`; comprobar con `git ls-remote` el objeto de
+   etiqueta remoto y su commit pelado.
 6. **GitHub Release.** Crear el borrador de §4 sobre `v1.2.3`, subir los nueve activos, leer de la API
    tamaño y `digest` de cada uno y compararlos con §3; publicar sólo si coinciden todos.
 7. **Registro posterior.** `docs/releases/v1.2.3.release.json` (esquema
-   `tools/book/schemas/release-record.schema.json`, campos de `v1.2.2.release.json`), entrada y filas de
-   cabecera del roadmap; `STATIC`; avance rápido de `main` con autorización.
+   `tools/book/schemas/release-record.schema.json`, campos de `v1.2.2.release.json`) con `tag`, `commit`
+   y `tree` de `T` y las seis verificaciones aceptadas sobre `T`; filas de cabecera y entrada del
+   roadmap; `STATIC`; avance rápido de `main` con autorización. Antes de redactarlo, comprobar el
+   registro contra el puente del libro ([ficha de transición](geocedg_1_2_3_book_transition_sheet.md) §3).
 8. **Auditoría.** `artifacts/agent/geocedg-1.2.3-publication-audit/` con las salidas de cada paso y
    `SHA256SUMS`.
 
-Comprobación posterior: la release es pública y `latest`; los nueve activos descargados de GitHub
-tienen los SHA-256 de §3; `v1.2.3` resuelve a `P`; `main` = `origin/main` = remoto = `P` (o su
-registro posterior).
+Comprobación posterior: la release es pública y `latest`; los nueve activos de GitHub tienen los
+SHA-256 de §3; `v1.2.3` resuelve a `T` y a su árbol; `T` es antecesor de `main`; `main` = `origin/main`
+= remoto = `P` (o su registro posterior).
 
-## 8. Ficha de continuación para R4 y R5
+## 8. Continuación de R4 y R5
 
-| Tema | Contenido |
-|---|---|
-| Candidato que se conserva | `T` `503994b6…` y la línea `release/geocedg-1.2.3` (R1: `4a4013db`, `a4c5f749`, `T`; R3: el descendiente documental con este expediente). Nada se reescribe |
-| Ramas y worktrees que no se pueden eliminar antes de publicar | `release/geocedg-1.2.3` y su worktree `GeoCeDG-wt-1-2-3`; `release/geocedg-1.2.3-p0` (`9daf427b`), contenida en la anterior; `main` intacto en `b834585f`; además las conservaciones del plan operativo P0 §8.2 (CU7, `feature/g9u1-*`, `phase/post-e3-*`, `wip/*`, investigación S6) |
-| Evidencia que se conserva | checkout principal: `artifacts/packaging/windows-1.2.3-nc-candidate/` (los binarios congelados) y `artifacts/agent/geocedg-1.2.3-release-evidence/`; los directorios `artifacts/agent/geocedg-1.2.3-*-503994b6` del worktree de release (copiados en la evidencia); las conservaciones permanentes ya ordenadas (`interop-evidence-archive`, `interop-publication-a59f1faf`, `global-worktree-cleanup-2026-11-29`, paquetes 1.2.x publicados) |
-| Documentos que actualizar después de 1.2.3 | `docs/releases/v1.2.3.release.json`; filas de cabecera del roadmap («Versión publicada y `main`», «Última fase cerrada», «Siguiente puerta»); ficha de traspaso al libro (registro de estado P0 §8) con la identidad publicada; inventario de deudas con las observaciones de este expediente; nombres de etapas del plan operativo P0 (sustituidos por la secuencia del autor, registro R1 §2) |
-| R4 (roadmap) | consolidar el backlog: endurecimiento de pruebas de DXF-BATCH (D-P0-1), D-PKG-VERIFY residual (BT-74, D-P0-9), observación de la carga de arranque (registro del candidato §8), texto de ayuda de Importar referencia DXF…, D-MEM-PHYS, D-O9, D-CU2, deudas de la ola anterior; sin autorizar incrementos |
-| R5 (limpieza) | inventario completo inmediatamente antes; además de lo previsto en el plan operativo P0 §8.2: carpetas temporales de las sondas de este release (`%TEMP%\g123s\*`, carpetas de Windows Sandbox en el scratchpad), los `GeoGebraUndoInfo*.ggb` de pruebas en `%TEMP%`, el stash `o1b-docs-during-static-*`; nunca borrar evidencia, ramas contenidas ni worktrees sin la regla de `AGENTS.md` §2.1 y la aprobación por elemento |
-| G9B | `DESIGNED — NOT AUTHORIZED`. Dependencias registradas: expediente de entrada E.5 (aplazado, D-P0-5), contrato de primitivas D-123-6, trabajo CU7 no publicado y la prioridad del autor por el libro |
-| Condición de reanudación | la instrucción de publicación debe comprobar que los artefactos de R3 siguen siendo idénticos (§3) y que la referencia final apunta a un descendiente documental de `T` |
+R4 ejecutada: [registro R4](geocedg_1_2_3_r4_consolidation_record.md) (roadmap, deudas, política de
+etiquetas, G9B, transición editorial). R5, en su alcance no destructivo, se inscribe en su propio
+registro. La ficha R4/R5 que ocupaba esta sección en R3 sigue en `D`.
 
 ## 9. Decisiones reservadas al autor
 
-Las del [registro del candidato](geocedg_1_2_3_release_candidate_record.md) §9, que este expediente no duplica. La publicación en sí (§7) exige además una autorización separada que nombre `P` y su árbol.
+Las del [registro de aprobación](geocedg_1_2_3_author_approval_record.md) §6, que este expediente no
+duplica. La publicación (§7) exige una autorización separada que nombre `P` y su árbol.

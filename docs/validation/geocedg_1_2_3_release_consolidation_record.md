@@ -9,6 +9,12 @@ publicación  = NO AUTORIZADA (reservada al autor, después de R4 y R5)
 G9B          = DESIGNED — NOT AUTHORIZED
 ```
 
+> **Actualización R4 (2026-12-02).** La fecha provisional `2026-12-01` es la fecha de versión
+> designada por el autor. D-P0-2 (b), D-P0-2 (c), D-P0-3, D-P0-4 y D-P0-9 (a, b) están decididas por
+> el autor, y el candidato `T` está aprobado
+> ([registro de aprobación](geocedg_1_2_3_author_approval_record.md) §5). La publicación sigue sin
+> autorizar. El bloque anterior y §3 conservan el estado de R1.
+
 | Campo | Valor |
 |---|---|
 | Carácter | Registro aditivo de la etapa R1 de 1.2.3. Inscribe la instrucción del autor, la disposición de las decisiones D-P0-2…9 que esa instrucción resuelve o deja reservadas, la reparación D-INFRA, los metadatos de versión y las correcciones documentales. Los resultados de verificación del candidato se inscriben en el registro del candidato (descendiente documental), no aquí |
