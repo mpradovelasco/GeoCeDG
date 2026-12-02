@@ -285,8 +285,9 @@ SHA-256 de §3; `v1.2.3` resuelve a `T` y a su árbol; `T` es antecesor de `main
 ## 8. Continuación de R4 y R5
 
 R4 ejecutada: [registro R4](geocedg_1_2_3_r4_consolidation_record.md) (roadmap, deudas, política de
-etiquetas, G9B, transición editorial). R5, en su alcance no destructivo, se inscribe en su propio
-registro. La ficha R4/R5 que ocupaba esta sección en R3 sigue en `D`.
+etiquetas, G9B, transición editorial). R5, en su alcance no destructivo:
+[registro R5](geocedg_1_2_3_r5_operational_closure_record.md) (inventario, preservación, plan de
+eliminaciones agrupado para autorización y estado de suspensión). La ficha R4/R5 que ocupaba esta sección en R3 sigue en `D`.
 
 ## 9. Decisiones reservadas al autor
 
