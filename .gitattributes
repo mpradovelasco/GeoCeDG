@@ -58,5 +58,6 @@ docs/user/geocedg_user_guide_en.md text eol=lf
 docs/user/geocedg_user_guide_es.md text eol=lf
 source/shared/common-jre/src/test/resources/org/geocedg/common/importer/dxf/*.dxf text eol=lf
 # GeoCeDG 1.2.4 DT-2 (decision D-A3): authentic AutoCAD 2026 DXFOUT files, kept byte for byte
-# with their original CRLF line ends; no end-of-line conversion on checkin or checkout.
-source/shared/common-jre/src/test/resources/org/geocedg/common/importer/dxf/acad-2026/*.dxf -text
+# with their original CRLF line ends; no end-of-line conversion on checkin or checkout, and no
+# whitespace findings on exact evidence bytes (as for LICENSES/*.txt).
+source/shared/common-jre/src/test/resources/org/geocedg/common/importer/dxf/acad-2026/*.dxf -text -whitespace
