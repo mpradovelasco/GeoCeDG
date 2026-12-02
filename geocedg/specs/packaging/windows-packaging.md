@@ -340,3 +340,12 @@ authorization to publish. Building any package, `INTERNAL` or `NC`, is not
 publication: a GitHub release, a tag, binary distribution or any third-party
 contact remains a separate explicit author decision. PROFILE COMMERCIAL remains
 `PENDING EXTERNAL TERMS / NOT AUTHORIZED`.
+
+**Release identity.** A public release tag `v<MAJOR>.<MINOR>.<PATCH>` is an annotated tag that
+peels to the technical release commit: the commit whose clean tree built the published packages.
+It equals the `source_revision` of `build-manifest.json` and of the installed distribution record,
+the commit embedded in `desktop.jar` with state `CLEAN`, and the commit on which the release
+verification was accepted. `main` may advance to a later commit that is a documentary-only
+descendant of it, as classified by `tools/agent/documentary-descendant.ps1`; the tag never moves to
+that descendant. Historical tags are not moved. Release records follow `docs/releases/README.md`.
+This rule applies from `v1.2.3` onwards (author decision of 2026-12-01).

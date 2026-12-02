@@ -175,6 +175,12 @@ try {
     Write-TestText -Root $testRoot `
         -Path "geocedg/specs/operations/fixture-generator.py" `
         -Text "print('fixture')`n"
+    Write-TestText -Root $testRoot `
+        -Path "geocedg/specs/operations/fixture-reference.dxf" `
+        -Text "0`nSECTION`n2`nENTITIES`n0`nENDSEC`n0`nEOF`n"
+    Write-TestText -Root $testRoot `
+        -Path "geocedg/specs/operations/fixture-expected.tokens" `
+        -Text "token-a`ntoken-b`n"
     $inventory = [ordered]@{
         schema_version = 1
         baseline_sha = $baseline
@@ -260,6 +266,8 @@ try {
             "AGENTS.md",
             "geocedg/specs/operations/fixture-evidence.sha256",
             "geocedg/specs/operations/fixture-generator.py",
+            "geocedg/specs/operations/fixture-reference.dxf",
+            "geocedg/specs/operations/fixture-expected.tokens",
             "source/shared/common/src/main/java/org/example/Added.java",
             "source/shared/common/src/main/java/org/example/Upstream.java",
             "source/shared/common/src/main/java/org/example/Reference.java",
@@ -296,6 +304,12 @@ try {
     $pythonSource = $manifest.entries | Where-Object {
         $_.source_path -eq "geocedg/specs/operations/fixture-generator.py"
     }
+    $dxfFixture = $manifest.entries | Where-Object {
+        $_.source_path -eq "geocedg/specs/operations/fixture-reference.dxf"
+    }
+    $tokenList = $manifest.entries | Where-Object {
+        $_.source_path -eq "geocedg/specs/operations/fixture-expected.tokens"
+    }
     $modified = $manifest.entries | Where-Object {
         $_.source_path -eq
             "source/shared/common/src/main/java/org/example/Upstream.java"
@@ -325,6 +339,15 @@ try {
         $pythonSource.language -eq "Python" -and
         $pythonSource.encoding -eq "UTF-8") `
         -Message "Python validation source text policy is not explicit."
+    Assert-TestCondition -Condition (
+        $dxfFixture.language -eq "DXF" -and
+        $dxfFixture.encoding -eq "UTF-8" -and
+        $dxfFixture.raw_sha256 -eq $dxfFixture.canonical_sha256) `
+        -Message "ASCII DXF fixture text policy is not explicit or not byte-exact."
+    Assert-TestCondition -Condition (
+        $tokenList.language -eq "Token list" -and
+        $tokenList.encoding -eq "UTF-8") `
+        -Message "Token-list fixture text policy is not explicit."
     Assert-TestCondition -Condition ($modified.baseline_blob_sha -match
             '^[0-9a-f]{40}$' -and
             -not [string]::IsNullOrWhiteSpace($modified.unified_diff_path)) `
@@ -505,6 +528,22 @@ try {
         "commit", "-m", "advance fixture head"))
     Invoke-IndependentVerifier -Root $testRoot `
         -BundleDirectory $first.BundleDirectory -ExpectFailure
+
+    # A DXF in an ANSI code page is not UTF-8: the text policy never bypasses
+    # strict decoding, so generation stops instead of transcoding.
+    Write-TestBytes -Root $testRoot `
+        -Path "geocedg/specs/operations/fixture-ansi.dxf" `
+        -Bytes ([byte[]](0x30, 0x0A, 0x45, 0x4F, 0x46, 0xA5, 0x0A))
+    [void](Invoke-TestGit -Root $testRoot -Arguments @(
+        "add", "geocedg/specs/operations/fixture-ansi.dxf"))
+    [void](Invoke-TestGit -Root $testRoot -Arguments @(
+        "commit", "-m", "add a non-UTF-8 DXF fixture"))
+    Assert-ExpectedFailure -Name "non-UTF-8 DXF" `
+        -Pattern "translate bytes" -Action {
+            New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+                -ProfileId fixture `
+                -OutputDirectory "artifacts/knowledge/ansi-dxf" | Out-Null
+        }
 
     Write-Host "G9O1 knowledge-bundle tests passed."
     Write-Host "  Clean deterministic rerun: PASS"

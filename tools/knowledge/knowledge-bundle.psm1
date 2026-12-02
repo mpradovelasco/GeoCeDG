@@ -878,7 +878,7 @@ function Test-KnowledgeBundleTextPath {
         ".java", ".kt", ".kts", ".gradle", ".xml", ".properties",
         ".js", ".ts", ".css", ".scss", ".html", ".csv", ".tsv",
         ".ggs", ".toml", ".ini", ".cfg", ".bat", ".cmd", ".sh",
-        ".py", ".sha256")
+        ".py", ".sha256", ".dxf", ".tokens")
 }
 
 function Get-KnowledgeBundleLanguage {
@@ -896,6 +896,8 @@ function Get-KnowledgeBundleLanguage {
         ".ggs" = "GeoGebraScript"; ".toml" = "TOML"
         ".py" = "Python"
         ".sha256" = "SHA-256 manifest"
+        ".dxf" = "DXF"
+        ".tokens" = "Token list"
     }
     if ($languages.ContainsKey($extension)) {
         return $languages[$extension]
