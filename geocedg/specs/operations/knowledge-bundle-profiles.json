@@ -1,6 +1,6 @@
 {
   "manifest_schema": "geocedg/specs/operations/knowledge-bundle.schema.json",
-  "schema_version": 1,
+  "schema_version": 2,
   "status": "NORMATIVE_AUTHOR_APPROVED",
   "implementation_status": "PASS_AUTHOR_APPROVED",
   "profiles": [
@@ -20,6 +20,12 @@
         "tools/knowledge/**",
         "docs/upstream/BASELINE_COMMIT.txt",
         "docs/upstream/modified-files.yml"
+      ],
+      "reference": [
+        "source/**/src/test/resources/**",
+        "source/desktop/**/src/test/**",
+        "source/**/src/test/**/org/geocedg/**/locus/**",
+        "tools/agent/verify-g?*.ps1"
       ],
       "include_related_tests": true,
       "include_unified_diffs": true,
@@ -43,6 +49,17 @@
         "geocedg/validation/**",
         "docs/references/cedg/catalog.yml"
       ],
+      "reference": [
+        "geocedg/validation/**",
+        ".github/prompts/tasks/**"
+      ],
+      "embed": [
+        "geocedg/validation/README.md",
+        ".github/prompts/tasks/task-template.prompt.md"
+      ],
+      "budgets": {
+        "maximum_tokens": 6000000
+      },
       "include_related_tests": false,
       "include_unified_diffs": false,
       "reading_order": ["governance", "roadmap", "specifications", "decisions", "architecture", "guides", "prompts", "validation", "scientific-index"]
@@ -103,6 +120,9 @@
         "docs/architecture/*dxf*.md",
         "source/**/org/geocedg/**/export/**",
         "source/desktop/**/org/geocedg/**"
+      ],
+      "reference": [
+        "source/**/src/test/resources/**"
       ],
       "include_related_tests": true,
       "include_unified_diffs": false,
@@ -165,6 +185,15 @@
     "**/*secret*",
     "docs/references/cedg/**/*.pdf",
     "packaging/output/**"
+  ],
+  "hash_only": [
+    {
+      "path": "geocedg/validation/pre-g9b-maint-a2/bs22-older-reader/older-reader-1.2.2.out.txt",
+      "declared_encoding": "windows-1252",
+      "introduced_by_commit": "ddd702eaece6c36071f89e66ba2afad294d7db89",
+      "provenance": "PRE-G9B-MAINT-A2 (2026-11-25): console capture of the GeoCeDG 1.2.2 older-reader probe, written by the JDK in the system ANSI code page (stdout.encoding=Cp1252); blob cd53cfa3b8eddbc1f8d206ecc4499ed6707c4945, 1265 bytes, SHA-256 2340c2435b9d6d55853d7744b8e0bdb980b9981ff9e04e5fccc7995675c2cdf2.",
+      "justification": "GeoCeDG 1.2.4 decision D-C1, option (b): sealed historical evidence whose line 18 carries LabelManager.HIDDEN_PREFIX as the windows-1252 bytes A5-AA; it is represented by its identity and hashes, never copied or transcoded."
+    }
   ],
   "default_budgets": {
     "maximum_files": 2000,

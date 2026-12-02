@@ -135,6 +135,9 @@ try {
     Write-TestText -Root $testRoot `
         -Path "source/shared/common/src/main/java/org/example/Unregistered.java" `
         -Text "package org.example;`npublic class Unregistered {}`n"
+    Write-TestText -Root $testRoot `
+        -Path "source/shared/common/src/main/java/org/example/Removed.java" `
+        -Text "package org.example;`npublic class Removed {}`n"
     Write-TestBytes -Root $testRoot `
         -Path "docs/references/cedg/restricted.pdf" `
         -Bytes ([byte[]](0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34))
@@ -145,6 +148,16 @@ try {
         -Text "generated`n"
     Write-TestText -Root $testRoot -Path "docs/excluded-by-profile.md" `
         -Text "# Declaratively excluded`n"
+    # GeoCeDG 1.2.4 (D-C1): a console capture in the ANSI code page (windows-1252), the
+    # shape of the real hash-only evidence, introduced by this baseline commit.
+    $consoleCapture = [Collections.Generic.List[byte]]::new()
+    $consoleCapture.AddRange([Text.Encoding]::ASCII.GetBytes(
+            "Illegal argument: Number "))
+    $consoleCapture.AddRange([byte[]](0xA5, 0xA6, 0xA7, 0xA8, 0xA9, 0xAA))
+    $consoleCapture.AddRange([Text.Encoding]::ASCII.GetBytes("_{1}`n"))
+    $hashOnlyPath = "geocedg/validation/fixture-console.out.txt"
+    Write-TestBytes -Root $testRoot -Path $hashOnlyPath `
+        -Bytes $consoleCapture.ToArray()
     [void](Invoke-TestGit -Root $testRoot -Arguments @("add", "."))
     [void](Invoke-TestGit -Root $testRoot -Arguments @(
         "add", "-f", "module/build/generated.txt"))
@@ -162,10 +175,12 @@ try {
             "# Fixture authority`r`n`r`nNative text.`r`n"))
     Write-TestBytes -Root $testRoot -Path "AGENTS.md" `
         -Bytes $bomCrLf.ToArray()
+    # The backticks are doubled: in a double-quoted string a single backtick is an escape and
+    # would drop the code span, leaving a malformed declaration (rejected since 1.2.4, D-C8).
     Write-TestText -Root $testRoot -Path "UPSTREAM.md" -Text @"
 | Field | Value |
 | --- | --- |
-| GeoGebra version | `5.2-fixture` |
+| GeoGebra version | ``5.2-fixture`` |
 "@
     Write-TestText -Root $testRoot `
         -Path "docs/upstream/BASELINE_COMMIT.txt" -Text "$baseline`n"
@@ -196,9 +211,17 @@ try {
                 change = "added"
                 purpose = "Fixture addition in an upstream-owned namespace."
                 authority = "geocedg/specs/operations/knowledge-bundles.md"
+            },
+            [ordered]@{
+                path = "source/shared/common/src/main/java/org/example/Removed.java"
+                change = "deleted"
+                purpose = "Fixture explicit deletion of a baseline file (1.2.4, D-C6)."
+                authority = "geocedg/specs/operations/knowledge-bundles.md"
             }
         )
     }
+    [void](Invoke-TestGit -Root $testRoot -Arguments @(
+        "rm", "-q", "source/shared/common/src/main/java/org/example/Removed.java"))
     Write-TestText -Root $testRoot `
         -Path "docs/upstream/modified-files.yml" `
         -Text (($inventory | ConvertTo-Json -Depth 20).Replace(
@@ -207,10 +230,27 @@ try {
             "geocedg\specs\operations\knowledge-bundle.schema.json") `
         -Root $testRoot `
         -Path "geocedg/specs/operations/knowledge-bundle.schema.json"
-    Copy-TestFile -Source (Join-Path $sourceRoot `
-            "tools\knowledge\tests\fixtures\knowledge-bundle-profiles.fixture.json") `
-        -Root $testRoot `
-        -Path "geocedg/specs/operations/knowledge-bundle-profiles.json"
+    $fixtureCatalog = Get-Content -Raw -LiteralPath (Join-Path $sourceRoot `
+            "tools\knowledge\tests\fixtures\knowledge-bundle-profiles.fixture.json") |
+        ConvertFrom-Json -Depth 100
+    $fixtureCatalog | Add-Member -NotePropertyName "hash_only" -NotePropertyValue @(
+        [ordered]@{
+            path = $hashOnlyPath
+            declared_encoding = "windows-1252"
+            introduced_by_commit = $baseline
+            provenance = "Fixture console capture introduced by the fixture baseline commit."
+            justification = "Fixture: a Java console line captured in the system ANSI code page."
+        })
+    Write-TestText -Root $testRoot `
+        -Path "geocedg/specs/operations/knowledge-bundle-profiles.json" `
+        -Text (($fixtureCatalog | ConvertTo-Json -Depth 100).Replace(
+                "`r`n", "`n") + "`n")
+    Write-TestText -Root $testRoot `
+        -Path "geocedg/specs/operations/group/referenced.md" `
+        -Text "# Referenced by a deterministic group rule`n"
+    Write-TestText -Root $testRoot `
+        -Path "geocedg/specs/operations/group/embedded.md" `
+        -Text "# Embedded by an explicit exception to the group rule`n"
     foreach ($name in @(
             "knowledge-bundle.psm1", "build-knowledge-bundle.ps1",
             "verify-knowledge-bundle.ps1")) {
@@ -280,6 +320,7 @@ try {
             "docs/references/cedg/restricted.pdf",
             "source/shared/common/src/test/resources/org/geocedg/native.cedg",
             "docs/excluded-by-profile.md",
+            "source/shared/common/src/main/java/org/example/Removed.java",
             "module/build/generated.txt")) {
         Assert-TestCondition -Condition ($forbiddenPath -notin $paths) `
             -Message "Restricted/generated path entered bundle: $forbiddenPath"
@@ -358,6 +399,80 @@ try {
         -not [string]::IsNullOrWhiteSpace($added.change_summary) -and
         -not [string]::IsNullOrWhiteSpace($added.unified_diff_path)) `
         -Message "Added upstream-path provenance is incomplete."
+
+    # GeoCeDG 1.2.4 (D-C1, D-C4): embedded, referenced and hash-only representations, the
+    # out-of-scope account and the budget origin.
+    $archiveNames = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $firstArchive = [IO.Compression.ZipFile]::OpenRead($first.ArchivePath)
+    try {
+        foreach ($archiveEntry in $firstArchive.Entries) {
+            [void]$archiveNames.Add($archiveEntry.FullName)
+        }
+    } finally {
+        $firstArchive.Dispose()
+    }
+    $referencedEntry = $manifest.entries | Where-Object {
+        $_.source_path -eq "geocedg/specs/operations/group/referenced.md" }
+    $exceptionEntry = $manifest.entries | Where-Object {
+        $_.source_path -eq "geocedg/specs/operations/group/embedded.md" }
+    $hashOnlyEntry = $manifest.entries | Where-Object {
+        $_.source_path -eq $hashOnlyPath }
+    Assert-TestCondition -Condition (
+        $referencedEntry.representation -eq "REFERENCED" -and
+        $referencedEntry.representation_rule -eq
+            "reference:geocedg/specs/operations/group/**" -and
+        $null -eq $referencedEntry.PSObject.Properties["bundle_path"] -and
+        $null -eq $referencedEntry.PSObject.Properties["chunks"] -and
+        $referencedEntry.current_blob_sha -match '^[0-9a-f]{40}$' -and
+        $referencedEntry.encoding -eq "UTF-8" -and
+        -not $archiveNames.Contains(
+            "files/geocedg/specs/operations/group/referenced.md")) `
+        -Message "Referenced entry is not a traceable reference without content."
+    Assert-TestCondition -Condition (
+        $exceptionEntry.representation -eq "EMBEDDED" -and
+        $exceptionEntry.representation_rule -eq
+            "embed:geocedg/specs/operations/group/embedded.md" -and
+        $archiveNames.Contains("files/geocedg/specs/operations/group/embedded.md")) `
+        -Message "Embed exception did not keep the file embedded."
+    Assert-TestCondition -Condition (
+        $modified.representation -eq "EMBEDDED" -and
+        $modified.representation_rule -eq "upstream-modified" -and
+        $archiveNames.Contains(
+            "files/source/shared/common/src/main/java/org/example/Upstream.java")) `
+        -Message "A reference rule displaced an upstream-modified file from the bundle."
+    Assert-TestCondition -Condition (
+        $hashOnlyEntry.representation -eq "HASH_ONLY" -and
+        $hashOnlyEntry.encoding -eq "windows-1252" -and
+        $hashOnlyEntry.raw_bytes -eq $consoleCapture.Count -and
+        $hashOnlyEntry.raw_sha256 -eq (Get-KnowledgeBundleSha256 `
+            -Bytes $consoleCapture.ToArray()) -and
+        $hashOnlyEntry.hash_only.introduced_by_commit -eq $baseline -and
+        $null -eq $hashOnlyEntry.PSObject.Properties["canonical_sha256"] -and
+        $null -eq $hashOnlyEntry.PSObject.Properties["chunks"] -and
+        -not $archiveNames.Contains("files/$hashOnlyPath")) `
+        -Message "Hash-only evidence was copied, transcoded or mis-described."
+    $outOfScope = @{}
+    foreach ($bucket in @($manifest.out_of_scope)) {
+        $outOfScope[[string]$bucket.reason] = [int]$bucket.files
+    }
+    Assert-TestCondition -Condition (
+        $outOfScope["DEFAULT_EXCLUSION"] -eq 3 -and
+        $outOfScope["GENERATED"] -eq 0 -and
+        $outOfScope["THIRD_PARTY_OR_RESTRICTED"] -eq 1 -and
+        $outOfScope["OWNERSHIP_NOT_IN_PROFILE"] -eq 0 -and
+        $manifest.summary.out_of_scope_files -eq 4 -and
+        $manifest.summary.embedded_files + $manifest.summary.referenced_files +
+            $manifest.summary.hash_only_files -eq $manifest.summary.files -and
+        $manifest.summary.referenced_files -eq 1 -and
+        $manifest.summary.hash_only_files -eq 1) `
+        -Message "Out-of-scope account or representation summary is incorrect."
+    Assert-TestCondition -Condition (
+        $manifest.configuration.budget_origin -eq "CATALOG" -and
+        $manifest.configuration.budgets.maximum_tokens -eq 400000 -and
+        $manifest.bundle_id -match '^kb-v2-[0-9a-f]{64}$' -and
+        $manifest.baseline.version -eq "5.2-fixture") `
+        -Message "Catalog budgets, bundle identity or upstream version are incorrect."
 
     Assert-ExpectedFailure -Name "file budget" -Pattern "file budget" -Action {
         New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
@@ -545,20 +660,241 @@ try {
                 -OutputDirectory "artifacts/knowledge/ansi-dxf" | Out-Null
         }
 
+    [void](Invoke-TestGit -Root $testRoot -Arguments @(
+        "rm", "-q", "geocedg/specs/operations/fixture-ansi.dxf"))
+    [void](Invoke-TestGit -Root $testRoot -Arguments @(
+        "commit", "-m", "remove the non-UTF-8 DXF fixture"))
+
+    # GeoCeDG 1.2.4 (D-C4): a non-UTF-8 file is never admitted silently, not even as a
+    # reference; only an explicit hash-only declaration admits it.
+    Write-TestBytes -Root $testRoot `
+        -Path "geocedg/specs/operations/group/legacy.txt" `
+        -Bytes $consoleCapture.ToArray()
+    [void](Invoke-TestGit -Root $testRoot -Arguments @(
+        "add", "geocedg/specs/operations/group/legacy.txt"))
+    [void](Invoke-TestGit -Root $testRoot -Arguments @(
+        "commit", "-m", "add an undeclared non-UTF-8 referenced file"))
+    Assert-ExpectedFailure -Name "undeclared non-UTF-8 reference" `
+        -Pattern "translate bytes" -Action {
+            New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+                -ProfileId fixture `
+                -OutputDirectory "artifacts/knowledge/ansi-reference" | Out-Null
+        }
+    [void](Invoke-TestGit -Root $testRoot -Arguments @(
+        "rm", "-q", "geocedg/specs/operations/group/legacy.txt"))
+    [void](Invoke-TestGit -Root $testRoot -Arguments @(
+        "commit", "-m", "remove the undeclared non-UTF-8 referenced file"))
+
+    # GeoCeDG 1.2.4 (D-C1): hash-only declarations are verified, never trusted.
+    $catalogAbsolute = Join-Path $testRoot $profilePath.Replace(
+        "/", [IO.Path]::DirectorySeparatorChar)
+    $declaredCatalog = Get-Content -Raw -LiteralPath $catalogAbsolute |
+        ConvertFrom-Json -Depth 100
+    $danglingCommit = Invoke-TestGit -Root $testRoot -Arguments @(
+        "commit-tree", "$baseline^{tree}", "-m", "dangling commit with the same tree")
+    $declaredCatalog.hash_only[0].introduced_by_commit = $danglingCommit
+    Write-TestText -Root $testRoot -Path $profilePath `
+        -Text (($declaredCatalog | ConvertTo-Json -Depth 100).Replace(
+                "`r`n", "`n") + "`n")
+    Assert-ExpectedFailure -Name "hash-only provenance outside the history" `
+        -Pattern "provenance does not match" -Action {
+            New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+                -ProfileId fixture -OutputDirectory "artifacts/knowledge/hash-provenance" `
+                -AllowDirty | Out-Null
+        }
+    $declaredCatalog.hash_only[0].introduced_by_commit = $baseline
+    $declaredCatalog.hash_only = @($declaredCatalog.hash_only) + @(
+        [pscustomobject][ordered]@{
+            path = "geocedg/specs/operations/fixture-generator.py"
+            declared_encoding = "windows-1252"
+            introduced_by_commit = $baseline
+            provenance = "Fixture: a UTF-8 source wrongly declared as legacy evidence."
+            justification = "Fixture: must be rejected as unnecessary."
+        })
+    Write-TestText -Root $testRoot -Path $profilePath `
+        -Text (($declaredCatalog | ConvertTo-Json -Depth 100).Replace(
+                "`r`n", "`n") + "`n")
+    Assert-ExpectedFailure -Name "unnecessary hash-only declaration" `
+        -Pattern "unnecessary" -Action {
+            New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+                -ProfileId fixture -OutputDirectory "artifacts/knowledge/hash-utf8" `
+                -AllowDirty | Out-Null
+        }
+    $declaredCatalog.hash_only = @($declaredCatalog.hash_only[0])
+    $declaredCatalog.hash_only[0].path = "geocedg/validation/*.txt"
+    Write-TestText -Root $testRoot -Path $profilePath `
+        -Text (($declaredCatalog | ConvertTo-Json -Depth 100).Replace(
+                "`r`n", "`n") + "`n")
+    Assert-ExpectedFailure -Name "hash-only pattern instead of an explicit path" `
+        -Pattern "pattern or duplicated" -Action {
+            New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+                -ProfileId fixture -OutputDirectory "artifacts/knowledge/hash-glob" `
+                -AllowDirty | Out-Null
+        }
+    [void](Invoke-TestGit -Root $testRoot -Arguments @(
+        "restore", "--worktree", "--", $profilePath))
+
+    # GeoCeDG 1.2.4 (D-C4): catalog budgets, focal profile budgets and diagnostic overrides.
+    $catalogRun = New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+        -ProfileId fixture -OutputDirectory "artifacts/knowledge/budget-catalog"
+    $sameAsCatalog = New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+        -ProfileId fixture -OutputDirectory "artifacts/knowledge/budget-same" `
+        -MaximumTokens 400000
+    $diagnosticRun = New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+        -ProfileId fixture -OutputDirectory "artifacts/knowledge/budget-diagnostic" `
+        -MaximumTokens 450000
+    $diagnosticManifest = Get-Content -Raw -LiteralPath $diagnosticRun.ManifestPath |
+        ConvertFrom-Json -Depth 100
+    Assert-TestCondition -Condition (
+        $sameAsCatalog.BundleId -eq $catalogRun.BundleId -and
+        $diagnosticRun.BundleId -ne $catalogRun.BundleId -and
+        $diagnosticManifest.configuration.budget_origin -eq "DIAGNOSTIC_OVERRIDE") `
+        -Message "A per-run budget was not recorded as a diagnostic override."
+    Invoke-IndependentVerifier -Root $testRoot `
+        -BundleDirectory $diagnosticRun.BundleDirectory
+    $focalCatalog = Get-Content -Raw -LiteralPath $catalogAbsolute |
+        ConvertFrom-Json -Depth 100
+    $focalCatalog.profiles[0].budgets | Add-Member -NotePropertyName `
+        "maximum_chunk_tokens" -NotePropertyValue 4000
+    Write-TestText -Root $testRoot -Path $profilePath `
+        -Text (($focalCatalog | ConvertTo-Json -Depth 100).Replace(
+                "`r`n", "`n") + "`n")
+    Assert-ExpectedFailure -Name "profile chunk-budget override" `
+        -Pattern "cannot be overridden" -Action {
+            New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+                -ProfileId fixture -OutputDirectory "artifacts/knowledge/focal-chunk" `
+                -AllowDirty | Out-Null
+        }
+    [void](Invoke-TestGit -Root $testRoot -Arguments @(
+        "restore", "--worktree", "--", $profilePath))
+
+    # GeoCeDG 1.2.4 (D-C8): an existing bundle is never overwritten.
+    $reproduction = New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+        -ProfileId fixture -OutputDirectory "artifacts/knowledge/budget-catalog"
+    Assert-TestCondition -Condition (
+        $reproduction.BundleDirectory -eq $catalogRun.BundleDirectory -and
+        $reproduction.ArchiveSha256 -eq $catalogRun.ArchiveSha256) `
+        -Message "An exact reproduction was not accepted in place."
+    [IO.File]::AppendAllText($catalogRun.ManifestPath, " ")
+    Assert-ExpectedFailure -Name "overwrite of a different bundle" `
+        -Pattern "Refusing to overwrite" -Action {
+            New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+                -ProfileId fixture `
+                -OutputDirectory "artifacts/knowledge/budget-catalog" | Out-Null
+        }
+
+    # GeoCeDG 1.2.4 (D-C8): UPSTREAM.md is read from the snapshot commit's blob.
+    $upstreamLf = "| Field | Value |`n| --- | --- |`n| GeoGebra version | ``5.2-fixture`` |`n"
+    Write-TestText -Root $testRoot -Path "UPSTREAM.md" `
+        -Text "| GeoGebra version | ``9.9-working-copy-only`` |`n"
+    $workingCopyRun = New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+        -ProfileId fixture -OutputDirectory "artifacts/knowledge/upstream-dirty" `
+        -AllowDirty
+    Assert-TestCondition -Condition ((Get-Content -Raw -LiteralPath (
+                $workingCopyRun.ManifestPath) | ConvertFrom-Json -Depth 100
+            ).baseline.version -eq "5.2-fixture") `
+        -Message "The upstream version was read from the working copy."
+    $upstreamCases = @(
+        [pscustomobject]@{
+            Name = "CRLF UPSTREAM.md blob"
+            Text = $upstreamLf.Replace("`n", "`r`n")
+            Expected = "5.2-fixture"
+        },
+        [pscustomobject]@{
+            Name = "duplicated version declaration"
+            Text = $upstreamLf + "| GeoGebra version | ``5.3-other`` |`n"
+            Expected = "exactly one GeoGebra version"
+        },
+        [pscustomobject]@{
+            Name = "malformed version declaration"
+            Text = "| Field | Value |`n| GeoGebra version | 5.2-fixture |`n"
+            Expected = "malformed"
+        })
+    foreach ($case in $upstreamCases) {
+        Write-TestText -Root $testRoot -Path "UPSTREAM.md" -Text $case.Text
+        [void](Invoke-TestGit -Root $testRoot -Arguments @("add", "UPSTREAM.md"))
+        [void](Invoke-TestGit -Root $testRoot -Arguments @(
+            "commit", "-m", "UPSTREAM.md case: $($case.Name)"))
+        if ($case.Expected -eq "5.2-fixture") {
+            $caseRun = New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+                -ProfileId fixture -OutputDirectory "artifacts/knowledge/upstream-crlf"
+            Assert-TestCondition -Condition ((Get-Content -Raw -LiteralPath (
+                        $caseRun.ManifestPath) | ConvertFrom-Json -Depth 100
+                    ).baseline.version -eq "5.2-fixture") `
+                -Message "The upstream version was lost in a CRLF blob."
+            Invoke-IndependentVerifier -Root $testRoot `
+                -BundleDirectory $caseRun.BundleDirectory
+        } else {
+            Assert-ExpectedFailure -Name $case.Name -Pattern $case.Expected -Action {
+                New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+                    -ProfileId fixture `
+                    -OutputDirectory "artifacts/knowledge/upstream-invalid" | Out-Null
+            }
+        }
+    }
+    [void](Invoke-TestGit -Root $testRoot -Arguments @("rm", "-q", "UPSTREAM.md"))
+    [void](Invoke-TestGit -Root $testRoot -Arguments @(
+        "commit", "-m", "UPSTREAM.md case: absent document"))
+    $absentRun = New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+        -ProfileId fixture -OutputDirectory "artifacts/knowledge/upstream-absent"
+    Assert-TestCondition -Condition ((Get-Content -Raw -LiteralPath (
+                $absentRun.ManifestPath) | ConvertFrom-Json -Depth 100
+            ).baseline.version -eq "unknown") `
+        -Message "An absent UPSTREAM.md did not yield the reserved value unknown."
+    Invoke-IndependentVerifier -Root $testRoot `
+        -BundleDirectory $absentRun.BundleDirectory
+    Write-TestText -Root $testRoot -Path "UPSTREAM.md" -Text $upstreamLf
+    [void](Invoke-TestGit -Root $testRoot -Arguments @("add", "UPSTREAM.md"))
+    [void](Invoke-TestGit -Root $testRoot -Arguments @(
+        "commit", "-m", "restore the LF UPSTREAM.md"))
+
+    # GeoCeDG 1.2.4 (D-C8): the same commit yields byte-identical bundles from an LF and
+    # from a CRLF (core.autocrlf=true) checkout.
+    $crlfRoot = "$testRoot-crlf"
+    $cloneOutput = & git -c core.autocrlf=true clone --quiet --branch fixture `
+        $testRoot $crlfRoot 2>&1
+    Assert-TestCondition -Condition ($LASTEXITCODE -eq 0) `
+        -Message "CRLF clone failed: $($cloneOutput -join ' ')"
+    [void](Invoke-TestGit -Root $crlfRoot -Arguments @(
+        "config", "core.autocrlf", "true"))
+    [void](Invoke-TestGit -Root $crlfRoot -Arguments @(
+        "remote", "set-url", "origin", "https://example.invalid/geocedg.git"))
+    [void](Invoke-TestGit -Root $crlfRoot -Arguments @(
+        "remote", "add", "upstream", "https://example.invalid/upstream.git"))
+    $crlfUpstream = [IO.File]::ReadAllBytes((Join-Path $crlfRoot "UPSTREAM.md"))
+    Assert-TestCondition -Condition (
+        [Text.Encoding]::ASCII.GetString($crlfUpstream).Contains("`r`n")) `
+        -Message "The comparison checkout does not carry CRLF working files."
+    $lfRun = New-GeoCeDGKnowledgeBundle -RepositoryRoot $testRoot `
+        -ProfileId fixture -OutputDirectory "artifacts/knowledge/eol-lf"
+    $crlfRun = New-GeoCeDGKnowledgeBundle -RepositoryRoot $crlfRoot `
+        -ProfileId fixture -OutputDirectory "artifacts/knowledge/eol-crlf"
+    Assert-TestCondition -Condition (
+        $lfRun.BundleId -eq $crlfRun.BundleId -and
+        (Get-TestSha256 $lfRun.ManifestPath) -eq (Get-TestSha256 $crlfRun.ManifestPath) -and
+        $lfRun.ArchiveSha256 -eq $crlfRun.ArchiveSha256) `
+        -Message "LF and CRLF checkouts produced different bundles."
+    Invoke-IndependentVerifier -Root $crlfRoot `
+        -BundleDirectory $crlfRun.BundleDirectory
+
     Write-Host "G9O1 knowledge-bundle tests passed."
     Write-Host "  Clean deterministic rerun: PASS"
     Write-Host "  Independent verification: PASS"
     Write-Host "  Membership/ownership/hashes/exclusions: PASS"
     Write-Host "  Dirty mode/traversal/symlink/budgets/freshness: PASS"
+    Write-Host "  Representations/hash-only/out-of-scope/budget origin (1.2.4 D-C1, D-C4): PASS"
+    Write-Host "  UPSTREAM.md blob read, EOL independence, no overwrite (1.2.4 D-C8): PASS"
 } finally {
-    if (Test-Path -LiteralPath $testRoot) {
-        $resolved = [IO.Path]::GetFullPath($testRoot)
-        Assert-TestCondition -Condition (
-            $resolved.StartsWith($temporaryBase,
-                [StringComparison]::OrdinalIgnoreCase) -and
-            [IO.Path]::GetFileName($resolved).StartsWith(
-                "geocedg-g9o1-tests-", [StringComparison]::Ordinal)) `
-            -Message "Refusing to remove an unsafe fixture path: $resolved"
-        Remove-Item -LiteralPath $resolved -Recurse -Force
+    foreach ($fixtureRoot in @($testRoot, "$testRoot-crlf")) {
+        if (Test-Path -LiteralPath $fixtureRoot) {
+            $resolved = [IO.Path]::GetFullPath($fixtureRoot)
+            Assert-TestCondition -Condition (
+                $resolved.StartsWith($temporaryBase,
+                    [StringComparison]::OrdinalIgnoreCase) -and
+                [IO.Path]::GetFileName($resolved).StartsWith(
+                    "geocedg-g9o1-tests-", [StringComparison]::Ordinal)) `
+                -Message "Refusing to remove an unsafe fixture path: $resolved"
+            Remove-Item -LiteralPath $resolved -Recurse -Force
+        }
     }
 }

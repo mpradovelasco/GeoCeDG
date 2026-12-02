@@ -306,6 +306,165 @@ function Test-AnyGlob {
     return $false
 }
 
+$script:DeclaredEncodings = @{ "windows-1252" = 1252 }
+$script:OutOfScopeReasons = @(
+    "DEFAULT_EXCLUSION", "GENERATED", "THIRD_PARTY_OR_RESTRICTED",
+    "OWNERSHIP_NOT_IN_PROFILE")
+
+function Get-ProfileGlobs {
+    param(
+        [Parameter(Mandatory)] [object]$Profile,
+        [Parameter(Mandatory)] [string]$Property
+    )
+    if ($null -eq $Profile.PSObject.Properties[$Property]) {
+        return @()
+    }
+    Assert-Condition -Condition ($Profile.$Property -is [array] -and
+        @($Profile.$Property | Where-Object { $_ -isnot [string] }).Count -eq 0) `
+        -Message "Bundle profile $Property rules are invalid: $($Profile.id)"
+    $globs = [string[]]@($Profile.$Property | ForEach-Object { [string]$_ })
+    Assert-UniqueStrings -Values $globs -Description "$($Profile.id) $Property rules"
+    foreach ($pattern in $globs) {
+        [void](ConvertTo-GlobRegex -Pattern $pattern)
+    }
+    return $globs
+}
+
+function Get-ProfileBudgetOverrides {
+    param([Parameter(Mandatory)] [object]$Profile)
+    $ceilings = @{ maximum_files = 3000L; maximum_tokens = 10000000L }
+    $overrides = [ordered]@{}
+    if ($null -eq $Profile.PSObject.Properties["budgets"]) {
+        return $overrides
+    }
+    Assert-Condition -Condition (
+        $Profile.budgets -is [Management.Automation.PSCustomObject]) `
+        -Message "Bundle profile budgets are invalid: $($Profile.id)"
+    foreach ($property in $Profile.budgets.PSObject.Properties) {
+        Assert-Condition -Condition ($ceilings.ContainsKey($property.Name) -and
+                $property.Value -is [long] -and [long]$property.Value -gt 0 -and
+                [long]$property.Value -le $ceilings[$property.Name]) `
+            -Message "Bundle profile budget is not admissible: $($property.Name)"
+        $overrides[$property.Name] = [long]$property.Value
+    }
+    Assert-Condition -Condition ($overrides.Count -gt 0) `
+        -Message "Bundle profile budgets must not be empty: $($Profile.id)"
+    return $overrides
+}
+
+function Get-HashOnlyDeclarations {
+    param([Parameter(Mandatory)] [object]$Catalog)
+    if ($null -eq $Catalog.PSObject.Properties["hash_only"]) {
+        return @()
+    }
+    Assert-Condition -Condition ($Catalog.hash_only -is [array]) `
+        -Message "Hash-only declarations are invalid."
+    $names = @("path", "declared_encoding", "introduced_by_commit", "provenance",
+        "justification")
+    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $declarations = [Collections.Generic.List[object]]::new()
+    foreach ($candidate in @($Catalog.hash_only)) {
+        Assert-Condition -Condition (
+            $candidate -is [Management.Automation.PSCustomObject] -and
+            @($candidate.PSObject.Properties).Count -eq $names.Count) `
+            -Message "Hash-only declaration has missing or unknown properties."
+        foreach ($name in $names) {
+            Assert-Condition -Condition (
+                $null -ne $candidate.PSObject.Properties[$name] -and
+                $candidate.$name -is [string] -and
+                -not [string]::IsNullOrWhiteSpace([string]$candidate.$name)) `
+                -Message "Hash-only declaration property is invalid: $name"
+        }
+        $path = [string]$candidate.path
+        Assert-Condition -Condition ((Test-RepositoryPath -Path $path) -and
+                $path -notmatch '[*?\[\]{}]' -and $seen.Add($path) -and
+                $script:DeclaredEncodings.ContainsKey(
+                    [string]$candidate.declared_encoding) -and
+                [string]$candidate.introduced_by_commit -match '^[0-9a-f]{40}$') `
+            -Message "Hash-only declaration is not admissible: $path"
+        $declarations.Add([ordered]@{
+                path = $path
+                declared_encoding = [string]$candidate.declared_encoding
+                introduced_by_commit = [string]$candidate.introduced_by_commit
+                provenance = [string]$candidate.provenance
+                justification = [string]$candidate.justification
+            })
+    }
+    $sorted = [object[]]$declarations.ToArray()
+    [Array]::Sort($sorted, [Comparison[object]] {
+            param($left, $right)
+            return [StringComparer]::Ordinal.Compare($left.path, $right.path)
+        })
+    return $sorted
+}
+
+function Test-DeclaredEncoding {
+    param(
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [byte[]]$Bytes,
+        [Parameter(Mandatory)] [string]$DeclaredEncoding
+    )
+    $encoding = [Text.Encoding]::GetEncoding(
+        $script:DeclaredEncodings[$DeclaredEncoding],
+        [Text.EncoderExceptionFallback]::new(),
+        [Text.DecoderExceptionFallback]::new())
+    try {
+        $roundTrip = $encoding.GetBytes($encoding.GetString($Bytes))
+    } catch {
+        return $false
+    }
+    return [Linq.Enumerable]::SequenceEqual([byte[]]$roundTrip, [byte[]]$Bytes)
+}
+
+function Get-UpstreamVersion {
+    param(
+        [Parameter(Mandatory)] [string]$Root,
+        [Parameter(Mandatory)] [string]$Commit
+    )
+    # GeoCeDG 1.2.4 (D-C8): independent read of UPSTREAM.md from the snapshot commit's blob.
+    $listing = Invoke-GitBytes -Root $Root -Arguments @(
+        "ls-tree", "-z", $Commit, "--", "UPSTREAM.md")
+    $records = @(ConvertFrom-NullRecords -Bytes $listing.Bytes)
+    if ($records.Count -eq 0) {
+        return "unknown"
+    }
+    $record = [regex]::Match([string]$records[0],
+        '^(?:100644|100755) blob (?<object>[0-9a-f]{40})\tUPSTREAM\.md$')
+    Assert-Condition -Condition ($records.Count -eq 1 -and $record.Success) `
+        -Message "UPSTREAM.md at the snapshot commit is not a regular file."
+    $blob = Invoke-GitBytes -Root $Root -Arguments @(
+        "cat-file", "blob", $record.Groups["object"].Value)
+    $text = (ConvertFrom-StrictUtf8 -Bytes $blob.Bytes).Replace(
+        "`r`n", "`n").Replace("`r", "`n")
+    $declarations = [regex]::Matches($text,
+        '(?mi)^\|[ \t]*GeoGebra[ \t]+version[ \t]*\|.*$')
+    Assert-Condition -Condition ($declarations.Count -eq 1) `
+        -Message "UPSTREAM.md must declare exactly one GeoGebra version."
+    $declaration = [regex]::Match($declarations[0].Value,
+        '^\| GeoGebra version \| `(?<version>[0-9A-Za-z][0-9A-Za-z.+-]*)` \|$')
+    Assert-Condition -Condition $declaration.Success `
+        -Message "UPSTREAM.md GeoGebra version declaration is malformed."
+    return $declaration.Groups["version"].Value
+}
+
+function Get-OutOfScopeSummary {
+    param([Parameter(Mandatory)] [hashtable]$Buckets)
+    $summary = [Collections.Generic.List[object]]::new()
+    foreach ($reason in $script:OutOfScopeReasons) {
+        $paths = @(Get-OrdinalStrings -Values ([string[]]@($Buckets[$reason])))
+        $listing = [Text.StringBuilder]::new()
+        foreach ($path in $paths) {
+            [void]$listing.Append($path).Append("`n")
+        }
+        $summary.Add([ordered]@{
+                reason = $reason
+                files = $paths.Count
+                paths_sha256 = Get-Sha256 -Bytes (
+                    [Text.UTF8Encoding]::new($false).GetBytes($listing.ToString()))
+            })
+    }
+    return @($summary)
+}
+
 function Assert-ProfileCatalog {
     param(
         [Parameter(Mandatory)] [object]$Catalog,
@@ -320,7 +479,7 @@ function Assert-ProfileCatalog {
             -Message "Profile catalog property is missing: $property"
     }
     Assert-Condition -Condition (
-        $Catalog.schema_version -eq 1 -and
+        $Catalog.schema_version -eq 2 -and
         $Catalog.status -eq "NORMATIVE_AUTHOR_APPROVED" -and
         $Catalog.manifest_schema -is [string] -and
         $Catalog.implementation_status -is [string] -and
@@ -386,6 +545,12 @@ function Assert-ProfileCatalog {
             Assert-Condition -Condition ($class -in $allowedOwnership) `
                 -Message "Profile requests forbidden ownership class: $class"
         }
+        $referenceRules = @(Get-ProfileGlobs -Profile $candidate -Property "reference")
+        $embedRules = @(Get-ProfileGlobs -Profile $candidate -Property "embed")
+        Assert-Condition -Condition (
+            $embedRules.Count -eq 0 -or $referenceRules.Count -gt 0) `
+            -Message "Profile embed exceptions require reference rules: $candidateId"
+        [void](Get-ProfileBudgetOverrides -Profile $candidate)
         if ($null -ne $candidate.PSObject.Properties["themes"]) {
             Assert-Condition -Condition ($candidate.themes -is [array] -and
                 @($candidate.themes | Where-Object {
@@ -416,6 +581,7 @@ function Assert-ProfileCatalog {
             [long]$Catalog.default_budgets.$budgetName -gt 0) `
             -Message "Default bundle budget is missing/invalid: $budgetName"
     }
+    [void](Get-HashOnlyDeclarations -Catalog $Catalog)
 }
 
 function ConvertFrom-NullRecords {
@@ -964,7 +1130,7 @@ try {
             $null -ne $manifest.PSObject.Properties[$property]) `
             -Message "Manifest property is missing: $property"
     }
-    Assert-Condition -Condition ($manifest.schema_version -eq 1 -and
+    Assert-Condition -Condition ($manifest.schema_version -eq 2 -and
             $manifest.'$schema' -eq $SchemaPath.Replace("\", "/") -and
             $manifest.generator.name -eq "geocedg-knowledge-bundle" -and
             $manifest.generator.version -match '^\d+\.\d+\.\d+$') `
@@ -1030,12 +1196,24 @@ try {
         include_diffs = [bool]$config.include_diffs
         reading_order = @($config.reading_order | ForEach-Object { [string]$_ })
         exclusions = @($config.exclusions | ForEach-Object { [string]$_ })
+        reference = @($config.reference | ForEach-Object { [string]$_ })
+        embed = @($config.embed | ForEach-Object { [string]$_ })
+        hash_only = @($config.hash_only | ForEach-Object {
+                [ordered]@{
+                    path = [string]$_.path
+                    declared_encoding = [string]$_.declared_encoding
+                    introduced_by_commit = [string]$_.introduced_by_commit
+                    provenance = [string]$_.provenance
+                    justification = [string]$_.justification
+                }
+            })
         budgets = [ordered]@{
             maximum_files = [int]$config.budgets.maximum_files
             maximum_bytes = [long]$config.budgets.maximum_bytes
             maximum_tokens = [long]$config.budgets.maximum_tokens
             maximum_chunk_tokens = [long]$config.budgets.maximum_chunk_tokens
         }
+        budget_origin = [string]$config.budget_origin
     }
     $configurationHash = Get-Sha256 -Bytes (
         ConvertTo-JsonBytes -Value $normalizedConfig)
@@ -1043,11 +1221,11 @@ try {
             $config.canonical_sha256) `
         -Message "Canonical configuration hash mismatch."
     $identity = [ordered]@{
-        schema_version = 1
+        schema_version = 2
         commit = $head
         configuration_sha256 = $configurationHash
     }
-    $expectedBundleId = "kb-v1-" + (Get-Sha256 -Bytes (
+    $expectedBundleId = "kb-v2-" + (Get-Sha256 -Bytes (
             ConvertTo-JsonBytes -Value $identity))
     Assert-Condition -Condition ($manifest.bundle_id -eq $expectedBundleId) `
         -Message "Bundle ID mismatch."
@@ -1099,6 +1277,42 @@ try {
             [bool]$profile.include_unified_diffs -eq
                 [bool]$config.include_diffs) `
         -Message "Manifest selection configuration drifted from the profile."
+    $catalogReference = @(Get-ProfileGlobs -Profile $profile -Property "reference")
+    $catalogEmbed = @(Get-ProfileGlobs -Profile $profile -Property "embed")
+    $catalogHashOnly = @(Get-HashOnlyDeclarations -Catalog $profiles)
+    Assert-Condition -Condition (
+        ((ConvertTo-Json -InputObject @($catalogReference) -Compress) -eq
+            (ConvertTo-Json -InputObject @($normalizedConfig.reference) -Compress)) -and
+        ((ConvertTo-Json -InputObject @($catalogEmbed) -Compress) -eq
+            (ConvertTo-Json -InputObject @($normalizedConfig.embed) -Compress)) -and
+        ((ConvertTo-Json -InputObject @($catalogHashOnly) -Depth 10 -Compress) -eq
+            (ConvertTo-Json -InputObject @($normalizedConfig.hash_only) -Depth 10 `
+                -Compress))) `
+        -Message "Manifest representation rules drifted from the catalog."
+    # Contract bundles carry the catalog budgets; per-run values are diagnostic only and
+    # must say so (GeoCeDG 1.2.4, D-C4).
+    $catalogBudgets = [ordered]@{
+        maximum_files = [long]$profiles.default_budgets.maximum_files
+        maximum_bytes = [long]$profiles.default_budgets.maximum_bytes
+        maximum_tokens = [long]$profiles.default_budgets.maximum_tokens
+        maximum_chunk_tokens = [long]$profiles.default_budgets.maximum_chunk_tokens
+    }
+    $profileBudgets = Get-ProfileBudgetOverrides -Profile $profile
+    foreach ($key in @($profileBudgets.Keys)) {
+        $catalogBudgets[$key] = [long]$profileBudgets[$key]
+    }
+    $budgetsMatchCatalog = $true
+    foreach ($key in @($catalogBudgets.Keys)) {
+        if ([long]$normalizedConfig.budgets[$key] -ne [long]$catalogBudgets[$key]) {
+            $budgetsMatchCatalog = $false
+        }
+    }
+    $expectedBudgetOrigin = if ($budgetsMatchCatalog) {
+        "CATALOG"
+    } else { "DIAGNOSTIC_OVERRIDE" }
+    Assert-Condition -Condition (
+        $normalizedConfig.budget_origin -eq $expectedBudgetOrigin) `
+        -Message "Manifest budget origin does not match the catalog budgets."
 
     $baselineAbsolute = Resolve-RepositoryPath -Root $root `
         -Path $BaselinePath -RequireFile
@@ -1113,16 +1327,7 @@ try {
     }
     Assert-Condition -Condition (Test-SafeRemoteUrl -Url $upstreamUrl) `
         -Message "Upstream remote URL is local, unsafe or credential-bearing."
-    $upstreamDocument = Join-Path $root "UPSTREAM.md"
-    $upstreamVersion = "unknown"
-    if (Test-Path -LiteralPath $upstreamDocument -PathType Leaf) {
-        $matches = [regex]::Matches(
-            [IO.File]::ReadAllText($upstreamDocument),
-            '(?m)^\| GeoGebra version \| `(?<version>[^`]+)` \|$')
-        if ($matches.Count -eq 1) {
-            $upstreamVersion = $matches[0].Groups["version"].Value
-        }
-    }
+    $upstreamVersion = Get-UpstreamVersion -Root $root -Commit $head
     Assert-Condition -Condition (
         $manifest.baseline.repository -eq $upstreamUrl -and
         $manifest.baseline.version -eq $upstreamVersion) `
@@ -1153,6 +1358,12 @@ try {
             -Message "Unsafe modified-file inventory path: $path"
         Assert-Condition -Condition (-not $inventoryMap.Contains($path)) `
             -Message "Duplicate inventory path: $path"
+        if ($record.change -eq "deleted") {
+            Assert-Condition -Condition (-not $indexEntries.Contains($path) -and
+                    $baselineEntries.Contains($path)) `
+                -Message "Inventory deletion disagrees with Git: $path"
+            continue
+        }
         Assert-Condition -Condition ($indexEntries.Contains($path)) `
             -Message "Inventory path missing from index: $path"
         $baselineContains = $baselineEntries.Contains($path)
@@ -1173,6 +1384,16 @@ try {
     }
 
     $modifiedPaths = Get-ModifiedPaths -Root $root
+    $hashOnlyMap = [ordered]@{}
+    foreach ($declaration in @($normalizedConfig.hash_only)) {
+        Assert-Condition -Condition ($indexEntries.Contains($declaration.path)) `
+            -Message "Hash-only path is not tracked: $($declaration.path)"
+        $hashOnlyMap[$declaration.path] = $declaration
+    }
+    $outOfScope = @{}
+    foreach ($reason in $script:OutOfScopeReasons) {
+        $outOfScope[$reason] = [Collections.Generic.List[string]]::new()
+    }
     $expectedSelections = [Collections.Generic.List[object]]::new()
     foreach ($indexEntry in $indexEntries.Values) {
         if (-not (Test-AnyGlob -Path $indexEntry.Path `
@@ -1185,19 +1406,72 @@ try {
             -ModifiedPaths $modifiedPaths
         if (Test-AnyGlob -Path $indexEntry.Path `
                 -Patterns @($config.exclusions)) {
+            $outOfScope["DEFAULT_EXCLUSION"].Add($indexEntry.Path)
             continue
         }
-        if ($ownership -in @($config.ownership)) {
-            Assert-Condition -Condition (Test-TextPath -Path $indexEntry.Path) `
-                -Message "Selected file has no explicit UTF-8 text policy: $($indexEntry.Path)"
-            $expectedSelections.Add([pscustomobject]@{
-                    Path = $indexEntry.Path
-                    Ownership = $ownership
-                    Rank = Get-ReadingRank -Path $indexEntry.Path `
-                        -ReadingOrder @($config.reading_order)
-                })
+        if ($ownership -in @("GENERATED", "THIRD_PARTY_OR_RESTRICTED")) {
+            $outOfScope[$ownership].Add($indexEntry.Path)
+            continue
         }
+        if ($ownership -notin @($config.ownership)) {
+            $outOfScope["OWNERSHIP_NOT_IN_PROFILE"].Add($indexEntry.Path)
+            continue
+        }
+        Assert-Condition -Condition (Test-TextPath -Path $indexEntry.Path) `
+            -Message "Selected file has no explicit UTF-8 text policy: $($indexEntry.Path)"
+        $representation = "EMBEDDED"
+        $representationRule = "include"
+        if ($hashOnlyMap.Contains($indexEntry.Path)) {
+            Assert-Condition -Condition ($ownership -eq "GEOCEDG_NATIVE") `
+                -Message "Only GeoCeDG-native evidence may be hash-only: $($indexEntry.Path)"
+            $representation = "HASH_ONLY"
+            $representationRule = "hash_only"
+        } elseif ($ownership -eq "UPSTREAM_MODIFIED") {
+            $representationRule = "upstream-modified"
+        } else {
+            $referenceRule = $null
+            foreach ($pattern in @($normalizedConfig.reference)) {
+                if (Test-AnyGlob -Path $indexEntry.Path -Patterns @($pattern)) {
+                    $referenceRule = $pattern
+                    break
+                }
+            }
+            if ($null -ne $referenceRule) {
+                $embedRule = $null
+                foreach ($pattern in @($normalizedConfig.embed)) {
+                    if (Test-AnyGlob -Path $indexEntry.Path -Patterns @($pattern)) {
+                        $embedRule = $pattern
+                        break
+                    }
+                }
+                if ($null -ne $embedRule) {
+                    $representationRule = "embed:$embedRule"
+                } else {
+                    $representation = "REFERENCED"
+                    $representationRule = "reference:$referenceRule"
+                }
+            }
+        }
+        $expectedSelections.Add([pscustomobject]@{
+                Path = $indexEntry.Path
+                Ownership = $ownership
+                Rank = Get-ReadingRank -Path $indexEntry.Path `
+                    -ReadingOrder @($config.reading_order)
+                Representation = $representation
+                RepresentationRule = $representationRule
+            })
     }
+    $expectedOutOfScope = @(Get-OutOfScopeSummary -Buckets $outOfScope)
+    Assert-Condition -Condition (
+        (ConvertTo-Json -InputObject @($expectedOutOfScope) -Depth 5 -Compress) -eq
+        (ConvertTo-Json -InputObject @($manifest.out_of_scope | ForEach-Object {
+                    [ordered]@{
+                        reason = [string]$_.reason
+                        files = [int]$_.files
+                        paths_sha256 = [string]$_.paths_sha256
+                    }
+                }) -Depth 5 -Compress)) `
+        -Message "Out-of-scope account differs from the recomputed profile contract."
     $expectedSelectionArray = [object[]]$expectedSelections.ToArray()
     $selectionComparison = [Comparison[object]] {
         param($left, $right)
@@ -1217,6 +1491,7 @@ try {
 
     $canonicalByteTotal = 0L
     $tokenTotal = 0L
+    $referencedTokenTotal = 0L
     $chunkTotal = 0L
     $expectedDiskPaths = [Collections.Generic.HashSet[string]]::new(
         [StringComparer]::Ordinal)
@@ -1263,115 +1538,169 @@ try {
                 "GENERATED", "THIRD_PARTY_OR_RESTRICTED")) `
             -Message "Forbidden ownership entered the bundle."
         $indexEntry = $indexEntries[$entry.source_path]
+        Assert-Condition -Condition (
+            $entry.representation -eq $expected.Representation -and
+            $entry.representation_rule -eq $expected.RepresentationRule) `
+            -Message "Manifest representation mismatch: $($entry.source_path)"
         $rawBytes = Get-SourceBytes -Root $root -IndexEntry $indexEntry `
             -Dirty $dirtyState.IsDirty -Modified $modifiedPaths
-        $canonicalBytes = ConvertTo-CanonicalBytes -Bytes $rawBytes
-        $text = ConvertFrom-StrictUtf8 -Bytes $canonicalBytes
         Assert-Condition -Condition (
             $entry.raw_sha256 -eq (Get-Sha256 -Bytes $rawBytes) -and
-            $entry.canonical_sha256 -eq (
-                Get-Sha256 -Bytes $canonicalBytes) -and
             $entry.raw_bytes -eq $rawBytes.Length -and
-            $entry.canonical_bytes -eq $canonicalBytes.Length -and
             $entry.current_blob_sha -eq $indexEntry.ObjectId -and
-            $entry.estimated_tokens -eq
-                [Math]::Ceiling($canonicalBytes.Length / 4.0) -and
             $entry.language -eq (Get-Language -Path $entry.source_path) -and
-            $entry.encoding -eq "UTF-8" -and
             $entry.license_provenance -eq (Get-LicenseProvenance `
                 -OwnershipClass $entry.ownership_class)) `
-            -Message "Raw/canonical source evidence mismatch: $($entry.source_path)"
-        $canonicalByteTotal += $canonicalBytes.Length
-        $tokenTotal += [long][Math]::Ceiling($canonicalBytes.Length / 4.0)
-        Assert-Condition -Condition ($entry.bundle_path -eq
-                "files/$($entry.source_path)") `
-            -Message "Unexpected complete-file archive path."
-        [void]$expectedDiskPaths.Add([string]$entry.bundle_path)
-        $fileAbsolute = Join-Path $bundleRoot (
-            [string]$entry.bundle_path).Replace(
-            "/", [IO.Path]::DirectorySeparatorChar)
-        Assert-Condition -Condition (Test-Path -LiteralPath $fileAbsolute) `
-            -Message "Complete bundle file is missing: $($entry.bundle_path)"
-        Assert-Condition -Condition ((Get-Sha256 -Bytes (
-                    [IO.File]::ReadAllBytes($fileAbsolute))) -eq
-                $entry.canonical_sha256) `
-            -Message "Complete bundle file hash mismatch."
-
-        $lineCount = Get-LineCount -Text $text
-        Assert-Condition -Condition ($entry.line_range.start -eq 1 -and
-                $entry.line_range.end -eq $lineCount) `
-            -Message "Complete source line range mismatch."
-        $chunks = @($entry.chunks)
-        $expectedRanges = @(Get-ChunkRanges -Text $text `
-            -Path ([string]$entry.source_path) `
-            -MaximumChunkTokens $config.budgets.maximum_chunk_tokens)
-        Assert-Condition -Condition ($chunks.Count -eq $expectedRanges.Count -and
-                $chunks.Count -gt 0) `
-            -Message "Source chunk count differs from the deterministic plan."
-        $nextLine = 1
-        $continuationBytes = [Text.UTF8Encoding]::new($false).GetBytes(
-            "$($entry.source_path)`n$($entry.canonical_sha256)`n")
-        $expectedContinuation = "kb-cont-" + (
-            Get-Sha256 -Bytes $continuationBytes)
-        $safeName = Get-SafeChunkName -Path $entry.source_path
-        for ($chunkIndex = 0; $chunkIndex -lt $chunks.Count; $chunkIndex++) {
-            $chunk = $chunks[$chunkIndex]
-            $expectedRange = $expectedRanges[$chunkIndex]
-            $expectedChunkPath = "chunks/{0:D6}-{1:D4}-{2}-{3}.txt" -f
-                $index, ($chunkIndex + 1), $safeName,
-                $entry.canonical_sha256.Substring(0, 12)
-            Assert-Condition -Condition ($chunk.sequence -eq $chunkIndex + 1 -and
-                    $chunk.total -eq $chunks.Count -and
-                    $chunk.line_range.start -eq $expectedRange.Start -and
-                    $chunk.line_range.end -eq $expectedRange.End -and
-                    $chunk.line_range.start -eq $nextLine -and
-                    $chunk.line_range.end -ge $nextLine -and
-                    $chunk.complete_source_sha256 -eq
-                    $entry.canonical_sha256 -and
-                    $chunk.continuation_id -eq $expectedContinuation -and
-                    $chunk.archive_path -eq $expectedChunkPath -and
-                    (Test-RepositoryPath -Path $chunk.archive_path)) `
-                -Message "Invalid continuation topology: $($entry.source_path)"
-            $body = Get-TextSlice -Text $text `
-                -Start $chunk.line_range.start -End $chunk.line_range.end
-            $header = @(
-                "FILE: $($entry.source_path)"
-                "OWNERSHIP: $($entry.ownership_class)"
-                "SOURCE_RAW_SHA256: $($entry.raw_sha256)"
-                "SOURCE_CANONICAL_SHA256: $($entry.canonical_sha256)"
-                "LINES: $($chunk.line_range.start)-$($chunk.line_range.end)"
-                "CHUNK: $($chunk.sequence)/$($chunk.total)"
-                "CONTINUATION_ID: $($chunk.continuation_id)"
-                "---"
-                ""
-            ) -join "`n"
-            $expectedChunkBytes = [Text.UTF8Encoding]::new($false).GetBytes(
-                $header + $body)
-            $bodyBytes = [Text.UTF8Encoding]::new($false).GetByteCount($body)
-            Assert-Condition -Condition ([Math]::Ceiling(
-                    $bodyBytes / 4.0) -le
-                    $config.budgets.maximum_chunk_tokens) `
-                -Message "Chunk payload exceeds configured token budget."
-            $chunkAbsolute = Join-Path $bundleRoot (
-                [string]$chunk.archive_path).Replace(
-                "/", [IO.Path]::DirectorySeparatorChar)
+            -Message "Raw source evidence mismatch: $($entry.source_path)"
+        $text = $null
+        if ($entry.representation -eq "HASH_ONLY") {
+            $declaration = $hashOnlyMap[$entry.source_path]
+            $utf8Valid = $true
+            try {
+                [void](ConvertFrom-StrictUtf8 -Bytes $rawBytes)
+            } catch {
+                $utf8Valid = $false
+            }
+            $ancestor = Invoke-GitBytes -Root $root -Arguments @(
+                "merge-base", "--is-ancestor", $declaration.introduced_by_commit,
+                $head) -AllowedExitCodes @(0, 1)
+            $introducedBlob = Invoke-GitText -Root $root -Arguments @(
+                "rev-parse", "--verify", "--quiet",
+                "$($declaration.introduced_by_commit):$($entry.source_path)") `
+                -AllowedExitCodes @(0, 1)
             Assert-Condition -Condition (
-                Test-Path -LiteralPath $chunkAbsolute -PathType Leaf) `
-                -Message "Chunk file is missing: $($chunk.archive_path)"
-            $actualChunkBytes = [IO.File]::ReadAllBytes($chunkAbsolute)
+                -not ($dirtyState.IsDirty -and
+                    $modifiedPaths.Contains([string]$entry.source_path)) -and
+                -not $utf8Valid -and
+                (Test-DeclaredEncoding -Bytes $rawBytes `
+                    -DeclaredEncoding $declaration.declared_encoding) -and
+                $ancestor.ExitCode -eq 0 -and $introducedBlob.ExitCode -eq 0 -and
+                $introducedBlob.Text.Trim() -eq $indexEntry.ObjectId -and
+                $entry.encoding -eq $declaration.declared_encoding -and
+                $entry.hash_only.declared_encoding -eq
+                    $declaration.declared_encoding -and
+                $entry.hash_only.introduced_by_commit -eq
+                    $declaration.introduced_by_commit -and
+                $entry.hash_only.provenance -eq $declaration.provenance -and
+                $entry.hash_only.justification -eq $declaration.justification -and
+                $null -eq $entry.PSObject.Properties["bundle_path"] -and
+                $null -eq $entry.PSObject.Properties["chunks"] -and
+                $null -eq $entry.PSObject.Properties["canonical_sha256"]) `
+                -Message "Hash-only evidence mismatch: $($entry.source_path)"
+        } else {
+            $canonicalBytes = ConvertTo-CanonicalBytes -Bytes $rawBytes
+            $text = ConvertFrom-StrictUtf8 -Bytes $canonicalBytes
             Assert-Condition -Condition (
-                $chunk.sha256 -eq (Get-Sha256 -Bytes $actualChunkBytes) -and
-                $chunk.sha256 -eq (Get-Sha256 -Bytes $expectedChunkBytes) -and
-                $chunk.bytes -eq $actualChunkBytes.Length -and
-                $chunk.estimated_tokens -eq
-                [Math]::Ceiling($actualChunkBytes.Length / 4.0)) `
-                -Message "Chunk content/hash mismatch."
-            [void]$expectedDiskPaths.Add([string]$chunk.archive_path)
-            $nextLine = $chunk.line_range.end + 1
-            $chunkTotal++
+                $entry.canonical_sha256 -eq (
+                    Get-Sha256 -Bytes $canonicalBytes) -and
+                $entry.canonical_bytes -eq $canonicalBytes.Length -and
+                $entry.estimated_tokens -eq
+                    [Math]::Ceiling($canonicalBytes.Length / 4.0) -and
+                $entry.encoding -eq "UTF-8" -and
+                $null -eq $entry.PSObject.Properties["hash_only"]) `
+                -Message "Canonical source evidence mismatch: $($entry.source_path)"
+            $lineCount = Get-LineCount -Text $text
+            Assert-Condition -Condition ($entry.line_range.start -eq 1 -and
+                    $entry.line_range.end -eq $lineCount) `
+                -Message "Complete source line range mismatch."
         }
-        Assert-Condition -Condition ($nextLine -eq $lineCount + 1) `
-            -Message "Chunk ranges do not cover the complete source."
+        if ($entry.representation -eq "REFERENCED") {
+            Assert-Condition -Condition (
+                $null -eq $entry.PSObject.Properties["bundle_path"] -and
+                $null -eq $entry.PSObject.Properties["chunks"] -and
+                $null -eq $entry.PSObject.Properties["unified_diff_path"]) `
+                -Message "Referenced entry carries embedded content: $($entry.source_path)"
+            $referencedTokenTotal += [long][Math]::Ceiling($canonicalBytes.Length / 4.0)
+        }
+        if ($entry.representation -eq "EMBEDDED") {
+            $canonicalByteTotal += $canonicalBytes.Length
+            $tokenTotal += [long][Math]::Ceiling($canonicalBytes.Length / 4.0)
+            Assert-Condition -Condition ($entry.bundle_path -eq
+                    "files/$($entry.source_path)") `
+                -Message "Unexpected complete-file archive path."
+            [void]$expectedDiskPaths.Add([string]$entry.bundle_path)
+            $fileAbsolute = Join-Path $bundleRoot (
+                [string]$entry.bundle_path).Replace(
+                "/", [IO.Path]::DirectorySeparatorChar)
+            Assert-Condition -Condition (Test-Path -LiteralPath $fileAbsolute) `
+                -Message "Complete bundle file is missing: $($entry.bundle_path)"
+            Assert-Condition -Condition ((Get-Sha256 -Bytes (
+                        [IO.File]::ReadAllBytes($fileAbsolute))) -eq
+                    $entry.canonical_sha256) `
+                -Message "Complete bundle file hash mismatch."
+
+            $chunks = @($entry.chunks)
+            $expectedRanges = @(Get-ChunkRanges -Text $text `
+                -Path ([string]$entry.source_path) `
+                -MaximumChunkTokens $config.budgets.maximum_chunk_tokens)
+            Assert-Condition -Condition ($chunks.Count -eq $expectedRanges.Count -and
+                    $chunks.Count -gt 0) `
+                -Message "Source chunk count differs from the deterministic plan."
+            $nextLine = 1
+            $continuationBytes = [Text.UTF8Encoding]::new($false).GetBytes(
+                "$($entry.source_path)`n$($entry.canonical_sha256)`n")
+            $expectedContinuation = "kb-cont-" + (
+                Get-Sha256 -Bytes $continuationBytes)
+            $safeName = Get-SafeChunkName -Path $entry.source_path
+            for ($chunkIndex = 0; $chunkIndex -lt $chunks.Count; $chunkIndex++) {
+                $chunk = $chunks[$chunkIndex]
+                $expectedRange = $expectedRanges[$chunkIndex]
+                $expectedChunkPath = "chunks/{0:D6}-{1:D4}-{2}-{3}.txt" -f
+                    $index, ($chunkIndex + 1), $safeName,
+                    $entry.canonical_sha256.Substring(0, 12)
+                Assert-Condition -Condition ($chunk.sequence -eq $chunkIndex + 1 -and
+                        $chunk.total -eq $chunks.Count -and
+                        $chunk.line_range.start -eq $expectedRange.Start -and
+                        $chunk.line_range.end -eq $expectedRange.End -and
+                        $chunk.line_range.start -eq $nextLine -and
+                        $chunk.line_range.end -ge $nextLine -and
+                        $chunk.complete_source_sha256 -eq
+                        $entry.canonical_sha256 -and
+                        $chunk.continuation_id -eq $expectedContinuation -and
+                        $chunk.archive_path -eq $expectedChunkPath -and
+                        (Test-RepositoryPath -Path $chunk.archive_path)) `
+                    -Message "Invalid continuation topology: $($entry.source_path)"
+                $body = Get-TextSlice -Text $text `
+                    -Start $chunk.line_range.start -End $chunk.line_range.end
+                $header = @(
+                    "FILE: $($entry.source_path)"
+                    "OWNERSHIP: $($entry.ownership_class)"
+                    "SOURCE_RAW_SHA256: $($entry.raw_sha256)"
+                    "SOURCE_CANONICAL_SHA256: $($entry.canonical_sha256)"
+                    "LINES: $($chunk.line_range.start)-$($chunk.line_range.end)"
+                    "CHUNK: $($chunk.sequence)/$($chunk.total)"
+                    "CONTINUATION_ID: $($chunk.continuation_id)"
+                    "---"
+                    ""
+                ) -join "`n"
+                $expectedChunkBytes = [Text.UTF8Encoding]::new($false).GetBytes(
+                    $header + $body)
+                $bodyBytes = [Text.UTF8Encoding]::new($false).GetByteCount($body)
+                Assert-Condition -Condition ([Math]::Ceiling(
+                        $bodyBytes / 4.0) -le
+                        $config.budgets.maximum_chunk_tokens) `
+                    -Message "Chunk payload exceeds configured token budget."
+                $chunkAbsolute = Join-Path $bundleRoot (
+                    [string]$chunk.archive_path).Replace(
+                    "/", [IO.Path]::DirectorySeparatorChar)
+                Assert-Condition -Condition (
+                    Test-Path -LiteralPath $chunkAbsolute -PathType Leaf) `
+                    -Message "Chunk file is missing: $($chunk.archive_path)"
+                $actualChunkBytes = [IO.File]::ReadAllBytes($chunkAbsolute)
+                Assert-Condition -Condition (
+                    $chunk.sha256 -eq (Get-Sha256 -Bytes $actualChunkBytes) -and
+                    $chunk.sha256 -eq (Get-Sha256 -Bytes $expectedChunkBytes) -and
+                    $chunk.bytes -eq $actualChunkBytes.Length -and
+                    $chunk.estimated_tokens -eq
+                    [Math]::Ceiling($actualChunkBytes.Length / 4.0)) `
+                    -Message "Chunk content/hash mismatch."
+                [void]$expectedDiskPaths.Add([string]$chunk.archive_path)
+                $nextLine = $chunk.line_range.end + 1
+                $chunkTotal++
+            }
+            Assert-Condition -Condition ($nextLine -eq $lineCount + 1) `
+                -Message "Chunk ranges do not cover the complete source."
+        }
 
         $baselineEntry = if ($baselineEntries.Contains($entry.source_path)) {
             $baselineEntries[$entry.source_path]
@@ -1483,15 +1812,34 @@ try {
             [void]$expectedDiskPaths.Add([string]$entry.unified_diff_path)
         }
     }
+    $embeddedCount = @($entries | Where-Object {
+            $_.representation -eq "EMBEDDED" }).Count
+    $referencedCount = @($entries | Where-Object {
+            $_.representation -eq "REFERENCED" }).Count
+    $hashOnlyCount = @($entries | Where-Object {
+            $_.representation -eq "HASH_ONLY" }).Count
+    $outOfScopeCount = 0L
+    foreach ($bucket in $expectedOutOfScope) {
+        $outOfScopeCount += [long]$bucket.files
+    }
     Assert-Condition -Condition ($canonicalByteTotal -eq
             $manifest.summary.canonical_bytes -and
             $entries.Count -eq $manifest.summary.files -and
+            $embeddedCount -eq $manifest.summary.embedded_files -and
+            $referencedCount -eq $manifest.summary.referenced_files -and
+            $hashOnlyCount -eq $manifest.summary.hash_only_files -and
+            $outOfScopeCount -eq $manifest.summary.out_of_scope_files -and
+            $embeddedCount + $referencedCount + $hashOnlyCount -eq $entries.Count -and
             $canonicalByteTotal -le $config.budgets.maximum_bytes -and
             $tokenTotal -eq $manifest.summary.estimated_tokens -and
             $tokenTotal -le $config.budgets.maximum_tokens -and
+            $referencedTokenTotal -eq
+                $manifest.summary.referenced_estimated_tokens -and
             $chunkTotal -eq $manifest.summary.chunks -and
             $manifest.summary.token_estimate -eq
-                "ceil(canonical UTF-8 bytes / 4)") `
+                "ceil(canonical UTF-8 bytes / 4)" -and
+            $manifest.summary.budget_scope -eq
+                "embedded content; maximum_files counts every entry") `
         -Message "Bundle totals/budgets mismatch."
 
     $diskPaths = @(Get-ChildItem -LiteralPath $bundleRoot -Recurse -File |
@@ -1556,14 +1904,23 @@ try {
         BundleId = [string]$manifest.bundle_id
         ProfileId = [string]$config.profile_id
         Dirty = [bool]$manifest.repository.dirty
+        BudgetOrigin = [string]$config.budget_origin
         FileCount = $entries.Count
+        EmbeddedFileCount = $embeddedCount
+        ReferencedFileCount = $referencedCount
+        HashOnlyFileCount = $hashOnlyCount
+        OutOfScopeFileCount = $outOfScopeCount
         ChunkCount = $chunkTotal
         ArchiveSha256 = Get-Sha256 -Bytes (
             [IO.File]::ReadAllBytes($archivePath))
     }
     Write-Host "Knowledge-bundle verification passed."
     Write-Host "  ID: $($result.BundleId)"
+    Write-Host "  Budget origin: $($result.BudgetOrigin)"
     Write-Host "  Files: $($result.FileCount)"
+    Write-Host ("  Representation: {0} embedded, {1} referenced, {2} hash-only; {3} out of scope" -f
+        $result.EmbeddedFileCount, $result.ReferencedFileCount,
+        $result.HashOnlyFileCount, $result.OutOfScopeFileCount)
     Write-Host "  Chunks: $($result.ChunkCount)"
     Write-Host "  Archive SHA-256: $($result.ArchiveSha256)"
     $result

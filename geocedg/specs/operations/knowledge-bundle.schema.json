@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://geocedg.local/schemas/knowledge-bundle-v1",
+  "$id": "https://geocedg.local/schemas/knowledge-bundle-v2",
   "title": "GeoCeDG deterministic knowledge bundle manifest",
-  "description": "Normative manifest contract implemented by the author-approved G9O1 tooling; generated bundles remain non-authoritative evidence.",
+  "description": "Normative manifest contract implemented by the author-approved G9O1 tooling, version 2 (GeoCeDG 1.2.4 decisions D-C1, D-C4, D-C8: embedded, referenced and hash-only representations and an out-of-scope account); generated bundles remain non-authoritative evidence.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -16,13 +16,14 @@
     "profile",
     "reading_order",
     "summary",
+    "out_of_scope",
     "entries"
   ],
   "properties": {
     "$schema": {
       "const": "geocedg/specs/operations/knowledge-bundle.schema.json"
     },
-    "schema_version": { "const": 1 },
+    "schema_version": { "const": 2 },
     "generator": {
       "type": "object",
       "additionalProperties": false,
@@ -90,7 +91,11 @@
         "include_diffs",
         "reading_order",
         "exclusions",
+        "reference",
+        "embed",
+        "hash_only",
         "budgets",
+        "budget_origin",
         "canonical_sha256"
       ],
       "properties": {
@@ -137,13 +142,28 @@
           "items": { "$ref": "#/$defs/repoPath" },
           "uniqueItems": true
         },
+        "reference": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/repoPath" },
+          "uniqueItems": true
+        },
+        "embed": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/repoPath" },
+          "uniqueItems": true
+        },
+        "hash_only": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/hashOnlyDeclaration" }
+        },
         "budgets": { "$ref": "#/$defs/budgets" },
+        "budget_origin": { "enum": ["CATALOG", "DIAGNOSTIC_OVERRIDE"] },
         "canonical_sha256": { "$ref": "#/$defs/sha256" }
       }
     },
     "bundle_id": {
       "type": "string",
-      "pattern": "^kb-v1-[a-f0-9]{64}$"
+      "pattern": "^kb-v2-[a-f0-9]{64}$"
     },
     "profile": { "enum": ["source", "knowledge", "thematic"] },
     "reading_order": {
@@ -157,20 +177,40 @@
       "additionalProperties": false,
       "required": [
         "files",
+        "embedded_files",
+        "referenced_files",
+        "hash_only_files",
+        "out_of_scope_files",
         "canonical_bytes",
         "estimated_tokens",
+        "referenced_estimated_tokens",
         "chunks",
-        "token_estimate"
+        "token_estimate",
+        "budget_scope"
       ],
       "properties": {
         "files": { "type": "integer", "minimum": 1 },
+        "embedded_files": { "type": "integer", "minimum": 1 },
+        "referenced_files": { "type": "integer", "minimum": 0 },
+        "hash_only_files": { "type": "integer", "minimum": 0 },
+        "out_of_scope_files": { "type": "integer", "minimum": 0 },
         "canonical_bytes": { "type": "integer", "minimum": 0 },
         "estimated_tokens": { "type": "integer", "minimum": 0 },
+        "referenced_estimated_tokens": { "type": "integer", "minimum": 0 },
         "chunks": { "type": "integer", "minimum": 1 },
         "token_estimate": {
           "const": "ceil(canonical UTF-8 bytes / 4)"
+        },
+        "budget_scope": {
+          "const": "embedded content; maximum_files counts every entry"
         }
       }
+    },
+    "out_of_scope": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/outOfScope" }
     },
     "entries": {
       "type": "array",
@@ -206,6 +246,58 @@
         "maximum_bytes": { "type": "integer", "minimum": 1 },
         "maximum_tokens": { "type": "integer", "minimum": 1 },
         "maximum_chunk_tokens": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "declaredEncoding": { "enum": ["windows-1252"] },
+    "hashOnlyRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "declared_encoding",
+        "introduced_by_commit",
+        "provenance",
+        "justification"
+      ],
+      "properties": {
+        "declared_encoding": { "$ref": "#/$defs/declaredEncoding" },
+        "introduced_by_commit": { "$ref": "#/$defs/gitObject" },
+        "provenance": { "type": "string", "minLength": 1 },
+        "justification": { "type": "string", "minLength": 1 }
+      }
+    },
+    "hashOnlyDeclaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "declared_encoding",
+        "introduced_by_commit",
+        "provenance",
+        "justification"
+      ],
+      "properties": {
+        "path": { "$ref": "#/$defs/repoPath" },
+        "declared_encoding": { "$ref": "#/$defs/declaredEncoding" },
+        "introduced_by_commit": { "$ref": "#/$defs/gitObject" },
+        "provenance": { "type": "string", "minLength": 1 },
+        "justification": { "type": "string", "minLength": 1 }
+      }
+    },
+    "outOfScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason", "files", "paths_sha256"],
+      "properties": {
+        "reason": {
+          "enum": [
+            "DEFAULT_EXCLUSION",
+            "GENERATED",
+            "THIRD_PARTY_OR_RESTRICTED",
+            "OWNERSHIP_NOT_IN_PROFILE"
+          ]
+        },
+        "files": { "type": "integer", "minimum": 0 },
+        "paths_sha256": { "$ref": "#/$defs/sha256" }
       }
     },
     "lineRange": {
@@ -280,16 +372,13 @@
       "additionalProperties": false,
       "required": [
         "source_path",
-        "bundle_path",
+        "representation",
+        "representation_rule",
         "ownership_class",
         "language",
         "encoding",
-        "line_range",
         "raw_sha256",
-        "canonical_sha256",
         "raw_bytes",
-        "canonical_bytes",
-        "estimated_tokens",
         "current_blob_sha",
         "baseline_blob_sha",
         "change_type",
@@ -299,11 +388,16 @@
         "related_phases",
         "related_tests",
         "license_provenance",
-        "order",
-        "chunks"
+        "order"
       ],
       "properties": {
         "source_path": { "$ref": "#/$defs/repoPath" },
+        "representation": { "enum": ["EMBEDDED", "REFERENCED", "HASH_ONLY"] },
+        "representation_rule": {
+          "type": "string",
+          "pattern": "^(include|upstream-modified|hash_only|reference:.+|embed:.+)$"
+        },
+        "hash_only": { "$ref": "#/$defs/hashOnlyRecord" },
         "bundle_path": { "$ref": "#/$defs/repoPath" },
         "ownership_class": {
           "enum": [
@@ -315,7 +409,7 @@
           ]
         },
         "language": { "type": "string", "minLength": 1 },
-        "encoding": { "const": "UTF-8" },
+        "encoding": { "enum": ["UTF-8", "windows-1252"] },
         "line_range": { "$ref": "#/$defs/lineRange" },
         "raw_sha256": { "$ref": "#/$defs/sha256" },
         "canonical_sha256": { "$ref": "#/$defs/sha256" },
@@ -363,6 +457,80 @@
         }
       },
       "allOf": [
+        {
+          "if": {
+            "properties": {
+              "representation": { "const": "EMBEDDED" }
+            },
+            "required": ["representation"]
+          },
+          "then": {
+            "required": [
+              "bundle_path",
+              "line_range",
+              "canonical_sha256",
+              "canonical_bytes",
+              "estimated_tokens",
+              "chunks"
+            ],
+            "properties": { "encoding": { "const": "UTF-8" } },
+            "not": { "required": ["hash_only"] }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "representation": { "const": "REFERENCED" }
+            },
+            "required": ["representation"]
+          },
+          "then": {
+            "required": [
+              "line_range",
+              "canonical_sha256",
+              "canonical_bytes",
+              "estimated_tokens"
+            ],
+            "properties": {
+              "encoding": { "const": "UTF-8" },
+              "ownership_class": { "not": { "const": "UPSTREAM_MODIFIED" } }
+            },
+            "not": {
+              "anyOf": [
+                { "required": ["bundle_path"] },
+                { "required": ["chunks"] },
+                { "required": ["unified_diff_path"] },
+                { "required": ["hash_only"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "representation": { "const": "HASH_ONLY" }
+            },
+            "required": ["representation"]
+          },
+          "then": {
+            "required": ["hash_only"],
+            "properties": {
+              "encoding": { "$ref": "#/$defs/declaredEncoding" },
+              "ownership_class": { "const": "GEOCEDG_NATIVE" }
+            },
+            "not": {
+              "anyOf": [
+                { "required": ["bundle_path"] },
+                { "required": ["chunks"] },
+                { "required": ["unified_diff_path"] },
+                { "required": ["line_range"] },
+                { "required": ["canonical_sha256"] },
+                { "required": ["canonical_bytes"] },
+                { "required": ["estimated_tokens"] }
+              ]
+            }
+          }
+        },
         {
           "if": {
             "properties": {

@@ -32,6 +32,9 @@ models/regression/post-r1-locus-on-intersection/derived/*.cedg binary
 # Post-R1 transport recipe and independent mathematical reference, identified by SHA-256.
 models/regression/post-r1-locus-on-intersection/transport-commands.txt text eol=lf
 geocedg/validation/post-r1-locus/** text eol=lf
+# GeoCeDG 1.2.4 (decision D-C6): the post-R1 token and XML test resources are compared as
+# written by 9ccefdcf; their blobs are LF and their checkout stays LF under core.autocrlf.
+source/shared/common-jre/src/test/resources/org/geocedg/common/locus/post-r1/* text eol=lf
 
 # PRE-G9B-S3 deterministic author-smoke construction.
 models/regression/pre-g9b-s3-text-view-scaling/geogebra.xml text eol=lf

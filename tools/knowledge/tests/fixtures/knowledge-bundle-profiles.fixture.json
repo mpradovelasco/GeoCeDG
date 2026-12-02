@@ -1,6 +1,6 @@
 {
   "manifest_schema": "geocedg/specs/operations/knowledge-bundle.schema.json",
-  "schema_version": 1,
+  "schema_version": 2,
   "status": "NORMATIVE_AUTHOR_APPROVED",
   "implementation_status": "TEST_FIXTURE",
   "profiles": [
@@ -17,6 +17,7 @@
         "AGENTS.md",
         "UPSTREAM.md",
         "geocedg/specs/operations/**",
+        "geocedg/validation/**",
         "docs/excluded-by-profile.md",
         "docs/upstream/**",
         "tools/knowledge/**",
@@ -25,6 +26,16 @@
         "docs/references/cedg/**",
         "module/build/**"
       ],
+      "reference": [
+        "geocedg/specs/operations/group/**",
+        "source/shared/common/src/main/java/org/example/Up*.java"
+      ],
+      "embed": [
+        "geocedg/specs/operations/group/embedded.md"
+      ],
+      "budgets": {
+        "maximum_tokens": 400000
+      },
       "include_related_tests": true,
       "include_unified_diffs": true,
       "reading_order": [

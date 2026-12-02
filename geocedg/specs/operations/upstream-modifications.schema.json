@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://geocedg.local/schemas/upstream-modifications-v1",
   "title": "GeoCeDG controlled upstream modifications",
+  "description": "Register of every effective difference from the pinned GeoGebra baseline inside the upstream boundary (source, gradle, doc/dev and the root Gradle files). Regularized compatibly by GeoCeDG 1.2.4 (author decision D-C6): root Gradle paths and explicit deletions; enforced by the STATIC acceptance check static.upstream-boundary.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "schema_version", "baseline_sha", "modifications"],
@@ -21,8 +22,11 @@
       "additionalProperties": false,
       "required": ["path", "change", "purpose", "authority"],
       "properties": {
-        "path": { "type": "string", "pattern": "^(source|gradle|doc/dev)/" },
-        "change": { "enum": ["added", "modified"] },
+        "path": {
+          "type": "string",
+          "pattern": "^(?:(?:source|gradle|doc/dev)/[^:\\\\]+|build\\.gradle\\.kts|settings\\.gradle\\.kts|gradle\\.properties|gradlew|gradlew\\.bat)$"
+        },
+        "change": { "enum": ["added", "modified", "deleted"] },
         "purpose": { "type": "string", "minLength": 1 },
         "authority": { "type": "string", "minLength": 1 }
       }

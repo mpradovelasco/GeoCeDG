@@ -48,7 +48,11 @@ without a separately recorded explicit authorization.
 Text is read as bytes, decoded as strict UTF-8, stripped of an optional UTF-8
 BOM and normalized to LF. The manifest retains both raw and canonical hashes.
 Restricted/binary paths are excluded by the implemented default profiles; a
-future explicit binary policy would require separate authorization. No variable
+future explicit binary policy would require separate authorization. The one
+explicit evidence policy authorized so far is the hash-only representation of
+GeoCeDG 1.2.4 (decision D-C1): an explicitly listed legacy-encoded file is
+described by identity, hashes, verified declared encoding and provenance, and
+is never copied or transcoded (contract §10). No variable
 timestamp, local absolute path or host-specific path separator enters
 deterministic content.
 
