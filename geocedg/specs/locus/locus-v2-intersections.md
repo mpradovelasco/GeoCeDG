@@ -1470,3 +1470,43 @@ written with its four fields in every ledger version, so that no document withou
 frame changes its text. The token of a ledger entry is a function of the material, the
 lineage texts and the incarnation of the entry; the ledger computes it once per entry and
 its copies, which changes no token.
+
+## GeoCeDG 1.2.4: computational sample failures inside a certified component
+
+Correction B-1 of decision D-CU2 (author resolution of 2026-12-02,
+`docs/validation/geocedg_1_2_4_author_resolution_record.md`). Its author-approval
+status is recorded only in the 1.2.4 records, never here. It changes how
+`Intersect(L, target)` samples a certified component; it changes no tolerance,
+model, oracle, certificate or closure rule.
+
+**Recoverable failure.** A sample is recoverable only when the locus evaluation
+returns `EVALUATION_FAILED` at a lifted parameter of a search component whose
+existence is certified: the locus exists and is continuous there although the
+evaluator could not compute the point. A parameter outside the existence domain,
+a point component, an unsupported nondeterminism, an uncertified component or an
+undefined target is not recoverable and stays a barrier, as before.
+
+**Deterministic, bounded probes.** A recoverable interior grid sample, or the
+midpoint of a sign-change refinement, is replaced by the first valid probe of the
+sequence `p + d, p - d, p + 2d, p - 2d, ...`, with `p` the failed parameter and
+`d` the ulp of `p` doubled at each step. A probe is kept only inside the open
+interval between the neighbouring samples and on the component's own side (the
+arc coordinate of its canonical form is the coordinate of its lifted position, so
+no probe reads the excluded end as the included one), and at most 128 probes are
+tried. The end samples of a component are never moved. Each probe is charged to
+the existing work budget as one isolation subdivision and one semantic
+evaluation. A probe that fails for any other reason than a computational failure
+ends the search and the sample stays failed. The order fixes which probe is tried
+first; it is not a claim that the first valid probe is the nearest valid
+parameter.
+
+**What it does not establish.** A replacement is a sampling choice inside one
+valid component: it never crosses a discontinuity, an inexistence zone, a
+singularity or a component boundary, and a sign change is still not a
+certification. Roots keep their identity by branch, component and parameter,
+without coordinate deduplication; one candidate per interval is not a uniqueness
+statement. When the probes are exhausted the earlier diagnostics and
+incompleteness states are kept. A result that used a replacement states it with
+the typed diagnostic `INVALID_SAMPLE_RECOVERED` and its count; the diagnostic is
+presentation only and is never persisted. Completeness never becomes `EMPTY` by
+this correction.
