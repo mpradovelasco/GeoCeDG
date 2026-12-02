@@ -8,6 +8,9 @@ candidato T   = 503994b68553940b33b800d0281214eedbbfe8e6, APROBADO POR EL AUTOR,
 publicación   = NO AUTORIZADA; sin etiqueta v1.2.3, sin push, sin GitHub Release
 ```
 
+> **Actualización (2026-12-02).** El autor aprobó R4 y R5, autorizó el grupo A, ya ejecutado (§10), y el grupo B
+> para después de la publicación (§11). El bloque anterior conserva el estado de R5 al confirmarse.
+
 | Campo | Valor |
 |---|---|
 | Carácter | Registro aditivo de R5: verificación de R4, inventario del entorno GeoCeDG, clasificación, preservación de evidencia, plan concreto de eliminaciones agrupado para autorización y estado de suspensión y reanudación |
@@ -230,4 +233,50 @@ después los antiguos limpios (D13). No se ha generado ningún bundle en R5.
 ## 9. Verificación de este registro
 
 Cambio exclusivamente documental sobre `T`: `git diff --check`, `STATIC` sobre el commit de R5 y
-`documentary-descendant.ps1` frente a `T`. Sus resultados constan en la entrega del coordinador.
+`documentary-descendant.ps1` frente a `T`. Resultado del commit R5 `217838fbfc7e09a31a7b6711dc9abb4953d8c879`
+(árbol `51278d945f60d19c9de36eb6c5a10a18c9f3b517`): `STATIC` `verification-4b6ee6614ed0438f82f127e16098f4a5`
+`ACCEPTED / COMPLETE` (sólo los diagnósticos permanentes) y `DOCUMENTARY_ONLY`.
+
+## 10. Ejecución del grupo A (2026-12-02)
+
+Autorizada por el autor el 2026-12-02 ([autorización de publicación](geocedg_1_2_3_publication_authorization_record.md),
+punto 2.1) con salvaguardas: comprobación inmediatamente anterior a cada eliminación, sin opciones forzadas, sin
+tocar trabajo exclusivo ni evidencia sin preservar, en `%TEMP%` sólo lo atribuible a GeoCeDG, sin afectar a Codex,
+Claude, otros proyectos ni procesos activos, con las reglas de `AGENTS.md` §2.1 y conservando los paquetes
+publicados. Detalle por elemento en `artifacts/agent/geocedg-1.2.3-r4-r5/r5-groupA-execution-*`.
+
+| # | Resultado | Comprobaciones previas | Recuperado |
+|---|---|---|---|
+| A1 | worktree `GeoCeDG-wt-maint-dxf-batch-s0-r3` retirado con `git worktree remove`, sin `--force` | limpio; `HEAD` `771c45aa` antecesor de `main`; 338 ficheros de evidencia idénticos en el principal; ningún proceso lo usaba; su `CLAUDE.md` está en Git (blob `e633b151` de `771c45aa`), excepción de `AGENTS.md` §2.1 | 364,1 MiB |
+| A2 | rama `phase/pre-g9b-maint-a-dxf-batch-s0-r3` borrada con `-d` (era `771c45aac9`) | contenida en `main` | — |
+| A3 | rama `phase/pre-g9b-maint-a-n2-closeout` borrada con `-d` (era `9547ed7979`) | contenida en `main`, sin worktree | — |
+| A4 | 10 732 `GeoGebraUndoInfo*.ggb` borrados; 52 ilegibles conservados | quedaban 10 784 de los 18 411 del inventario. En este equipo hay también GeoGebra 5.4 (5.4.920.0) y GeoGebra 6, así que la pertenencia se acreditó por el contenido: sólo los que declaran `version="5.4.928.0"`, la versión de la línea base de GeoCeDG | 60,2 MiB |
+| A5 | 615 entradas de `%TEMP%` borradas; **371 conservadas** | atribución por prefijo de nombre de GeoCeDG (`geocedg-`, `g9a2-`, `g9a3-`, `g9i-`, `g9life-`, `g9s1-`, `g9u1-`, `g9x1-`, `audit-g9u1-`, `cu3a-`), sin `codex*`, `g123s` ni `geocedg-generated-state`. Las 371 conservadas (271,9 MiB) contienen ficheros de sólo lectura, sobre todo almacenes Git temporales: borrarlas exigiría forzar o cambiar atributos | 2,0 MiB |
+| A6 | clones `artifacts/jumpchar`, `p1s`, `qS`, `p1b0` borrados | limpios; sin stash, worktrees, objetos propios (usan los del principal), `CLAUDE.md` ni ficheros de sólo lectura; ningún proceso. De sus 16 refs fuera de `main`, 14 existen en el repositorio principal y 2 (`codex/pre-g9b-cu5-integration-fix`, `codex/pre-g9b-cu8-d`) están en los bundles de `global-worktree-cleanup-2026-11-29`, con orden de retención | 1 265,5 MiB |
+| A7 | **conservadas** `packaging/e1p-dev-internal` y `e1p-t-internal` | cada una contiene dos ejecutables de sólo lectura (`GeoCeDG.exe` de la app-image y el instalador); borrarlas exigiría forzar | 0 |
+
+Recuperado en total: unos 1 692 MiB. `artifacts/12n` y los demás paquetes publicados siguen intactos.
+
+## 11. Grupos B, C y D tras la instrucción de publicación
+
+- **Grupo B:** autorizado sólo después de que la publicación de 1.2.3 concluya y se verifique; pendiente.
+- **Grupo C:** se conserva.
+- **Grupo D:** el autor no quiere prolongar el cierre por limpiezas diferibles. Criterio aplicado: conservar por
+  defecto.
+
+| # | Destino recomendado |
+|---|---|
+| D1 | conservar ahora; retirar el worktree de DXF-BATCH y su rama con `-d` después de publicar, con autorización expresa |
+| D2 | conservar ahora; retirar el worktree `n0-s0` después de publicar (su evidencia ya está copiada) y conservar la rama |
+| D3 | conservar las ramas `n0-s0`, `roadmap-1-2-3` y `gate-a` mientras siga la declaración de conservación |
+| D4 | conservar los stashes (D-STASH) |
+| D5 | conservar el worktree CU7 de Codex; no tocarlo |
+| D6, D7 | conservar las ramas remotas; D7 requiere investigación |
+| D8 | compilaciones intermedias (unos 3,0 GiB): candidatas a eliminación posterior si el autor confirma que no se distribuyeron |
+| D9, D10 | conservar los candidatos 1.2.2 `-2` y `-3` y `packaging/1.2.0` (compilación no publicada) hasta una decisión |
+| D11, D12 | conservar scratchpads y evidencia de fases sin política de retención; definir antes la política |
+| D13 | conservar los bundles antiguos hasta verificar sus sustitutos |
+| D14 | conservar `refs/codex/*` |
+| D15 | el residuo de `%TEMP%\g123s` se archiva en B7, salvo que el autor prefiera descartarlo |
+| D16 (nuevo) | las 371 entradas de `%TEMP%` con ficheros de sólo lectura (A5): eliminables más adelante con autorización expresa para quitar el atributo de sólo lectura |
+| D17 (nuevo) | `e1p-dev-internal` y `e1p-t-internal` (A7, 912 MiB): ídem |

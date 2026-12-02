@@ -1,7 +1,7 @@
 # GeoCeDG 1.2.3 — Expediente de prepublicación (R3, revisado en R4)
 
 ```text
-CANDIDATO APROBADO POR EL AUTOR (2026-12-02) — PUBLICACIÓN NO AUTORIZADA — NO PUBLICADO
+CANDIDATO APROBADO POR EL AUTOR (2026-12-02) — PUBLICACIÓN AUTORIZADA A FALTA DE LA CONFIRMACIÓN DEL SHA EXACTO DE P — NO PUBLICADO
 selfApproved = false. Este expediente prepara la publicación; no la autoriza ni la ejecuta.
 Candidato técnico T = 503994b68553940b33b800d0281214eedbbfe8e6 (árbol 3408f843952cd2f40f0c071e47de916dc2429521)
 Etiqueta futura v1.2.3 → T (decisión del autor, 2026-12-01). main podrá avanzar a un descendiente documental P de T.
@@ -17,7 +17,8 @@ Etiqueta futura v1.2.3 → T (decisión del autor, 2026-12-01). main podrá avan
 | Revisión | Commit | Cambio |
 |---|---|---|
 | R3 | `959662811b41fb43a1bc06612cccb6990ed62f79` | expediente original: propuesta de aprobación, notas propuestas, inventario, release, etiqueta sobre el último descendiente documental `P`, procedimiento, ficha R4/R5 |
-| R4 (2026-12-02) | descendiente documental de `D` (lo informa la entrega del coordinador) | §1 remite al registro de aprobación; §2 lleva las notas aprobadas por el autor; §4–§7 ponen la etiqueta sobre `T` y `main` sobre `P`; §8 y §9 remiten a los registros R4 y R5 y a las decisiones pendientes. El texto R3 sigue en `D` y en la evidencia `geocedg-1.2.3-release-docs-static-95966281` |
+| R4 (2026-12-02) | `9a98de71c599e9148111cd5fc42bd7408811bcc0` | §1 remite al registro de aprobación; §2 lleva las notas aprobadas por el autor; §4–§7 ponen la etiqueta sobre `T` y `main` sobre `P`; §8 y §9 remiten a los registros R4 y R5 y a las decisiones pendientes. El texto R3 sigue en `D` y en la evidencia `geocedg-1.2.3-release-docs-static-95966281` |
+| Publicación (2026-12-02) | descendiente documental de R5 `217838fb` (lo informa la entrega del coordinador) | decisiones de la [autorización de publicación](geocedg_1_2_3_publication_authorization_record.md): título `GeoCeDG 1.2.3`, cuerpo bilingüe (inglés y después español), K15 y DT-2 en las limitaciones; §5 y §7 con la puerta de confirmación del SHA exacto de `P` |
 
 ## 1. Registro de aprobación autoral
 
@@ -34,13 +35,21 @@ siguientes son los aprobados, idénticos a `artifacts/agent/geocedg-1.2.3-author
 (SHA-256 `eeabe0e8fb7e81aa87cc9d94b916ab269e89f852ac79035b40e8934c7ec97e56`) y `release-notes-es.md` (SHA-256 `f24eead59ccd0e989d3cc69595d64ca8b616949d6546ac81cba95f21e4ab561a`) del checkout
 principal. La descripción técnica completa de OBS-123-1 sigue en el registro del candidato §8.
 
-El idioma del cuerpo de la GitHub Release (sólo inglés, como 1.2.2, o ambos) es una decisión pendiente
-([registro de aprobación](geocedg_1_2_3_author_approval_record.md) §6, n.º 1).
+El 2026-12-02 el autor decidió el título `GeoCeDG 1.2.3` y un cuerpo bilingüe, inglés seguido de español, y
+aceptó K15 y DT-2 como limitaciones conocidas que deben figurar en las notas
+([autorización de publicación](geocedg_1_2_3_publication_authorization_record.md)). Los textos siguientes son las
+notas aprobadas con esos cambios: el encabezado pasa a `GeoCeDG 1.2.3` y se añaden dos limitaciones. K15 se ha
+verificado contra su evidencia original ([candidato A2](pre_g9b_maint_a2_candidate_report.md) §5 y
+[decisión A2](pre_g9b_maint_a2_author_decision_record.md) §2), y DT-2 reproduce el texto del autor. Copias en
+`artifacts/agent/geocedg-1.2.3-r4-r5/release-notes-en-final.md` (SHA-256 `c519016b610782160476a14f8772aaac3a1a7ecd9a936ec495e081c85163e335`) y
+`release-notes-es-final.md` (`14c50fedd2a26bf4912ef633e0af489654e062701e439e5dbf8dc92c21a96128`). El cuerpo de la release es
+`release-body.md` (`c0069e3d952282f94f0ab95177b3166e7302cfc4604d1401f086ea7ad9e6ce63`): §2.1, una línea `---` y §2.2 con el
+encabezado `GeoCeDG 1.2.3 (español)`.
 
 ### 2.1 English
 
 ```markdown
-# GeoCeDG 1.2.3 — DXF References, B-splines and Batch Import
+# GeoCeDG 1.2.3
 
 GeoCeDG 1.2.3 is available for Windows x64 under **PROFILE NC (Non-Commercial)**. Its version date is 2026-12-01.
 
@@ -72,7 +81,9 @@ It is a stabilization and distribution release. It brings to an installable vers
 
 - Approximation does not keep rational weights: the result is a polynomial B-spline within the declared tolerance. It is not native NURBS.
 - Only 2D `SPLINE` entities are imported. Other DXF entities are not imported, and approximations are not updated if the reference changes.
+- Certain closed `SPLINE` entities saved again by AutoCAD, which carry the flag combination `70 = 15`, are not accepted by the current DXF importer.
 - References are read-only and cannot be selected, snapped to or used by tools.
+- A user tool or document macro named `BSpline`, in any combination of upper and lower case, hides the new native `BSpline` command. This follows the name resolution of custom tools inherited from GeoGebra. A saved tool library that contains such a tool can no longer be read, although its stored data do not change. Documents that already contain such a macro open as before.
 - The batch import admits a batch only when the estimated memory is clearly available. On some workstations it can refuse batches that would have fitted. Its duration estimate was calibrated on one workstation.
 - The final phase of a batch cannot be cancelled. Use Undo after it ends.
 - A batch is refused while the Construction Protocol is playing.
@@ -113,7 +124,7 @@ GeoCeDG is an independent project based on GeoGebra. It is not an official GeoGe
 ### 2.2 Español
 
 ```markdown
-# GeoCeDG 1.2.3 — Referencias DXF, B-splines e importación por lotes
+# GeoCeDG 1.2.3
 
 GeoCeDG 1.2.3 está disponible para Windows x64 bajo **PROFILE NC (no comercial)**. Su fecha de versión es 2026-12-01.
 
@@ -145,7 +156,9 @@ Es una versión de estabilización y distribución. Lleva a una versión instala
 
 - La aproximación no conserva los pesos racionales: el resultado es una B-spline polinómica dentro de la tolerancia declarada. No es NURBS nativa.
 - Solo se importan entidades `SPLINE` 2D. Las demás entidades DXF no se importan, y las aproximaciones no se actualizan si cambia la referencia.
+- Determinadas entidades `SPLINE` cerradas guardadas de nuevo por AutoCAD, que presentan la combinación de indicadores `70 = 15`, no son admitidas por el importador DXF actual.
 - Las referencias son de solo lectura: no se pueden seleccionar, no admiten atracción y las herramientas no las usan.
+- Una herramienta de usuario o una macro de documento llamada `BSpline`, con cualquier combinación de mayúsculas y minúsculas, oculta el nuevo comando nativo `BSpline`. Se debe al mecanismo de resolución de nombres de herramientas personalizadas heredado de GeoGebra. Una biblioteca de herramientas guardada que contenga una herramienta así deja de poder leerse, aunque sus datos guardados no cambian. Los documentos que ya contienen una macro así se abren como antes.
 - La importación por lotes solo admite un lote cuando la memoria estimada está claramente disponible. En algunos equipos puede rechazar lotes que habrían cabido. Su estimación de duración se calibró en un único equipo.
 - La fase final de un lote no se puede cancelar. Use Deshacer cuando termine.
 - Un lote se rechaza mientras se reproduce el Protocolo de construcción.
@@ -210,8 +223,8 @@ no se publica como activo independiente: su contenido está en el ZIP (433 fiche
 | Campo | Propuesta |
 |---|---|
 | Etiqueta | `v1.2.3`, anotada, sobre el candidato técnico `T` `503994b68553940b33b800d0281214eedbbfe8e6` (decisión del autor; §6) |
-| Título | `GeoCeDG 1.2.3 — DXF References, B-splines and Batch Import` (encabezado de las notas aprobadas; su uso como título de la release se confirma en la autorización de publicación) |
-| Cuerpo | §2.1, y §2.2 si el autor lo decide |
+| Título | `GeoCeDG 1.2.3` (decisión del autor, 2026-12-02) |
+| Cuerpo | bilingüe: §2.1, `---` y §2.2 (`release-body.md`) |
 | Tipo | release normal, no preliminar, marcada como `latest` |
 | Activos | los nueve de §3, con esos nombres exactos |
 | Creación | primero como borrador; comparar el tamaño y el `digest` SHA-256 de cada activo devuelto por la API con §3; publicar sólo si coinciden todos |
@@ -222,19 +235,19 @@ Patrón de `v1.2.2`, adaptado a la etiqueta sobre `T`. Los campos entre `<…>` 
 operación de publicación:
 
 ```text
-GeoCeDG 1.2.3 — DXF References, B-splines and Batch Import
+GeoCeDG 1.2.3
 Author-designated version date: 2026-12-01
 Stabilization and distribution release of the published maintenance line (BSpline, DXF references, exact conversion and approximation, batch import with one Undo step); candidate approved by the author on 2026-12-02.
 Tagged commit: 503994b68553940b33b800d0281214eedbbfe8e6 (technical candidate T, source_revision of the published packages)
 Tagged tree: 3408f843952cd2f40f0c071e47de916dc2429521
 Candidate verification: STATIC verification-598eed3db8414b618b04473cdde0529b, INFRA_UNIT verification-944d1391aa2649908cbfb95f67943da8, PHASE PRE-G9B-R6-PLUS-G verification-61d4d2401f134f05931c23279a797514, PHASE PRE-G9B-CU9 verification-a6147e4cf2cc4c1c9b1dd8082c09073b, INTEGRATION verification-674e4fb830274439a6bc134a291f5676 and PACKAGING verification-534e1e6ca4a543b495556fee0ab96a6e, ACCEPTED / COMPLETE.
 FINAL NOT EXECUTED — CORE + FOCUSED (verification-levels.md); not required by the author's decision of 2026-12-01.
-Release records (approval, publication authorization, release record) live in documentary-only descendants of the tagged commit on main: <P> (tree <tree of P>).
+Approval and publication authorization records: documentary-only descendant P = <P> (tree <tree of P>), promoted to main; the release record follows in a later documentary commit.
 Binary distribution: Windows x64, PROFILE NC only.
 ```
 
-La etiqueta no se crea en R4 ni en R5: su creación queda excluida hasta la autorización de publicación
-(registro de aprobación §3).
+La etiqueta se crea en el paso 5 de §7, después de la confirmación exacta de `P` y de la promoción de `main`.
+Sus líneas no empiezan por `Commit:` ni `Tree:`, que el puente del libro contrastaría con el commit etiquetado.
 
 ## 6. Relación entre commits, árboles, binarios y hashes
 
@@ -247,8 +260,13 @@ La etiqueta no se crea en R4 ni en R5: su creación queda excluida hasta la auto
 
 ## 7. Procedimiento exacto de publicación y comprobación posterior
 
-Requiere la autorización expresa del autor que nombre `P` y su árbol. Procedimiento de `AGENTS.md`
-§8.1, precedente 1.2.2 y política de identidad de release:
+La instrucción del autor del 2026-12-02 autoriza la operación de publicación. `AGENTS.md` §8.1 y el prompt
+canónico de verificación exigen que la promoción nombre el SHA exacto del candidato; como `P` se genera después
+de esa instrucción, el paso 0 es una confirmación breve del autor que nombre el SHA y el árbol completos de `P`.
+
+Procedimiento de `AGENTS.md` §8.1, precedente 1.2.2 y política de identidad de release:
+
+0. **Confirmación exacta.** El autor confirma `P` (SHA y árbol completos) tras recibirlos del coordinador.
 
 1. **Comprobación de identidad.** `T` = `503994b6…` y árbol `3408f843…`; `T` es antecesor de `P`;
    `documentary-descendant.ps1 -TechnicalCommit T -DocumentCommit P` = `DOCUMENTARY_ONLY`. Recalcular
@@ -291,5 +309,6 @@ eliminaciones agrupado para autorización y estado de suspensión). La ficha R4/
 
 ## 9. Decisiones reservadas al autor
 
-Las del [registro de aprobación](geocedg_1_2_3_author_approval_record.md) §6, que este expediente no
-duplica. La publicación (§7) exige una autorización separada que nombre `P` y su árbol.
+Las del [registro de aprobación](geocedg_1_2_3_author_approval_record.md) §6 y §8 y las de la
+[autorización de publicación](geocedg_1_2_3_publication_authorization_record.md), que este expediente no duplica.
+Para publicar sólo falta la confirmación exacta de `P` (§7, paso 0).

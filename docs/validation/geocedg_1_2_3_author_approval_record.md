@@ -12,6 +12,10 @@ publicación   = NO AUTORIZADA y NO REALIZADA: sin promoción a main, sin etique
 G9B           = DESIGNED — NOT AUTHORIZED
 ```
 
+> **Actualización (2026-12-02, instrucción de publicación).** El autor aprobó R4 y R5 y autorizó la operación de
+> publicación, a falta de la confirmación exacta del commit `P` ([autorización de publicación](geocedg_1_2_3_publication_authorization_record.md); §8 de
+> este registro). El bloque anterior conserva el estado de la aprobación del candidato.
+
 | Campo | Valor |
 |---|---|
 | Carácter | Registro de la decisión autoral. Es la única autoridad del estado de aprobación de GeoCeDG 1.2.3. `selfApproved=false`: la decisión es del autor y este registro solo la transcribe. Patrón de [1.2.2](geocedg_1_2_2_author_approval_record.md) |
@@ -155,6 +159,32 @@ Cambio exclusivamente documental sobre `T`: `git diff --check`, `STATIC` sobre e
 -DocumentCommit <descendiente>`. Los resultados figuran en el [registro R4](geocedg_1_2_3_r4_consolidation_record.md)
 §9 y en la entrega del coordinador. Ningún resultado de `T` se atribuye al descendiente como ejecución
 nueva.
+
+## 8. Decisiones posteriores del 2026-12-02 (aprobación de R4 y R5 y autorización de publicación)
+
+Texto literal en el anexo A de la [autorización de publicación](geocedg_1_2_3_publication_authorization_record.md).
+El autor escribió:
+
+> APRUEBO R4 y los resultados de la parte no destructiva de R5.
+
+> Mantengo íntegramente mi aprobación del candidato técnico de GeoCeDG 1.2.3 y del smoke autoral satisfactorio.
+
+Estado de las decisiones de §6 tras esa instrucción:
+
+| # de §6 | Estado |
+|---|---|
+| 1 | decidida: cuerpo bilingüe, inglés y después español |
+| 2 | decidida: título `GeoCeDG 1.2.3`; el texto de la etiqueta sigue el expediente §5, en inglés |
+| 3 | operación de publicación autorizada; `main` → `P`, etiqueta → `T`, a falta de la confirmación exacta del SHA y el árbol de `P` |
+| 4 | sigue pendiente; la formalización normativa queda para una versión posterior con alcance propio |
+| 5 | decidida: D-MEM-PHYS sigue como deuda de caracterización, sin fase definitiva |
+| 6, 7 | siguen pendientes |
+| 8 | grupo A autorizado y ejecutado; grupo B autorizado tras publicar; D1–D15 con recomendación y conservación por defecto |
+| 9 | autorizada después de publicar, con los mecanismos canónicos y sin relajar sus contratos |
+| 10 | sigue siendo una decisión editorial del autor, fuera de esta sesión |
+
+Además: K15 y DT-2 son limitaciones conocidas no bloqueantes que figuran en las notas; DT-2 se investigará
+después de publicar, con vistas a una posible corrección en 1.2.4.
 
 ## Anexo A — instrucción R4 → R5 del autor, texto literal
 

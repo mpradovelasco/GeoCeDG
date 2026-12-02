@@ -29,6 +29,7 @@ fuente no da ninguno.
 | Alias | Documento |
 |---|---|
 | [APR] | [registro de la aprobación autoral de 1.2.3](../validation/geocedg_1_2_3_author_approval_record.md) |
+| [PUB] | [autorización de publicación de 1.2.3](../validation/geocedg_1_2_3_publication_authorization_record.md) |
 | [R4] | [registro R4 de 1.2.3](../validation/geocedg_1_2_3_r4_consolidation_record.md) |
 | [P0] / [OPS] | [registro de estado P0](../validation/geocedg_1_2_3_consolidated_status_record.md) / [plan operativo P0](../validation/geocedg_1_2_3_release_operations_plan.md) |
 | [R1] / [RC] / [DOS] | [registro R1](../validation/geocedg_1_2_3_release_consolidation_record.md) / [registro del candidato](../validation/geocedg_1_2_3_release_candidate_record.md) / [expediente de publicación](../validation/geocedg_1_2_3_publication_dossier.md) |
@@ -80,7 +81,7 @@ memoria; `MAINT-*` = incremento del programa PRE-G9B-MAINT ([MPP]); `CU` = incre
 | D-BT74-REG | DVA | [APR] anexo C pt 3 (a), autor 2026-12-01; origen BT-74 [MAT] §5 (74.8); [RC] §4 (agente `-javaagent` en `GeoCeDG.exe` NC y sonda O1-B reutilizada); cobertura por requisito en `artifacts/agent/geocedg-1.2.3-author-decisions/bt74-coverage-1.2.3.md` (checkout principal) | Prueba registrada del lanzador empaquetado del verificador O1-B; cobertura no medida conservada: 74.1 latencia EDT con el producto empaquetado como anfitrión, 74.4 heap usado del anfitrión empaquetado, 74.8 prueba registrada | **Creada por el autor** al aceptar D-PKG-VERIFY como satisfecha; «no ejecutar nuevas pruebas ahora» ([APR] anexo C 3 a) | Bajo mientras el camino de lanzamiento no cambie | aceptadas por el autor ([APR] anexo C, 3 a): se reabre con cualquier cambio en `GeoCeDGRecoveryVerifier`, en su lanzamiento de producto, en el arranque de `GeoCeDG.main`, en la toolchain o en las opciones JVM de `package.yml`, o con cualquier fallo observado. Mientras no exista la prueba, cada paquete NC futuro repite la comprobación D-PKG-VERIFY antes de cerrar su empaquetado | Requiere app-image empaquetada en la prueba; base: agente de [RC] §4 → ENDUR-DXFB |
 | BT-AL-PARCIALES (prop.) | LIM | [CIE] §7 tabla; [CIE] §7 | Casos parciales aceptados como limitación: BT-1 (variantes p=1..7 por lotes), BT-8 (latencia en ajuste costoso), BT-11 (variante de recuento), BT-24 (`D_r` no finita), BT-32 (temporizadores ≠ animación), BT-48 (instrumentación completa); BT-35/55/66 decididos (2.2, 2.4, 2.5) | Aceptados por delegación autoral («aceptar o aplazar deudas menores justificadas», anexo B pt 4; anexo C ratif. 4). Siguen `P` | Bajo | No fijadas en la fuente | Seguimientos opcionales: corpus por lotes (BT-1), prueba U (BT-24) → Opcional, sin fase |
 | D-MEM | LIM | [CIE] §9.2, §3.9; [MEMV]; [CIE] §5 (70 recorridos) | Admisión de memoria conservadora: falsos rechazos con montones ≲ 800 MiB | Limitación aceptada; modelo aprobado provisionalmente (autor, [CIE] anexo B pt 2) | Bajo en el dominio ensayado | No fijadas; márgenes no se reducen sin evidencia experimental (anexo B pt 2) | Dos líneas de mejora, cada una con demostración ([CIE] §9.2) → NOTAS (ya en [DOS]) |
-| D-MEM-PHYS | DVA | [CIE] §9.2, §11.3; [MEMV] §4.6; [RC] §6 (pico del verificador 324–374 MiB, sin OOM no inducido) | Memoria física conjunta de la JVM viva y la verificadora sin caracterizar | Deuda de caracterización (autor, anexo B pt 2); la instrucción R1→R3 la mantuvo general sin campaña ([R1] §3, D-P0-7). **Fase: sin decisión autoral** ([APR] §6 n.º 5) | Bajo con memoria suficiente; caída posible si el SO no respalda el montón vivo (no reproducido) | «Defecto material demostrado» (instrucción R1→R3 R2.5) | Aviso preventivo posible, no aplicado → ADM (propuesta [P0] §10) |
+| D-MEM-PHYS | DVA | [CIE] §9.2, §11.3; [MEMV] §4.6; [RC] §6 (pico del verificador 324–374 MiB, sin OOM no inducido) | Memoria física conjunta de la JVM viva y la verificadora sin caracterizar | Deuda de caracterización (autor, anexo B pt 2); la instrucción R1→R3 la mantuvo general sin campaña ([R1] §3, D-P0-7). **Sin fase definitiva por decisión del autor** (2026-12-02, [PUB] §1) | Bajo con memoria suficiente; caída posible si el SO no respalda el montón vivo (no reproducido) | «Defecto material demostrado» (instrucción R1→R3 R2.5) | Aviso preventivo posible, no aplicado → ADM (propuesta [P0] §10) |
 | D-O9 | LIM (fuente: «aplazada, deuda independiente»; [P0]: «AL de hecho, DF formal») | [O9]; [CIE] §9.1, §11.3; [O9] (`dxf-batch-i0-r3-evidence/o9-…`) | ≈4,2 s por alta/renombrado/baja con 13 601 filas del Protocolo, incluso con el panel cerrado; conducta heredada (`updateAll`) | Registro separado pedido por el autor (2026-11-30); fase sin decisión expresa. El autor pidió precisar en las notas su alcance: edición ordinaria con el Protocolo activo frente a operaciones propias del Protocolo ([APR] anexo C pt 4) | Rendimiento en documentos grandes | No fijadas | Extender el enfoque incremental de S6 o la política de acoplamiento de la vista → Deuda independiente del Protocolo; NOTAS |
 | D-RESP | LIM | [CIE] §3.8, §9.2; informe I1 §8 | Sucesos sin Cancel > 100 ms: anfitrión 313–418 ms; `E_begin` ≤ 316 ms con 20 000 objetos | Aceptada (autor, decisión 2.3) | Bajo | Crecimiento significativo no explicado (2.3) | Pruebas de respuesta en la selección → NOTAS |
 | D-PROJ | LIM | [CIE] §3.7, §9.2; informe I1 §9.2 | Proyección 1,35–1,50× en las primeras porciones; hasta 4× antes de la quinta | Aceptada (autor, 2.2) | Bajo, conservadora | No fijadas | → NOTAS |
@@ -115,7 +116,7 @@ memoria; `MAINT-*` = incremento del programa PRE-G9B-MAINT ([MPP]); `CU` = incre
 | AR-1 (C1) | LIM | [AD] AD-5; AD-5 | C1 (separación de extremos ≥ 1e-8) es condición de envolvente para AutoCAD 2026 y los fixtures, no criterio universal de cierre | Ratificado por el autor | — | No fijadas | → Contrato EXP |
 | AR-2 (C2) | LIM | [AD] AD-5; [AE] §5; AD-5; enmienda RX-A2 | C2 `Δu ≥ 1e-2·M_u` con falso positivo en 2/50 referencias (una curva de grado 1); aviso no bloqueante | Autor: mantener provisionalmente; no rebajar ni excepcionar | Avisos espurios | «Sin nueva evidencia y autorización» (AD-5) | → — |
 | DT-1 | DFN | [AN2] anexo R2 §R2.2; [RM] 2026-11-26; [AN2] R2.2 | Exponentes de tres cifras en la exportación DXF **ordinaria** aprobada (silencioso, infrecuente) | Registrada, no autorizada (cierre A-N2 aprobado por el autor). Prioridad propuesta 2 | Portabilidad silenciosa a otros lectores | No fijadas | `MAINT-DXF-EXPORT-EXPONENT-PORTABILITY` → Mantenimiento propio |
-| DT-2 | DFN | ídem; [AN2] R2.2 | Splines cerradas guardadas de nuevo por AutoCAD con `70 = 15` se rechazan como `PERIODIC_UNSUPPORTED` (frecuente, fallo explícito); afecta también al lote | Registrada, no autorizada. Prioridad propuesta **1** | Entidades frecuentes no importadas; no figura en «Known limitations» de [DOS] | No fijadas | `MAINT-DXF-IMPORT-CLOSED-FLAG` → Mantenimiento propio; no figura en las notas aprobadas (decisión pendiente del autor) |
+| DT-2 | LIM (con investigación decidida) | ídem; [AN2] R2.2; §13 de este registro | Determinadas entidades `SPLINE` cerradas guardadas de nuevo por AutoCAD, con la combinación de indicadores `70 = 15`, no son admitidas por el importador actual (`PERIODIC_UNSUPPORTED`, fallo explícito); afecta también al lote. No se extiende a todas las splines cerradas, periódicas o racionales | **Limitación conocida no bloqueante de 1.2.3, en las notas** (autor, 2026-12-02, [PUB] §1). **Prioridad del autor:** investigación específica después de publicar 1.2.3 para decidir si puede resolverse en 1.2.4. Son pasos distintos y ninguno ha empezado: (1) investigación, decidida; (2) diseño de una posible solución; (3) autorización de implementación; (4) validación y eventual distribución en 1.2.4. No se da por hecho que exista una solución | Referencias cerradas que pasan por AutoCAD no se pueden reimportar | La investigación la abre una instrucción específica del autor | Actuación focal, independiente de G9B y del endurecimiento general, sin prejuzgar dependencias técnicas → investigación DT-2 posterior a 1.2.3; posible corrección en 1.2.4 |
 | DXF-CONFORMANCE (prop.) | LIM | [AN2] adopción; [R6REG] O-11; [GUIA] §15; [AN2]; G9X1/F4-B | Conformidad declarada sólo para AutoCAD 2026 (`ACADVER` 25.1, ≤ 4 ulp + estructura) y ezdxf 1.4.2; otras versiones de AutoCAD no comprobadas (O-11, «coverage gap») | Aceptada (autor, RX-D18; O-11 retenida con el autor) | Lectores no ensayados | O-11: validación opcional (autor) | → NOTAS (guía) |
 | RX-D19 | LIM | [AN2] R2.1; [AN2] | Valores con exponente de tres cifras en la exportación de referencias → `NOT_WRITABLE`/`EXPONENT_NOT_PORTABLE` | Fijada por el autor | Referencias no exportables en esos rangos | «Escritura sin exponente sólo como mejora probada» | DT-1 (análogo en la exportación ordinaria) → — |
 | REF-EXPORT-FLOW (prop.) | LIM | [AN2] adopción; [DXF0D] §3; `apps/geocedg/application-profile.yml`; [DXF0D] §3 | Exportación de referencias sólo en el flujo DXF extendido; con `cedg.export.dxf.extended` desactivada no se exporta ninguna; `export.dxf-2d` sigue `experimental` con su bandera | Aprobado así (A-N2; A-DXF0) | — | No fijadas | → — |
@@ -123,7 +124,7 @@ memoria; `MAINT-*` = incremento del programa PRE-G9B-MAINT ([MPP]); `CU` = incre
 | DXF-SUBSET (prop.) | MEJ | [MP0] §0; [AE] §5; [P0] §2; [MP0] §0 | Sólo `SPLINE` 2D; otras entidades (también para el lote), actualización dinámica de aproximaciones, persistencias R-b/R-d, migraciones automáticas: fuera | Fuera del programa inmediato (autor); R-d no autorizada | — | No fijadas | Contratos propios → Futuro |
 | APPROX-NO-WEIGHTS (prop.) | LIM | [P0] §8; [GUIA] §15; D-A-9 ([MP0]); [GUIA] §15 | Aproximación A-DXF1 polinómica sin pesos (no NURBS); publica residuo en muestras y estimación, no cota global certificada | Aprobado así (D-A-8, D-A-9) | — | No fijadas | MAINT-A-DXF1b, MAINT-A-R → NOTAS (en [DOS]) |
 | BS-22 (compat.) | LIM | [A2R] §7.2; [DOS] «Compatibility»; [A2R] | Lectores 1.2.2 y anteriores rechazan documentos con `BSpline` y no conservan referencias | Aceptado (notas de la ola, [A2D] §2) | Intercambio con versiones antiguas | No fijadas | → NOTAS (en [DOS]) |
-| K15 | LIM | [A2D] §2; [W2] §H.6; [A2R] §5 | Una macro o herramienta de usuario llamada `BSpline` oculta el comando nativo | El autor la fijó como nota de la ola ([A2D] §2) | Confusión de comandos | No fijadas | P-16 (colisiones de biblioteca de usuario) → notas: no figura en las notas aprobadas ([DOS] §2); su inclusión es una decisión pendiente del autor |
+| K15 | LIM | [A2D] §2; [W2] §H.6; [A2R] §5 | Una herramienta de usuario o macro de documento llamada `BSpline` (cualquier combinación de mayúsculas) oculta el comando nativo; una biblioteca de herramientas guardada que la contenga deja de poder leerse, sin que cambien sus bytes; los documentos existentes con esa macro cargan como antes | **Limitación conocida no bloqueante, en las notas de 1.2.3**, asociada a la resolución heredada de nombres de herramientas personalizadas (autor, 2026-12-02, [PUB] §1); sin cambio funcional | Confusión de comandos | No fijadas | P-16 (colisiones de biblioteca de usuario) → NOTAS (en [DOS] §2); sin prioridad de corrección |
 | BSPLINE-64 (prop.) | LIM | [A2D] §2; [A2R] §7.3; [A2R] §7.3 | Más de 64 tramos: responde la ruta adaptativa del evaluador sin motivo propio; sin certificados (A4) | Aceptado (autor, [A2D]) | — | No fijadas | MAINT-A4 → — |
 | κ_max = 2^16 | LIM | [A2D] §1; [A2R] §4.1 | Umbral candidato; la regla residual está inactiva en producción | Mantenido como candidato (autor) | Ninguno en producción | No fijadas | → — |
 | BS-8 / BS-11 / BS-24 / AP-2 | MEJ | [AN1] §2; [A2D] §1; [AE] §5; [AN1]; [A2R] §4.2 | Obligaciones para incrementos futuros: BS-11 soporte local frente a cambios de grado/nudos; AP-2 no ordenar residuos y estimaciones sin justificación; BS-24 aplicabilidad de la procedencia (delegada a A-DXF1); BS-8 longitud frente a referencia | Registradas como obligaciones futuras (autor, A-N1); cierre de BS-24 tras A-DXF1 **no localizado** | — | No fijadas | MAINT-A3/A4 → Incremento B-spline futuro |
@@ -259,32 +260,30 @@ Resueltas con su evidencia; no se reabren por consolidación documental.
 | D-P0-1…D-P0-9 | D-P0-1 (autor, [P0] anexo B); D-P0-2 a/b/c, D-P0-3 (fecha 2026-12-01), D-P0-4 (sin `FINAL`), D-P0-9 a/b ([APR] anexos B y C); D-P0-5…8 (instrucción R1→R3, [R1] §2–§3), salvo la **fase** de D-MEM-PHYS ([APR] §6 n.º 5) | [APR] §5 | Inscritas en R4 ([APR] §5) |
 | D-STASH | Clase `H`: tres entradas `o1b-docs-during-static-*`; conservar; borrar sólo con autorización por elemento tras comparar | [CIE] §9.2; [OPS] §8.2 | Acción R5 pendiente ([APR] §6 n.º 8) |
 
-## 9. Discrepancias entre fuentes que siguen abiertas
+## 9. Estado de las trece discrepancias entre fuentes detectadas en R4
 
-Las discrepancias que creaban las decisiones del autor del 2026-12-01 y 2026-12-02 (D-P0-2 b, D-P0-9 a
-y b, OBS-123-1, D-BT74-REG) quedan resueltas por su inscripción en [APR] §5. Siguen abiertas:
+Estado a 2026-12-02, después de las decisiones del autor. «Documentada» significa que la fuente antigua no se
+reescribe y que este registro o el roadmap fijan la autoridad vigente.
 
-1. **Fase del endurecimiento de DXF-BATCH.** [CIE] §7.1, §9.2 y §11.3 lo sitúan en la consolidación de
-   1.2.3; D-P0-1 lo movió a después de la publicación. [CIE] no se reescribe: la autoridad de fase es
-   D-P0-1 ([P0] anexo B).
-2. **BT-74** figura como histórica en la tabla [P0] §6, aunque su aceptación fue provisional y su
-   residual sigue abierto como D-BT74-REG.
-3. **PowerShell 7.6.9.** [AE] §5 lo lista como deuda conocida; [CU10M] la da por cerrada (`48f0d2ce`) y
-   no se reproduce desde el 2026-11-20.
-4. **G9-R4.** `RESOLVED` en el roadmap y en [R7REC]; descrito como abierto en la puerta global G9 y en
-   otros párrafos del roadmap y de documentos vivos (OBS-R7-G9R4-LIVING-DOC-DRIFT, corrección decidida
-   aparte en DEC-R7-D6).
-5. **Cabecera de [MAT]**: dice «revisión 12», «CANDIDATA» y «no autorizado», con revisiones hasta la 16
-   y el incremento cerrado y publicado.
-6. **D-MEM-PHYS**: la alternativa «antes del empaquetado de 1.2.3» de [CIE] §11.3 venció sin decisión
-   expresa; la fase sigue sin decidir.
-7. **Notas de 1.2.3**: K15 (una macro llamada `BSpline` oculta el comando nativo, que [A2D] §2 quería
-   en las notas de la ola) y DT-2 no figuran en las notas aprobadas.
-8. **Estado textual de activos**: además de los cinco iconos, dos activos de marca dicen
-   «current-package-remains-internal-evaluation» ([AMAN] líneas 326 y 387).
-9. **Cabeceras de especificaciones**: `bspline-2d.md`, `dxf-batch-import.md` y el cuerpo de
-   `locus-v2-metrics.md` §28.3.1 conservan textos de estado anteriores a su aprobación.
+| # | Discrepancia | Estado |
+|---|---|---|
+| 1 | D-P0-9 (b): reapertura de D-PARTIAL, D-FOCAL, D-N6 y D-TOKEN constaba como propuesta | resuelta: aprobada e inscrita ([APR] §5) |
+| 2 | D-P0-2 (b): cinco iconos «pending author review» | decisión inscrita ([APR] §5); queda la obligación de actualizar el texto del manifiesto después de 1.2.3 (§12) |
+| 3 | OBS-123-1: clasificación reservada y ausente de las notas | resuelta: limitación aceptada, en las notas |
+| 4 | D-P0-9 (a) y D-BT74-REG reservadas | resuelta: inscritas |
+| 5 | fase del endurecimiento de DXF-BATCH: [CIE] §7.1, §9.2 y §11.3 dicen «consolidación de 1.2.3» | documentada: rige D-P0-1 ([P0] anexo B); [CIE] no se reescribe |
+| 6 | BT-74 clasificada como histórica en [P0] §6 | documentada: su residual es D-BT74-REG |
+| 7 | PowerShell 7.6.9 listada como deuda en [AE] §5 | documentada: cerrada (`48f0d2ce`) y no reproducida desde el 2026-11-20 |
+| 8 | G9-R4 `RESOLVED` frente a «abierto» en la puerta global G9 y otros textos (OBS-R7-G9R4-LIVING-DOC-DRIFT) | abierta: corrección documental separada (DEC-R7-D6); el roadmap §0.5 indica el estado vigente |
+| 9 | cabecera de [MAT] desfasada («revisión 12», «CANDIDATA») | abierta: deriva documental sin efecto en la evidencia |
+| 10 | D-MEM-PHYS: la alternativa «antes del empaquetado de 1.2.3» venció sin decisión | resuelta: sin fase definitiva por decisión del autor ([PUB] §1) |
+| 11 | D-PARTIAL: [CIE] §9.2 cita BT-52 y BT-67 enteros; [P0] §6.2, sólo sus partes negativas | documentada: este registro usa las partes negativas |
+| 12 | K15 y DT-2 ausentes de las notas | resuelta: ambas en las notas ([PUB] §1) |
+| 13 | dos activos de marca con «current-package-remains-internal-evaluation» ([AMAN] líneas 326 y 387) | abierta, sin decisión; se revisará junto a la actualización de los iconos |
 
+Además, las cabeceras de estado de `bspline-2d.md`, `dxf-batch-import.md` y del cuerpo de `locus-v2-metrics.md`
+§28.3.1 conservan textos anteriores a su aprobación (deriva documental; ver la
+[ficha de transición](../validation/geocedg_1_2_3_book_transition_sheet.md) §6).
 ## 10. Identificadores ambiguos
 
 Mismo identificador para cosas distintas; citar siempre con su fuente:
@@ -298,10 +297,12 @@ Mismo identificador para cosas distintas; citar siempre con su fuente:
 
 ## 11. Decisiones del autor que condicionan este registro
 
-Fase de D-MEM-PHYS; riesgos residuales O1-B; EST25-1E11 y SPV2-PAIR-ORDER; inclusión de K15 y DT-2 en
-las notas de 1.2.3; OBS-123-2; UPSTREAM-BOUNDARY; BRAND-STATUS-TEXT; O1B-OBS-EXPERTWORKER-ARGFILE;
-D-B-1b; formalización normativa de la política de etiquetas; fase de D-CU2. Las de la publicación y la
-limpieza están en [APR] §6.
+Siguen pendientes: riesgos residuales O1-B; EST25-1E11 y SPV2-PAIR-ORDER; OBS-123-2; UPSTREAM-BOUNDARY
+(en `T`, 105 ficheros nuevos bajo `org/geocedg` y un fichero upstream modificado, `LayerManager.java`, sin
+registrar en `docs/upstream/modified-files.yml`; el generador de bundles rechaza una ruta upstream modificada sin
+registrar cuando un perfil la selecciona); BRAND-STATUS-TEXT; O1B-OBS-EXPERTWORKER-ARGFILE; D-B-1b; formalización
+normativa de la política de etiquetas; fase de D-CU2. Decididas el 2026-12-02: D-MEM-PHYS sin fase definitiva y
+K15 y DT-2 en las notas ([PUB] §1).
 
 ## 12. Inscripción posterior a la publicación
 
@@ -310,3 +311,21 @@ lo decide, el de los activos de marca) se actualiza en un commit de mantenimient
 pin en `verification-static-contracts.json`, la identidad `static_contracts` del registro e
 `INFRA_UNIT`, sin reconstruir 1.2.3; la formalización normativa de la política de etiquetas sigue la
 propuesta de [R4] §3.3.
+
+## 13. Prioridad autoral: investigación de DT-2
+
+Decisión del autor del 2026-12-02 ([PUB] §1): después de publicar 1.2.3, la siguiente actuación técnica que
+desea considerar es una investigación específica de DT-2, para determinar si puede resolverse correctamente en
+1.2.4. No ha empezado. La abrirá una instrucción específica, y no se da por hecho que DT-2 tenga una solución
+determinada. Referencias de partida:
+
+| Elemento | Referencia |
+|---|---|
+| Incremento donde se identificó | PRE-G9B-MAINT-A-N2-R1, piloto de conformidad con AutoCAD Core Console 2026 (`ACADVER` 25.1) y ezdxf 1.4.2, 2026-11-26 ([AN2], resultados de AutoCAD y anexo R2 §R2.2; entrada del roadmap del 2026-11-26) |
+| Evidencia original | [AN2]: AutoCAD «deduce el cierre de los datos (devuelve `70 = 15` sin tratar la curva como periódica)»; tabla de deudas R2.2 (DT-2, prioridad propuesta 1, `MAINT-DXF-IMPORT-CLOSED-FLAG`) |
+| Ficheros DXF | conservados en el archivo con orden de retención `artifacts/agent/global-worktree-cleanup-2026-11-29/units/GeoCeDG-wt-maint-a-n2/artifacts/agent/pre-g9b-maint-a-n2-r1-characterization/` (413 ficheros; `SHA256SUMS.txt` `bcc7e3ed…`, igual al del informe): fixtures y salidas de AutoCAD de `conformance/acad/out/`, entre ellas casos cerrados como `C1_circle9_flag13.acad-dxfout-2000.dxf` |
+| Alcance propuesto entonces | [plan de implementación INTEROP](../architecture/pre_g9b_maint_interop_implementation_plan_candidate.md), tabla de prioridades: caracterizar qué datos acompañan a `70 = 15` y decidir, mediante una enmienda del contrato de importación, si se admite como no periódica con una regla explícita sobre los datos, nunca sobre la bandera sola |
+| Contrato | `geocedg/specs/import/dxf-spline-reference.md`: código 70 (líneas 133 y 158, la bandera 2 decide la admisión; si está activa, `PERIODIC_UNSUPPORTED`). Relacionados: `reference-store.md`, `dxf-batch-import.md`, `dxf-reference-export.md` |
+| ADR | 0043 (familia B-spline), 0044 (almacén de referencias), 0045 (exportación de referencias), 0046 (lote con un único Deshacer) |
+| Pruebas | `source/shared/common-jre/src/test/java/org/geocedg/common/importer/dxf/PreG9BMaintADxf0ReaderTest.java` (una bandera periódica da `PERIODIC_UNSUPPORTED`) |
+| Limitaciones conocidas | notas de 1.2.3 (expediente §2); DT-1 y RX-D19 (exponentes), DXF-CONFORMANCE (sólo AutoCAD 2026 y ezdxf) |
