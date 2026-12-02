@@ -527,7 +527,7 @@ public final class DxfSplineReader {
 			if (valueCause != null) {
 				return valueCause;
 			}
-			if ((flags & 2) != 0) {
+			if ((flags & 2) != 0 && !clampedAndExactlyClosed()) {
 				return DxfCause.PERIODIC_UNSUPPORTED;
 			}
 			if (pointCount <= 0 || xs.isEmpty()) {
@@ -583,6 +583,38 @@ public final class DxfSplineReader {
 				}
 			}
 			return null;
+		}
+
+		/**
+		 * Predicate 2 as amended for DT-2 (author resolution of 2026-12-02, option R): an entity
+		 * that sets flag 2 is admissible only when its own data describe a clamped, exactly
+		 * closed curve. Decided on the source values alone, with the exact binary64 equality of
+		 * predicate 8 and of the closure rule, and no tolerance: the degree is in
+		 * {@code [1, P_MAX_IMPORT]}, the control-point and knot counts agree with codes 72 and
+		 * 73 and with {@code n + p + 2}, the first and the last {@code p + 1} knots are equal,
+		 * and {@code P_0 == P_n} coordinate by coordinate. Flag 2 never changes the curve; an
+		 * unclamped (truly periodic) representation stays rejected, and every later predicate
+		 * still applies.
+		 *
+		 * @return whether the data of an entity carrying flag 2 are clamped and exactly closed
+		 */
+		private boolean clampedAndExactlyClosed() {
+			if (degree < 1 || degree > DxfImportLimits.P_MAX_IMPORT || pointCount < degree + 1
+					|| xs.size() != pointCount || ys.size() != pointCount
+					|| !zs.isEmpty() && zs.size() != pointCount
+					|| knots.size() != knotCount || knotCount != pointCount + degree + 1) {
+				return false;
+			}
+			int m = knotCount - 1;
+			for (int i = 1; i <= degree; i++) {
+				if (knots.get(i).doubleValue() != knots.get(0).doubleValue()
+						|| knots.get(m - i).doubleValue() != knots.get(m).doubleValue()) {
+					return false;
+				}
+			}
+			int n = pointCount - 1;
+			return xs.get(0).doubleValue() == xs.get(n).doubleValue()
+					&& ys.get(0).doubleValue() == ys.get(n).doubleValue();
 		}
 
 		private static DxfCause map(BSplineDataCause cause) {

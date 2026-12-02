@@ -2381,8 +2381,13 @@ curves that are not part of the construction.
   weights. Each entity is admitted or rejected on its own, and the report gives
   the typed cause of every rejection, for example `PERIODIC_UNSUPPORTED`,
   `NOT_CLAMPED_UNSUPPORTED`, `NONPLANAR_UNSUPPORTED` or
-  `WEIGHT_COUNT_MISMATCH`. Splines with fit points only, periodic, unclamped
-  or 3D splines, paper space, block content and binary DXF are not imported.
+  `WEIGHT_COUNT_MISMATCH`. Splines with fit points only, unclamped or 3D
+  splines, paper space, block content and binary DXF are not imported. A
+  spline that sets the periodic flag (group code 70, bit 2) is imported when
+  its own data are clamped and exactly closed, which is how AutoCAD writes a
+  closed spline, whatever program wrote the file; the flag never changes the
+  curve. With the flag set and open or unclamped data, the entity is rejected
+  with `PERIODIC_UNSUPPORTED`.
   A file above 64 MiB or with more than 10 000 `SPLINE` entities is refused
   as a whole.
 - **Units and transformation.** The dialog shows the DXF units (`$INSUNITS`)
