@@ -35,7 +35,9 @@
 | 5 | `95a665b4513e5d8c9aeb46d15aacff21b3096ae3` C2 | `f714120637c8ba1151e498bced6fa476705a7816` | `tools/knowledge/knowledge-bundle.psm1` (3/1), `tools/knowledge/verify-knowledge-bundle.ps1` (3/1), `tools/knowledge/tests/knowledge-bundle.tests.ps1` (39/0) |
 
 Diferencia total desde P0: 8 ficheros, 168 inserciones, 10 eliminaciones. No hay cambios en el código de producto, en las
-pruebas Java, en los oráculos, en las tolerancias, en los catálogos de verificación ni en `.gitattributes`. Las 10 líneas
+pruebas Java, en los oráculos, en las tolerancias, en el catálogo de bundles, en las selecciones o inventarios de
+verificación ni en `.gitattributes`. En el registro de verificación y en los contratos estáticos sólo cambian los dos pines
+que C6 recalcula por el procedimiento canónico. Las 10 líneas
 eliminadas de la diferencia acumulada son líneas sustituidas: siete en C6 (cinco valores y dos pines), la última entrada
 previa del registro upstream, que gana una coma, y la última línea de cada tabla de extensiones de C2.
 
