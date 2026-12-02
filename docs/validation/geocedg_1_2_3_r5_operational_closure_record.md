@@ -259,7 +259,7 @@ Recuperado en total: unos 1 692 MiB. `artifacts/12n` y los demás paquetes publi
 
 ## 11. Grupos B, C y D tras la instrucción de publicación
 
-- **Grupo B:** autorizado sólo después de que la publicación de 1.2.3 concluya y se verifique; pendiente.
+- **Grupo B:** autorizado sólo después de que la publicación de 1.2.3 concluya y se verifique. Ejecutado el 2026-12-02 tras publicar, junto con D1, D2 y D15, en el [registro de publicación](geocedg_1_2_3_publication_record.md) §4: B1–B3, B5, B7 (parcial: seis ejecutables de sólo lectura conservados), B8 y D2 hechos; D1 conservado por ficheros de sólo lectura; B4 y B6 pendientes de la promoción del registro de publicación.
 - **Grupo C:** se conserva.
 - **Grupo D:** el autor no quiere prolongar el cierre por limpiezas diferibles. Criterio aplicado: conservar por
   defecto.

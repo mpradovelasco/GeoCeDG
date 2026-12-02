@@ -10,6 +10,10 @@ FINAL         = NOT EXECUTED (no requerido por el autor)
 G9B           = DESIGNED — NOT AUTHORIZED
 ```
 
+> **Actualización (2026-12-02).** El autor confirmó `P` = `2b1df18ddd62931c09ff44cf788838782e8105c1` (árbol
+> `70488ae8dfd9172f4ca4bd38819537ffed805d63`) y 1.2.3 se publicó ese día: [registro de publicación](geocedg_1_2_3_publication_record.md). El bloque anterior
+> conserva el estado al confirmarse este registro.
+
 | Campo | Valor |
 |---|---|
 | Carácter | Registro de la instrucción del autor «GeoCeDG 1.2.3 — Aprobación de R4, cierre de R5 y publicación definitiva». Inscribe sus decisiones, la ejecución local previa y la puerta de autorización exacta. Patrón de [1.2.2](geocedg_1_2_2_publication_authorization_record.md) |

@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "kind": "GEOCEDG_PUBLIC_RELEASE_RECORD",
+  "version": "1.2.3",
+  "version_date": "2026-12-01",
+  "nature": "STABILIZATION_AND_DISTRIBUTION",
+  "tag": {
+    "name": "v1.2.3",
+    "object": "a5a5329e56cbd92c09de664bc0ce069fc76d397f",
+    "annotated": true,
+    "signed": false
+  },
+  "commit": "503994b68553940b33b800d0281214eedbbfe8e6",
+  "tree": "3408f843952cd2f40f0c071e47de916dc2429521",
+  "predecessor_release": "v1.2.2",
+  "distribution": {
+    "profile": "NC",
+    "platform": "windows-x64",
+    "release_url": "https://github.com/mpradovelasco/GeoCeDG/releases/tag/v1.2.3",
+    "published_at": "2026-12-02T13:34:05Z",
+    "assets": [
+      {
+        "name": "app-image.SHA256SUMS.txt",
+        "size": 46123,
+        "sha256": "074b815735e239c5ddb34385b8bb119848efbf236fb3fc61cf3008962d8f3285"
+      },
+      {
+        "name": "build-manifest.json",
+        "size": 6943,
+        "sha256": "130e8bf38a0ed0be7c04b1aa949730d8d2ebaa4ef410618a6bed3f3e251a8831"
+      },
+      {
+        "name": "GeoCeDG-1.2.3-windows-x64-nc.exe",
+        "size": 100560384,
+        "sha256": "52e5cc76ac98d3e4d7930a4da98f5e71454bbea4ea96b4ceee2d1e3c92c94b2a"
+      },
+      {
+        "name": "GeoCeDG-1.2.3-windows-x64-nc.msi",
+        "size": 99986990,
+        "sha256": "6fc6f949d1f7ef3c74f78abb2795d97322b4f7ff0daabbcc8b3230133fa951c0"
+      },
+      {
+        "name": "GeoCeDG-1.2.3-windows-x64-nc.zip",
+        "size": 106622682,
+        "sha256": "8b5e3de174be03da9357d87a982305a620d899ef880b39f692f417ec28ec8fcb"
+      },
+      {
+        "name": "geocedg-windows.cdx.json",
+        "size": 161462,
+        "sha256": "48c7b6615f78ddecd6224dd40ad93f798bceb2f988253b0d549ec226c32d5c24"
+      },
+      {
+        "name": "NC_DISTRIBUTION_NOTICE.txt",
+        "size": 1847,
+        "sha256": "eea919bb716b916b84a8768ec61b0d70068e4fd1bd1cef1b4d5f0b8794856281"
+      },
+      {
+        "name": "resolved-runtime-components.json",
+        "size": 51525,
+        "sha256": "7b000ef2e5b104a83a3d8d70cf7c3c41efd6ac0ae495df2b9ade346865fffb91"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "size": 689,
+        "sha256": "60fe0213cfe99e1e17c3c4a2008b3b6c3b72771708a7a1ad946656c913bddefb"
+      }
+    ]
+  },
+  "publication_contrast": {
+    "status": "CONTRASTED_WITH_GITHUB",
+    "date": "2026-12-02",
+    "method": "GitHub releases API for mpradovelasco/GeoCeDG (release 466353567, authenticated and anonymous), anonymous HTTPS requests to the release page and to every asset URL, and git ls-remote origin: published, neither draft nor prerelease, latest release; remote tag object and peeled commit equal to the local ones; asset names, sizes and SHA-256 digests reported by the API equal to the local frozen files built from 503994b68553940b33b800d0281214eedbbfe8e6",
+    "scope": "Release metadata, API digests, and anonymous HTTP status and content length of every asset compared with SHA-256 recomputed on the local packages; the published binaries were not downloaded again."
+  },
+  "author_authorization": {
+    "date": "2026-12-02",
+    "kind": "RELEASE_AUTHORIZED_BY_THE_AUTHOR",
+    "record": "docs/validation/geocedg_1_2_3_publication_authorization_record.md"
+  },
+  "verification": {
+    "accepted_runs": [
+      {
+        "profile": "STATIC",
+        "run_id": "verification-598eed3db8414b618b04473cdde0529b",
+        "acceptance": "ACCEPTED",
+        "coverage": "COMPLETE",
+        "result_hash": "895ca144554ae6128d963afb15213e091f95541e407b0fbd994aaca0f8e1e628"
+      },
+      {
+        "profile": "INFRA_UNIT",
+        "run_id": "verification-944d1391aa2649908cbfb95f67943da8",
+        "acceptance": "ACCEPTED",
+        "coverage": "COMPLETE",
+        "result_hash": "5c67f266d4aa15b861edae352edeb4f5111437dd643d10f5a09c4038fa1c191b"
+      },
+      {
+        "profile": "PHASE PRE-G9B-R6-PLUS-G",
+        "run_id": "verification-61d4d2401f134f05931c23279a797514",
+        "acceptance": "ACCEPTED",
+        "coverage": "COMPLETE",
+        "result_hash": "616bafce1aa2e3c0c963b1b4d7bf62d1ded78cfa411dcb13416e5a909b30c759"
+      },
+      {
+        "profile": "PHASE PRE-G9B-CU9",
+        "run_id": "verification-a6147e4cf2cc4c1c9b1dd8082c09073b",
+        "acceptance": "ACCEPTED",
+        "coverage": "COMPLETE",
+        "result_hash": "cfd3e18dac3f3ae64cc61a0812a86a1579b36a70f5e6e476f3e03631e038042d"
+      },
+      {
+        "profile": "INTEGRATION",
+        "run_id": "verification-674e4fb830274439a6bc134a291f5676",
+        "acceptance": "ACCEPTED",
+        "coverage": "COMPLETE",
+        "result_hash": "a92fe7fa65ef3bb43d2a6244f08c927602563543b26270254864021311ac7b20"
+      },
+      {
+        "profile": "PACKAGING",
+        "run_id": "verification-534e1e6ca4a543b495556fee0ab96a6e",
+        "acceptance": "ACCEPTED",
+        "coverage": "COMPLETE",
+        "result_hash": "6c5cff3b511811b0b00937ff2f745cc084832ad2fa09a93dc5bc5583e3438213"
+      }
+    ],
+    "not_executed_on_release_commit": [
+      "FINAL"
+    ],
+    "not_established_on_release_commit": [],
+    "final_receipt": "NONE",
+    "evidence_class": "REFERENCED_LOCAL_ARTIFACT"
+  },
+  "limits": [
+    {
+      "id": "FINAL-NOT-EXECUTED-AUTHOR-DECISION",
+      "statement_ref": "docs/validation/geocedg_1_2_3_publication_authorization_record.md#4-final"
+    },
+    {
+      "id": "RELEASE-RECORDS-IN-DOCUMENTARY-DESCENDANTS-OF-THE-TAGGED-COMMIT",
+      "statement_ref": "docs/validation/geocedg_1_2_3_publication_record.md#1-identidades"
+    },
+    {
+      "id": "KNOWN-LIMITATIONS-OF-1.2.3",
+      "statement_ref": "docs/validation/geocedg_1_2_3_publication_dossier.md#2-notas-de-la-versión-aprobadas-por-el-autor"
+    },
+    {
+      "id": "OBS-123-1-STARTUP-LOAD-PRESENTATION-ATTRIBUTES",
+      "statement_ref": "docs/validation/geocedg_1_2_3_release_candidate_record.md#8-deudas-observaciones-y-riesgos"
+    },
+    {
+      "id": "CONDITIONED-LOCUS-V2-RESIDUAL-LIMITATIONS",
+      "statement_ref": "docs/validation/geocedg_1_2_2_closing_evidence.md#5-limitaciones-residuales-todas-documentadas"
+    },
+    {
+      "id": "OPEN-DEBTS-AND-LIMITATIONS",
+      "statement_ref": "docs/roadmap/geocedg_debt_register.md"
+    }
+  ]
+}

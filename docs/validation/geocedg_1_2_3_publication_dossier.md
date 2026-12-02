@@ -1,7 +1,7 @@
 # GeoCeDG 1.2.3 — Expediente de prepublicación (R3, revisado en R4)
 
 ```text
-CANDIDATO APROBADO POR EL AUTOR (2026-12-02) — PUBLICACIÓN AUTORIZADA A FALTA DE LA CONFIRMACIÓN DEL SHA EXACTO DE P — NO PUBLICADO
+GEOCEDG 1.2.3 PUBLICADA (2026-12-02T13:34:05Z) — main = P 2b1df18d — v1.2.3 → T 503994b6 — release https://github.com/mpradovelasco/GeoCeDG/releases/tag/v1.2.3
 selfApproved = false. Este expediente prepara la publicación; no la autoriza ni la ejecuta.
 Candidato técnico T = 503994b68553940b33b800d0281214eedbbfe8e6 (árbol 3408f843952cd2f40f0c071e47de916dc2429521)
 Etiqueta futura v1.2.3 → T (decisión del autor, 2026-12-01). main podrá avanzar a un descendiente documental P de T.
@@ -12,6 +12,7 @@ Etiqueta futura v1.2.3 → T (decisión del autor, 2026-12-01). main podrá avan
 | Carácter | Preparación íntegra, local y auditable de la futura publicación de GeoCeDG 1.2.3 (R3.2 de la instrucción del 2026-12-01), revisada en R4 con las decisiones del autor. Las propuestas que quedan se marcan como tales |
 | Resultados y evidencia | [registro del candidato](geocedg_1_2_3_release_candidate_record.md) |
 | Aprobación | [registro de la aprobación autoral](geocedg_1_2_3_author_approval_record.md), 2026-12-02 |
+| Publicación | [registro de publicación](geocedg_1_2_3_publication_record.md) y [registro de release](../releases/v1.2.3.release.json): ejecutada con el procedimiento de §7 el 2026-12-02 |
 | Orden fijado por el autor | `R1 → R2 → R3 → R4 → R5 → publicación de 1.2.3 en GitHub → transición al libro` |
 
 | Revisión | Commit | Cambio |
