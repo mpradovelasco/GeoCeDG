@@ -5,7 +5,7 @@
   "identity_mode":"canonical_utf8_lf_v1",
   "contracts":[
     {"contract_id":"packaging.source-authority","semantic_domain":"PRODUCT","inputs":[
-      {"path":"packaging/windows/package.yml","sha256":"5240a866a5e3c6d3d02993333ab2e4d028a119166ddbaa8d1a5ba29ce6734b6f"},
+      {"path":"packaging/windows/package.yml","sha256":"8439c28cbaa7a592668ccf3b925e5230f874f015009e31d5b4bceb80d8bc907f"},
       {"path":"geocedg/specs/operations/package-profile.schema.json","sha256":"5801f35e471259f5d3d3829c4320c927a808722acfc37452c0145361fe908c81"},
       {"path":"geocedg/resources/assets-manifest.yml","sha256":"ccf23b0e28c775fb785784e4a67f5138129a4698b3fdb54372f9832ed4c15847"},
       {"path":"geocedg/resources/source-access-manifest.json","sha256":"b5b2bb592cb5e5e6a78431c7d784b96ffa338a1094473bb54c958b1239df949e"},

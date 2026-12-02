@@ -1,7 +1,7 @@
 <!-- geocedg-guide-section: about-this-guide -->
 # GeoCeDG user guide
 
-GeoCeDG 1.2.3 · English edition
+GeoCeDG 1.2.4 · English edition
 
 Start with [Your first construction](#getting-started/2.7), look up a tool
 in the [reference](#command-and-workflow-reference), or press **Ctrl+F** to
@@ -50,8 +50,8 @@ compatibility boundaries.
 
 ### 1.3 Version and status
 
-**Help → About GeoCeDG** shows version **1.2.3**, the version date
-**2026-12-01** and the build identifier. It also shows the *distribution condition* and the notices for the copy you are running.
+**Help → About GeoCeDG** shows version **1.2.4**, the version date
+**2026-12-02** and the build identifier. It also shows the *distribution condition* and the notices for the copy you are running.
 Installed copies may show **INTERNAL EVALUATION — NOT FOR REDISTRIBUTION**
 or **NON-COMMERCIAL DISTRIBUTION — PROFILE NC**. A *development build* is
 labelled separately. About points to the full terms, including EUPL-1.2
@@ -87,7 +87,7 @@ revision `9b93256b7df401ff056c37b502d82df4d72b1522`.
 ### 2.1 Starting GeoCeDG
 
 Start GeoCeDG from its installed shortcut. The window title reads
-`GeoCeDG 1.2.3`, or `GeoCeDG 1.2.3 — <file name>` once a document is open.
+`GeoCeDG 1.2.4`, or `GeoCeDG 1.2.4 — <file name>` once a document is open.
 
 If you are working from a prepared source checkout instead of an installed
 copy, the product profile is launched through the Gradle task
@@ -3285,7 +3285,7 @@ undefined.
 
 ---
 
-*GeoCeDG 1.2.3 — Manuel Prado-Velasco, Universidad de Sevilla. Required upstream
+*GeoCeDG 1.2.4 — Manuel Prado-Velasco, Universidad de Sevilla. Required upstream
 credits and licenses are retained in `LICENSE`, `NOTICE.md` and
 `THIRD_PARTY.md`.*
 

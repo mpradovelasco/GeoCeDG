@@ -69,11 +69,11 @@ class GeoCeDGProfileTest {
 
 	@Test
 	void usesTextualIdentityAndNoUpstreamSplash() {
-		assertThat(GeoCeDGProductInfo.semanticVersion(), equalTo("1.2.3"));
-		assertThat(GeoCeDGProductInfo.displayVersion(), equalTo("1.2.3"));
-		assertThat(GeoCeDGFrame.APPLICATION_TITLE, equalTo("GeoCeDG 1.2.3"));
+		assertThat(GeoCeDGProductInfo.semanticVersion(), equalTo("1.2.4"));
+		assertThat(GeoCeDGProductInfo.displayVersion(), equalTo("1.2.4"));
+		assertThat(GeoCeDGFrame.APPLICATION_TITLE, equalTo("GeoCeDG 1.2.4"));
 		assertThat(GeoCeDGProductInfo.windowTitle("Revision1.cedg"),
-				equalTo("GeoCeDG 1.2.3 — Revision1.cedg"));
+				equalTo("GeoCeDG 1.2.4 — Revision1.cedg"));
 		assertThat(GeoCeDGFrame.APPLICATION_USER_MODEL_ID,
 				equalTo("org.geocedg.desktop"));
 		String splash = GeoCeDG.getSplashResource().toExternalForm();
