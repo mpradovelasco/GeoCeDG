@@ -956,3 +956,13 @@ reading by GeoCeDG 1.2.1 is not required. The origin is an address: no cell, reg
 class or content identity is ever stored, and the evidence is recomputed on reopening.
 Undo, redo, save and reopen restore each binding, with its selector, its origin, its token
 and its status, and the definedness of every point that depends on it.
+
+## GeoCeDG 1.2.4 — recovered samples in rich results (D-CU2, correction B-1)
+
+A rich `Intersect(L, target)` result that replaced computational sample failures
+inside a certified component states it with the diagnostic
+`INVALID_SAMPLE_RECOVERED` ([intersections](locus-v2-intersections.md), GeoCeDG
+1.2.4 section), shown through the localized key
+`LocusV2.Results.Value.INVALID_SAMPLE_RECOVERED` (English and Spanish). The
+diagnostic is not written to documents and changes no command, output, identity
+or persisted format.
