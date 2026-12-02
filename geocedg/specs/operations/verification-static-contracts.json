@@ -7,7 +7,7 @@
     {"contract_id":"packaging.source-authority","semantic_domain":"PRODUCT","inputs":[
       {"path":"packaging/windows/package.yml","sha256":"5240a866a5e3c6d3d02993333ab2e4d028a119166ddbaa8d1a5ba29ce6734b6f"},
       {"path":"geocedg/specs/operations/package-profile.schema.json","sha256":"5801f35e471259f5d3d3829c4320c927a808722acfc37452c0145361fe908c81"},
-      {"path":"geocedg/resources/assets-manifest.yml","sha256":"9dd0a986978f6f0d193dca5ebcc0550ee9de9539f1442edd53686fab41d04c9a"},
+      {"path":"geocedg/resources/assets-manifest.yml","sha256":"bf4778770313a17fb2f6f74cb4ad8dd6c36f7c66d53dfc2059809433b3d107a5"},
       {"path":"geocedg/resources/source-access-manifest.json","sha256":"b5b2bb592cb5e5e6a78431c7d784b96ffa338a1094473bb54c958b1239df949e"},
       {"path":"geocedg/validation/pre-g9b-d1/component-audit.json","sha256":"aaf35691de27cab94c6b413bfce8221426eca7ddc49a01f9ecc3b9a94bc2edb9"},
       {"path":"geocedg/validation/pre-g9b-d1/component-disposition.json","sha256":"794923825afa1e5f3f1cbaa0d3ccd8a0d819ab948368adc6154d191069ef2355"},
