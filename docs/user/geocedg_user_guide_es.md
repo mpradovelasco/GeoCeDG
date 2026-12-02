@@ -2501,8 +2501,13 @@ curvas discontinuas de color morado que no forman parte de la construcción.
   por separado, y el informe da la causa tipada de cada rechazo, por ejemplo
   `PERIODIC_UNSUPPORTED`, `NOT_CLAMPED_UNSUPPORTED`, `NONPLANAR_UNSUPPORTED` o
   `WEIGHT_COUNT_MISMATCH`. No se importan las splines solo con puntos de
-  ajuste, periódicas, no ancladas o 3D, el espacio papel, el contenido de
-  bloques ni el DXF binario. Un archivo de más de 64 MiB o con más de 10 000
+  ajuste, no ancladas o 3D, el espacio papel, el contenido de bloques ni el
+  DXF binario. Una spline que activa el indicador periódico (código de grupo
+  70, bit 2) se importa cuando sus propios datos están anclados y exactamente
+  cerrados, que es como AutoCAD escribe una spline cerrada, sea cual sea el
+  programa que escribió el archivo; el indicador nunca cambia la curva. Con el
+  indicador activo y datos abiertos o no anclados, la entidad se rechaza con
+  `PERIODIC_UNSUPPORTED`. Un archivo de más de 64 MiB o con más de 10 000
   entidades `SPLINE` se rechaza entero.
 - **Unidades y transformación.** El diálogo muestra las unidades DXF
   (`$INSUNITS`) y la unidad de construcción del dibujo. Nada se escala por sí

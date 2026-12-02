@@ -5,6 +5,7 @@
 | Status | **APPROVED — NORMATIVE CONTRACT `dxf-spline-reference/v1`, DOCUMENT REVISION 2, AUTHOR APPROVED (2026-11-24)** with the precisions of the [approval record](../../../docs/validation/pre_g9b_maint_a_n1_author_approval_record.md). The approved text is that of commit `8747c731eccc3644cd1da8b74eb3453a68511813`. `selfApproved=false`. Approval is not implementation: `MAINT-A-DXF0` is not authorized. The initial import limits stay revisable after characterization. Where the sections below call this document, the family specification or ADR 0043 a candidate or proposed, that records the stage at which they were written |
 | Amendments | **Author-approved amendments of 2026-11-26** (`PRE-G9B-MAINT-A-N2`, [approval record](../../../docs/validation/pre_g9b_maint_a_n2_author_approval_record.md)): A-IMP-1 to A-IMP-12 applied in §0, §1, §2, §4.1, §4.3, §10, §11, §12, §14, §14.1 and §17 (dated section at the end). The approval of revision 2 above is unchanged; the text before the amendments is that of `main` `a9ee803bf` |
 | Amendments B-IMP-1 and B-IMP-2 (DXF-BATCH) | **2026-11-30 — ADOPTED UNDER EXPRESS CONDITIONAL AUTHOR AUTHORIZATION** (author instruction of 2026-11-29 «Consolidación normativa, adopción condicionada, prueba vertical e implementación», §4.1; [conditional adoption record](../../../docs/validation/pre_g9b_maint_a_dxf_batch_n2_conditional_adoption_record.md), candidate `8087c35a25551065c783a52144f9587687537481`). `selfApproved=false`; never `PASS — AUTHOR APPROVED`. Applied in §11 and §17 ([`cedg-dxf-batch-import/v1`](dxf-batch-import.md) Annex A) |
+| Amendment A-DT2-1 (DT-2, GeoCeDG 1.2.4) | **2026-12-02 — AUTHOR APPROVED** (option R of the [Gate A dossier](../../../docs/validation/geocedg_1_2_4_gate_a_dt2_dossier.md) §9, with the precisions of the [author resolution](../../../docs/validation/geocedg_1_2_4_author_resolution_record.md), decision D-A1). Applied in §4.3 (code 70) and §4.4 (predicate 2 and the closure paragraph); dated section at the end. The contract identifier stays `dxf-spline-reference/v1`; no field, cause or diagnostic is added |
 | Contract identifier | `dxf-spline-reference/v1` (document revision 2, 2026-11-23: weight reconstruction of §4.6 per the author's corrective instruction; revision 1 is commit `307bc8fda`) |
 | Increment that writes it | `PRE-G9B-MAINT-A-N1` (normative design only) |
 | Increment that would implement it | `MAINT-A-DXF0`, **not authorized** |
@@ -130,7 +131,7 @@ Only top-level `SPLINE` entities of the `ENTITIES` section in model space are ca
 | 5 | handle | provenance |
 | 8 | layer name | provenance |
 | 67 | paper-space flag | selection (§4.2) |
-| 70 | spline flags: 1 closed, 2 periodic, 4 rational, 8 planar, 16 linear | 2 decides admission; 4 takes part in the weight rule of §4.6 and is recorded; 1 is contrasted with the data; 8 and 16 are informative |
+| 70 | spline flags: 1 closed, 2 periodic, 4 rational, 8 planar, 16 linear | 2 is contrasted with the data and decides admission only through predicate 2; 4 takes part in the weight rule of §4.6 and is recorded; 1 is contrasted with the data; 8, 16 and any higher bit are informative |
 | 71 | degree | definition |
 | 72, 73, 74 | number of knots, control points, fit points | consistency |
 | 40 | knot value, repeated | definition |
@@ -155,7 +156,7 @@ additional diagnostics):
 | # | Predicate | Typed cause on failure |
 |---|---|---|
 | 1 | every numeric value is a well-formed DXF real (§4.5) and finite | `MALFORMED_REAL`, `NONFINITE_VALUE` |
-| 2 | flag 2 (periodic) is clear | `PERIODIC_UNSUPPORTED` |
+| 2 | when flag 2 (periodic) is set, the entity is a clamped, exactly closed curve: `1 ≤ p ≤ P_MAX_IMPORT`, the knot and control-point counts are consistent (predicates 5–6), `u_0 = … = u_p` and `u_{n+1} = … = u_{n+p+1}` by exact binary64 equality, and `P_0 == P_n` coordinate by coordinate | `PERIODIC_UNSUPPORTED` |
 | 3 | control-point data are present (code 73 > 0 and code-10 points present); a spline with only fit points is not admitted | `FIT_POINTS_ONLY_UNSUPPORTED` |
 | 4 | `1 ≤ p ≤ P_MAX_IMPORT` (candidate value 7, aligned with the family) | `DEGREE_OUT_OF_RANGE` |
 | 5 | number of control points read `= code 73 = n + 1`, with `p + 1 ≤ n + 1 ≤ N_MAX_IMPORT` (candidate value 1 024) | `CONTROL_POINT_COUNT_MISMATCH`, `TOO_FEW_CONTROL_POINTS`, `SIZE_OUT_OF_RANGE` |
@@ -178,6 +179,10 @@ Closure (flag 1) never decides admission. The record is **exactly closed** when 
 contradicted by the data, or exact closure without flag 1, is diagnosed
 (`CLOSED_FLAG_CONTRADICTED`) and the data decide. Closure is never inferred from
 proximity or from the tolerances of codes 42–44.
+
+Flag 2 never changes the curve. A clamped, exactly closed entity with flag 2 has the same
+record as without it; a periodic (unclamped) representation remains outside `v1`. The rule
+is decided on the data alone and uses no tolerance.
 
 Each entity is admitted or rejected atomically. A file with admitted and rejected
 entities yields the admitted records and the list of rejected entities with their causes.
@@ -527,3 +532,32 @@ are those of the
 
 Where §11, §12 and §14 speak of the session store or of a future contract, they describe the
 behavior of the versions that do not yet implement `cedg-reference-store/v1`.
+
+## Author-approved amendment of 2026-12-02 — DT-2 (GeoCeDG 1.2.4)
+
+The author approved option R of the
+[Gate A dossier](../../../docs/validation/geocedg_1_2_4_gate_a_dt2_dossier.md) §9 on
+2026-12-02 ([author resolution](../../../docs/validation/geocedg_1_2_4_author_resolution_record.md),
+decision D-A1). The previous wording of predicate 2 was «flag 2 (periodic) is clear», and the
+code-70 row of §4.3 read «2 decides admission; … 8 and 16 are informative».
+
+| Amendment | Section | Change |
+|---|---|---|
+| A-DT2-1 | §4.3, code 70 | flag 2 is contrasted with the data and decides admission only through predicate 2; 8, 16 and any higher bit are informative |
+| A-DT2-1 | §4.4, predicate 2 | an entity with flag 2 is admissible only when its data are clamped and exactly closed; otherwise `PERIODIC_UNSUPPORTED`, as before. The predicate keeps its position |
+| A-DT2-1 | §4.4, after the closure paragraph | flag 2 never changes the curve; a periodic (unclamped) representation remains outside `v1`; no tolerance |
+
+Precisions of the author's decision, which bind every implementation of this amendment:
+
+- admission is decided by the data, never by the identity of the program that wrote the file;
+- the existing exact binary64 conventions apply (predicate 8 for clamping, the closure rule of
+  §4.4 for `P_0 == P_n`); no new closure or clamping tolerance;
+- no `C¹` seam regularity is required: it is not needed to evaluate a clamped closed curve
+  faithfully over its domain;
+- no unclamped periodic representation is admitted and no knot or control point is converted or
+  approximated;
+- every other admission predicate still applies, with its own cause;
+- the amendment changes the admission of a class of DXF references, not the mathematical
+  semantics of B-splines nor the definition of periodicity. The full group code 70 is not a
+  stored field, flag 2 is not stored, and the exporter writes the flags it defines today
+  (`cedg-reference-export/v1`), without promising to reproduce AutoCAD's original flags.
