@@ -121,6 +121,25 @@ memoria en todos los casos.
   equivalente sobre el mismo dominio, mediante inserción de nudos en coma flotante (X15-X17).
 - Una spline periódica en memoria (G5, `isPeriodic` T) se escribe anclada, con el bit 2 y el bit alto 2048.
 
+**Contraste independiente con el archivo INTEROP.** Los volcados AutoLISP archivados de la conformidad de exportación
+EXP (`interop-evidence-archive/GeoCeDG-wt-maint-a-dxf0-exp/…/pre-g9b-maint-a-dxf0-exp-conformance/`, ACADVER 25.1;
+1 053 volcados, 1 109 entidades) se generaron antes de esta investigación y sin relación con DT-2. Su código 70 en
+memoria es coherente con la regla:
+
+| Entrada | 70 entrada → memoria | Entidades | Cierre exacto | Costura (exacta, `math/interop_seam.py`) |
+|---|---|---|---|---|
+| círculo racional completo (`rx2-rational-full-circle`) | 13 → **15** | 1 | sí | `C'(a) = C'(b)` |
+| polinómicas cerradas de grado 2 a 7 (`rx2-degree-2…7`) | 9 → 9 | 6 | sí | esquina: derivadas no paralelas en los 6 casos |
+| polinómicas cerradas de grado 1 | 9 → 25 (se añade el bit 16) | 7 | sí | esquina en `rx2-degree-1`; los otros 6 no se calcularon |
+| abiertas casi cerradas | 8 → 9 (se añade el bit 1) | 59 | no: huecos de `~10⁻¹¹` a `~2.3·10⁻¹⁰` | — |
+| resto, abiertas | sin cambio (8, 12) | 1 036 | no | — |
+
+El único bit 2 del archivo es el del círculo exportado por el producto, con costura C¹ exacta. Las 59 curvas abiertas
+marcadas como cerradas confirman que el bit 1 de AutoCAD se pone por proximidad: un bit 1 escrito por AutoCAD no
+implica `P_0 == P_n`. Por eso la propuesta exige el cierre exacto también cuando el bit 2 está activo (RA-3). En todo el corpus `artifacts/agent` anterior a este ciclo (2 632 ficheros `.dxf`,
+3 864 entidades SPLINE) sólo hay dos SPLINE con el bit 2: las salidas `DXFOUT` de C1 y C2 del piloto A-N2-R1 (informe A1,
+§4.2 y §4.4).
+
 ## 5. Caracterización matemática
 
 Notación: grado `p`, puntos `P_0…P_n`, pesos `w_i > 0`, nudos `U = (u_0…u_{n+p+1})` no decrecientes y dominio
@@ -209,6 +228,15 @@ La limitación conocida de 1.2.3, «determinadas entidades SPLINE cerradas guard
 combinación de indicadores `70 = 15`» ([registro de autorización de publicación](geocedg_1_2_3_publication_authorization_record.md)
 l. 154), es correcta pero incompleta: también afecta a `70 = 11` y a splines cerradas creadas por AutoCAD con bits altos.
 Este expediente no reescribe ese registro histórico. La nota de una futura 1.2.4 tendría que describir el alcance real.
+
+La afirmación de que el rechazo ocurre «también en el lote»
+([registro de consolidación R4](geocedg_1_2_3_r4_consolidation_record.md) l. 131-132;
+[registro de deuda](../roadmap/geocedg_debt_register.md) l. 63) no tiene respaldo en ningún registro de ejecución: en
+`artifacts/agent`, el literal `PERIODIC_UNSUPPORTED` sólo aparece en cuatro documentos Markdown, nunca en una consola,
+un XML JUnit o un resultado JSON (informe A1, §4.2). La lectura del código la sostiene: la importación por lotes recorre
+las referencias admitidas por el mismo lector y una entidad rechazada no llega a ella; un fichero sin ninguna referencia
+admitida termina con `NO_ADMITTED_REFERENCES` (informe A2). Es una deducción del código, no una observación. La
+validación V-9 del §10 la convierte en una prueba.
 
 ## 7. Alternativas en tres niveles
 
@@ -299,7 +327,8 @@ integrado (bloque B).
 |---|---|---|
 | RA-1 | La consola de AutoCAD sólo ofrece el `SPLINE` clásico. No se observó una spline cerrada creada en la interfaz gráfica con SPLPERIODIC = 1 | G5 (periódica en memoria) también se escribe anclada; una prueba del autor en la interfaz gráfica (crear, cerrar, guardar DXF e importar) cerraría el punto |
 | RA-2 | Otros productores (ezdxf, BricsCAD, Rhino…) pueden escribir representaciones no ancladas | siguen rechazadas, como hoy; no es regresión |
-| RA-3 | Curvas casi cerradas que AutoCAD marca con los bits 1 y 2 | siguen rechazadas (`PERIODIC_UNSUPPORTED`); el cierre no se infiere por proximidad |
+| RA-3 | Curvas casi cerradas que AutoCAD marca con los bits 1 y 2. En el archivo INTEROP, 59 curvas abiertas con huecos de hasta `~2.3·10⁻¹⁰` recibieron el bit 1 (§4) | siguen rechazadas (`PERIODIC_UNSUPPORTED`) si llevan el bit 2; el cierre no se infiere por proximidad |
+| RA-7 | El efecto sobre la importación por lotes se deduce del código y no se ha observado en un registro (§6) | V-9 lo comprueba |
 | RA-4 | Sólo AutoCAD 2026 está instalado | la regla se documenta como observada en 2026 |
 | RA-5 | Bits altos no documentados (32, 1024, 2048) | el contrato los declara informativos |
 | RA-6 | Compatibilidad del almacén con 1.2.3 | deducida; se prueba en V-8 |
@@ -327,12 +356,14 @@ Directorio no versionado del checkout principal: `artifacts/agent/geocedg-1.2.4-
 
 - `acad/`: generador `gen_fixtures.py`, guion `run-acad.ps1`, comparador `summarize.py`, entradas `fixtures/`, guiones
   `run/*.scr`, volcados, consolas y salidas `DXFOUT` en `out/`.
-- `math/`: `exact_seam.py` y `exact_seam.json`, derivadas exactas; `circle_exact.py` y `circle_exact.out.txt`,
+- `math/`: `exact_seam.py` y `exact_seam.json`, derivadas exactas; `interop_seam.py` y `interop_seam.json`, las mismas
+  derivadas sobre las entradas cerradas del archivo INTEROP; `circle_exact.py` y `circle_exact.out.txt`,
   caracterización simbólica.
 - `repro/`: `src/Dt2Repro.java` y `repro-1.2.3.txt`.
-- `a1-evidence-extraction-report.md` y `a2-codepath-report.md`: informes de los análisis delegados.
-- `SHA256SUMS.txt`: hashes de todo lo anterior (85 entradas). El propio manifiesto tiene SHA-256
-  `7465c7699e67287d27e20d45e2c07a60109a9b7b0c7b7ab05c79005f37bb1c1e`.
+- `a1-evidence-extraction-report.md` y `a2-codepath-report.md`: informes de los análisis delegados; `a1/`, guiones y
+  salidas del análisis A1 (barrido del corpus, volcados INTEROP, comparaciones).
+- `SHA256SUMS.txt`: hashes de todo lo anterior (118 entradas). El propio manifiesto tiene SHA-256
+  `0f8e16671d5dcb9c4ae075a200c3ceeaa97efc78c506d88d163237a93050c8ca`.
 
 Herramientas: AutoCAD 2026 Core Console W.164.0.0, Python 3.13.9 con sympy, ezdxf 1.4.2 de sólo lectura y Eclipse
 Adoptium JDK 25.
