@@ -323,7 +323,7 @@
       },
       "provenance": "Author-supplied Round-3 asset; the author identified this exact filename as the GeoCeDG application/window icon and authorized product integration",
       "license_review_state": "author ownership and release authority established; CC-BY-4.0 copyright grant and separate trademark policy author-approved on 2026-09-15",
-      "redistribution_status": "author-approved-public-copyright-license; trademark-policy-author-approved; profile-nc-deployability-approved; current-package-remains-internal-evaluation"
+      "redistribution_status": "author-approved-public-copyright-license; trademark-policy-author-approved; profile-nc-deployability-approved"
     },
     {
       "id": "geocedg.brand.startup",
@@ -384,7 +384,7 @@
       },
       "provenance": "Author-supplied replacement selected from tracked GeoCeDG splash alternatives and author-approved on 2026-09-16 as the authoritative GeoCeDG startup image",
       "license_review_state": "startup artwork selection author-approved on 2026-09-16; author ownership and release authority established; CC-BY-4.0 copyright grant and separate trademark policy author-approved on 2026-09-15",
-      "redistribution_status": "author-approved-public-copyright-license; trademark-policy-author-approved; profile-nc-deployability-approved; current-package-remains-internal-evaluation"
+      "redistribution_status": "author-approved-public-copyright-license; trademark-policy-author-approved; profile-nc-deployability-approved"
     }
   ],
   "retained_branding_source_alternatives": [

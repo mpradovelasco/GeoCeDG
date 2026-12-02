@@ -156,6 +156,35 @@ inputs that determine the package. A generated file used as evidence carries
 its own hash and provenance. The runner computes the packaging baseline once,
 in its registered producer.
 
+### Upstream boundary acceptance
+
+Author decision D-C6 of GeoCeDG 1.2.4 (2026-12-02) makes the controlled
+upstream boundary an acceptance contract: `static.upstream-boundary` is a
+`SAFETY` acceptance leaf required by `STATIC`, `INTEGRATION` and `FINAL`, run by
+`tools/agent/checks/upstream-boundary.ps1` over the canonical
+`tools/agent/upstream-boundary.ps1`, and covered by the `INFRA_UNIT` leaf
+`infra.upstream-boundary`. It checks:
+
+- the exact baseline: `docs/upstream/BASELINE_COMMIT.txt`, the register's
+  `baseline_sha` and the `Upstream commit` row of `UPSTREAM.md` name the same
+  commit, which is an ancestor of `HEAD`;
+- the availability of the baseline objects; a shallow history or an absent
+  baseline object yields `EVIDENCE_UNTRUSTED`, never an acceptance;
+- the effective added, modified and deleted differences of the working tree
+  (staged, unstaged and untracked) from the baseline inside the boundary
+  (`source`, `gradle`, `doc/dev` and the root `build.gradle.kts`,
+  `settings.gradle.kts`, `gradle.properties`, `gradlew`, `gradlew.bat`;
+  directories named `build`, `.gradle` or `.kotlin` are not source);
+- missing entries (registered without a difference), spurious differences
+  (without an entry), the change kind of each entry, duplicates and paths
+  outside the boundary;
+- the validity of `docs/upstream/modified-files.yml` against
+  `geocedg/specs/operations/upstream-modifications.schema.json`.
+
+Checkout requirement: the check needs the complete history that contains the
+pinned baseline. The local worktrees satisfy it; any future CI must fetch the
+full history (for example a fetch depth of 0).
+
 ### Documentary corrections
 
 A purely documentary discrepancy is reported, corrected documentarily, and

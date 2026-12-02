@@ -26,7 +26,10 @@ commit has been incorporated. Starting in G2, the minimum product-profile
 overlay inside the inherited tree is recorded file by file in
 `docs/upstream/modified-files.yml`. `tools/agent/verify-baseline.ps1` verifies
 the pinned ancestry and requires the actual difference under `source/`, the
-Gradle build, and `doc/dev/` to equal that controlled register exactly.
+Gradle build, and `doc/dev/` to equal that controlled register exactly. Since
+GeoCeDG 1.2.4 the same boundary, including the root Gradle files and explicit
+deletions, is the STATIC acceptance check `static.upstream-boundary`
+(`geocedg/specs/operations/verification-levels.md`).
 The exact upstream README is preserved separately as
 `docs/upstream/GEOGEBRA_README.md`; its normalized Git blob must equal the
 `README.md` blob stored by the baseline tag. The root `README.md` is now the

@@ -124,6 +124,35 @@ not close the substantive release blockers: approved GeoCeDG license, exact
 third-party texts/attributions, embedded translation/UI/font rights, owned
 final branding, or trademark review.
 
+## Prospective modification notices (GeoCeDG 1.2.4, decision D-C3)
+
+Author decision of 2026-12-02 (`docs/validation/geocedg_1_2_4_author_resolution_record.md`,
+D-C3). It is prospective: it governs every modification of an upstream file made
+from that date, including a further modification of a file already registered as
+`modified` in `docs/upstream/modified-files.yml`. It does not regularize
+historical modifications (a separate task, not executed), does not attribute a
+uniform license to the inherited tree and is not legal advice.
+
+Each new modification adds a visible, dated GeoCeDG notice in the file, in the
+form its component terms and the project conventions allow, dated with the real
+date of the change (ISO `YYYY-MM-DD`) and never with an invented or historical
+date. The register entry remains the record of purpose and authority.
+
+| Component | Notice form |
+|---|---|
+| GeoGebra-authored source and build code (EUPL-1.2 header) | `// GeoCeDG modification, YYYY-MM-DD: <purpose>` on its own line after the standard header and before `package`; one dated line per modification. The word `GeoCeDG` within one line of the header departure keeps the build's header check suppression (`checkstyle.xml:31-35`) effective. |
+| FreeHEP VectorGraphics vendored source | `// Modified by GeoCeDG on YYYY-MM-DD (<phase>): <purpose>` after the FreeHEP copyright, as `docs/licensing/freehep-vectorgraphics-provenance.md` already requires. |
+| Language resources (`.properties`, CC BY-NC-SA 4.0 or later) | `# GeoCeDG modification, YYYY-MM-DD: <purpose>` after the inherited header comment. The exact notice wording GeoGebra may require remains the open question of `docs/licensing/geogebra-commercial-agreement-dossier.md`. |
+| Build files without a license header (`gradle/libs.versions.toml`, Gradle scripts, `checkstyle.xml`) | A dated `GeoCeDG modification` comment in the file's own comment syntax, next to the change. |
+
+Historical state at the decision (focal survey of the 195 registered `modified`
+files, 2026-12-02): 24 carry a header notice (13 with a full date, 4 with a year,
+1 with a release label, 6 undated), about 83 Java files mark changes only with
+comments at the change, and 87 files carry no GeoCeDG comment, among them the 6
+modified language files. This is the state already published with GeoCeDG
+1.2.1 to 1.2.3; the rule leaves it unchanged until the separate regularization
+task is decided.
+
 ## Unresolved questions and gates
 
 1. Confirm the intended license for GeoCeDG-authored code and documentation.

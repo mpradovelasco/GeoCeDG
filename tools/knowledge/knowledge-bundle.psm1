@@ -2,8 +2,13 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $script:KnowledgeBundleGeneratorName = "geocedg-knowledge-bundle"
-$script:KnowledgeBundleGeneratorVersion = "1.0.0"
-$script:KnowledgeBundleSchemaVersion = 1
+$script:KnowledgeBundleGeneratorVersion = "2.0.0"
+$script:KnowledgeBundleSchemaVersion = 2
+# GeoCeDG 1.2.4 (D-C1): the only declared legacy encodings a hash-only entry may carry.
+$script:KnowledgeBundleDeclaredEncodings = @{ "windows-1252" = 1252 }
+$script:KnowledgeBundleOutOfScopeReasons = @(
+    "DEFAULT_EXCLUSION", "GENERATED", "THIRD_PARTY_OR_RESTRICTED",
+    "OWNERSHIP_NOT_IN_PROFILE")
 $script:KnowledgeBundleArchiveTimestamp = [DateTimeOffset]::new(
     1980, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
 $script:KnowledgeBundleGlobRegexCache =
@@ -167,6 +172,90 @@ function Invoke-KnowledgeBundleGitText {
         Text = $text.Replace("`r`n", "`n").Replace("`r", "`n")
         StandardError = $result.StandardError
     }
+}
+
+function Get-KnowledgeBundleUpstreamVersion {
+    param(
+        [Parameter(Mandatory)] [string]$RepositoryRoot,
+        [Parameter(Mandatory)] [string]$Commit
+    )
+
+    # GeoCeDG 1.2.4 (D-C8): the version is read from the UPSTREAM.md blob of the snapshot
+    # commit, never from the working copy, so it cannot depend on the checkout's line ends.
+    # "unknown" is reserved for a snapshot without UPSTREAM.md; a present document must carry
+    # exactly one well-formed declaration.
+    $listing = Invoke-KnowledgeBundleGitBytes -RepositoryRoot $RepositoryRoot `
+        -Arguments @("ls-tree", "-z", $Commit, "--", "UPSTREAM.md")
+    $records = @(ConvertFrom-KnowledgeBundleNullRecords -Bytes $listing.Bytes)
+    if ($records.Count -eq 0) {
+        return "unknown"
+    }
+    $record = [regex]::Match([string]$records[0],
+        '^(?<mode>100644|100755) blob (?<object>[0-9a-f]{40})\tUPSTREAM\.md$')
+    Assert-KnowledgeBundleCondition -Condition (
+        $records.Count -eq 1 -and $record.Success) `
+        -Message "UPSTREAM.md at the snapshot commit is not a regular file."
+    $blob = Invoke-KnowledgeBundleGitBytes -RepositoryRoot $RepositoryRoot `
+        -Arguments @("cat-file", "blob", $record.Groups["object"].Value)
+    $text = (ConvertFrom-KnowledgeBundleStrictUtf8 -Bytes $blob.Bytes).Replace(
+        "`r`n", "`n").Replace("`r", "`n")
+    $declarations = [regex]::Matches($text,
+        '(?mi)^\|[ \t]*GeoGebra[ \t]+version[ \t]*\|.*$')
+    Assert-KnowledgeBundleCondition -Condition ($declarations.Count -eq 1) `
+        -Message ("UPSTREAM.md must declare exactly one GeoGebra version; found " +
+            "$($declarations.Count).")
+    $declaration = [regex]::Match($declarations[0].Value,
+        '^\| GeoGebra version \| `(?<version>[0-9A-Za-z][0-9A-Za-z.+-]*)` \|$')
+    Assert-KnowledgeBundleCondition -Condition $declaration.Success `
+        -Message "UPSTREAM.md GeoGebra version declaration is malformed."
+    return $declaration.Groups["version"].Value
+}
+
+function Test-KnowledgeBundleDeclaredEncoding {
+    param(
+        [Parameter(Mandatory)] [AllowEmptyCollection()] [byte[]]$Bytes,
+        [Parameter(Mandatory)] [string]$DeclaredEncoding
+    )
+
+    # A declared legacy encoding is verified, never used to transcode: the bytes must decode
+    # without any fallback and re-encode to exactly the same bytes.
+    Assert-KnowledgeBundleCondition -Condition (
+        $script:KnowledgeBundleDeclaredEncodings.ContainsKey($DeclaredEncoding)) `
+        -Message "Unsupported declared encoding: $DeclaredEncoding"
+    $encoding = [Text.Encoding]::GetEncoding(
+        $script:KnowledgeBundleDeclaredEncodings[$DeclaredEncoding],
+        [Text.EncoderExceptionFallback]::new(),
+        [Text.DecoderExceptionFallback]::new())
+    try {
+        $roundTrip = $encoding.GetBytes($encoding.GetString($Bytes))
+    } catch {
+        return $false
+    }
+    return [Linq.Enumerable]::SequenceEqual([byte[]]$roundTrip, [byte[]]$Bytes)
+}
+
+function New-KnowledgeBundleOutOfScopeSummary {
+    param([Parameter(Mandatory)] [hashtable]$Buckets)
+
+    # Paths an include rule matched but the profile contract leaves out, accounted per reason
+    # by count and by the SHA-256 of their ordinal, LF-terminated listing, so that no omission
+    # is silent and every listing can be recomputed from the snapshot commit.
+    $summary = [Collections.Generic.List[object]]::new()
+    foreach ($reason in $script:KnowledgeBundleOutOfScopeReasons) {
+        $paths = @(Get-KnowledgeBundleOrdinalStrings `
+            -Values ([string[]]@($Buckets[$reason])))
+        $listing = [Text.StringBuilder]::new()
+        foreach ($path in $paths) {
+            [void]$listing.Append($path).Append("`n")
+        }
+        $summary.Add([ordered]@{
+                reason = $reason
+                files = $paths.Count
+                paths_sha256 = Get-KnowledgeBundleSha256 -Bytes (
+                    [Text.UTF8Encoding]::new($false).GetBytes($listing.ToString()))
+            })
+    }
+    return @($summary)
 }
 
 function Resolve-KnowledgeBundleRepositoryRoot {
@@ -507,6 +596,114 @@ function Get-KnowledgeBundleModifiedPaths {
     return ,$paths
 }
 
+function Get-KnowledgeBundleProfileGlobs {
+    param(
+        [Parameter(Mandatory)] [object]$Profile,
+        [Parameter(Mandatory)] [string]$Property
+    )
+
+    if ($null -eq $Profile.PSObject.Properties[$Property]) {
+        return @()
+    }
+    $values = $Profile.$Property
+    Assert-KnowledgeBundleCondition -Condition (
+        $values -is [array] -and
+        @($values | Where-Object { $_ -isnot [string] }).Count -eq 0) `
+        -Message "Bundle profile $Property rules are invalid: $($Profile.id)"
+    $globs = [string[]]@($values | ForEach-Object { [string]$_ })
+    Assert-KnowledgeBundleUniqueStrings -Values $globs `
+        -Description "$($Profile.id) $Property rules"
+    foreach ($pattern in $globs) {
+        [void](ConvertTo-KnowledgeBundleGlobRegex -Pattern $pattern)
+    }
+    return $globs
+}
+
+function Get-KnowledgeBundleProfileBudgetOverrides {
+    param([Parameter(Mandatory)] [object]$Profile)
+
+    # GeoCeDG 1.2.4 (D-C4): a profile may raise only its file budget (up to 3000) and its
+    # embedded-token budget (up to 10 000 000); the chunk budget and byte budget stay global.
+    $ceilings = [ordered]@{
+        maximum_files = 3000L
+        maximum_tokens = 10000000L
+    }
+    $overrides = [ordered]@{}
+    if ($null -eq $Profile.PSObject.Properties["budgets"]) {
+        return $overrides
+    }
+    Assert-KnowledgeBundleCondition -Condition (
+        $Profile.budgets -is [Management.Automation.PSCustomObject]) `
+        -Message "Bundle profile budgets are invalid: $($Profile.id)"
+    foreach ($property in $Profile.budgets.PSObject.Properties) {
+        Assert-KnowledgeBundleCondition -Condition (
+            $ceilings.Contains($property.Name)) `
+            -Message "Bundle profile budget cannot be overridden: $($property.Name)"
+        Assert-KnowledgeBundleCondition -Condition (
+            $property.Value -is [long] -and [long]$property.Value -gt 0 -and
+            [long]$property.Value -le $ceilings[$property.Name]) `
+            -Message "Bundle profile budget is invalid or above its ceiling: $($property.Name)"
+        $overrides[$property.Name] = [long]$property.Value
+    }
+    Assert-KnowledgeBundleCondition -Condition ($overrides.Count -gt 0) `
+        -Message "Bundle profile budgets must not be empty: $($Profile.id)"
+    return $overrides
+}
+
+function Get-KnowledgeBundleHashOnlyDeclarations {
+    param([Parameter(Mandatory)] [object]$Catalog)
+
+    # GeoCeDG 1.2.4 (D-C1): explicit paths of evidence that is represented by identity and
+    # hashes only, never copied or transcoded, each with its declared encoding and provenance.
+    if ($null -eq $Catalog.PSObject.Properties["hash_only"]) {
+        return @()
+    }
+    Assert-KnowledgeBundleCondition -Condition ($Catalog.hash_only -is [array]) `
+        -Message "Knowledge-bundle hash-only declarations are invalid."
+    $names = @("path", "declared_encoding", "introduced_by_commit", "provenance",
+        "justification")
+    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $declarations = [Collections.Generic.List[object]]::new()
+    foreach ($candidate in @($Catalog.hash_only)) {
+        Assert-KnowledgeBundleCondition -Condition (
+            $candidate -is [Management.Automation.PSCustomObject] -and
+            @($candidate.PSObject.Properties).Count -eq $names.Count) `
+            -Message "Hash-only declaration has missing or unknown properties."
+        foreach ($name in $names) {
+            Assert-KnowledgeBundleCondition -Condition (
+                $null -ne $candidate.PSObject.Properties[$name] -and
+                $candidate.$name -is [string] -and
+                -not [string]::IsNullOrWhiteSpace([string]$candidate.$name)) `
+                -Message "Hash-only declaration property is missing or invalid: $name"
+        }
+        $path = [string]$candidate.path
+        Assert-KnowledgeBundleCondition -Condition (
+            (Test-KnowledgeBundleRepositoryPath -Path $path) -and
+            $path -notmatch '[*?\[\]{}]' -and $seen.Add($path)) `
+            -Message "Hash-only path is unsafe, a pattern or duplicated: $path"
+        Assert-KnowledgeBundleCondition -Condition (
+            $script:KnowledgeBundleDeclaredEncodings.ContainsKey(
+                [string]$candidate.declared_encoding)) `
+            -Message "Unsupported declared encoding for ${path}: $($candidate.declared_encoding)"
+        Assert-KnowledgeBundleCondition -Condition (
+            [string]$candidate.introduced_by_commit -match '^[0-9a-f]{40}$') `
+            -Message "Hash-only provenance commit is invalid: $path"
+        $declarations.Add([ordered]@{
+                path = $path
+                declared_encoding = [string]$candidate.declared_encoding
+                introduced_by_commit = [string]$candidate.introduced_by_commit
+                provenance = [string]$candidate.provenance
+                justification = [string]$candidate.justification
+            })
+    }
+    $sorted = [object[]]$declarations.ToArray()
+    [Array]::Sort($sorted, [Comparison[object]] {
+            param($left, $right)
+            return [StringComparer]::Ordinal.Compare($left.path, $right.path)
+        })
+    return $sorted
+}
+
 function Get-KnowledgeBundleProfileConfiguration {
     param(
         [Parameter(Mandatory)] [string]$RepositoryRoot,
@@ -529,9 +726,9 @@ function Get-KnowledgeBundleProfileConfiguration {
         throw "Invalid knowledge-bundle profiles: $($_.Exception.Message)"
     }
     Assert-KnowledgeBundleCondition -Condition (
-        $catalog.schema_version -eq 1 -and
+        $catalog.schema_version -eq 2 -and
         $catalog.status -eq "NORMATIVE_AUTHOR_APPROVED") `
-        -Message "Knowledge-bundle profile authority is not normative version 1."
+        -Message "Knowledge-bundle profile authority is not normative version 2."
     foreach ($property in @(
             "manifest_schema", "implementation_status", "profiles",
             "default_exclusions", "default_budgets")) {
@@ -607,6 +804,14 @@ function Get-KnowledgeBundleProfileConfiguration {
                 $class -in $allowedOwnership) `
                 -Message "Profile requests forbidden ownership class: $class"
         }
+        $candidateReference = @(Get-KnowledgeBundleProfileGlobs `
+            -Profile $candidate -Property "reference")
+        $candidateEmbed = @(Get-KnowledgeBundleProfileGlobs `
+            -Profile $candidate -Property "embed")
+        Assert-KnowledgeBundleCondition -Condition (
+            $candidateEmbed.Count -eq 0 -or $candidateReference.Count -gt 0) `
+            -Message "Profile embed exceptions require reference rules: $candidateId"
+        [void](Get-KnowledgeBundleProfileBudgetOverrides -Profile $candidate)
         if ($null -ne $candidate.PSObject.Properties["themes"]) {
             Assert-KnowledgeBundleCondition -Condition (
                 $candidate.themes -is [array] -and
@@ -648,34 +853,57 @@ function Get-KnowledgeBundleProfileConfiguration {
     $include = @($profile.include | ForEach-Object { [string]$_ })
     $ownership = @($profile.ownership | ForEach-Object { [string]$_ })
     $readingOrder = @($profile.reading_order | ForEach-Object { [string]$_ })
+    $reference = @(Get-KnowledgeBundleProfileGlobs -Profile $profile `
+        -Property "reference")
+    $embed = @(Get-KnowledgeBundleProfileGlobs -Profile $profile -Property "embed")
+    $hashOnly = @(Get-KnowledgeBundleHashOnlyDeclarations -Catalog $catalog)
+    # Catalog budgets: the profile's own focal values over the defaults. Per-run values are
+    # diagnostic only and are recorded as such, so they can never pass for a contract bundle.
+    $profileBudgets = Get-KnowledgeBundleProfileBudgetOverrides -Profile $profile
+    $catalogBudgets = [ordered]@{
+        maximum_files = [int]$catalog.default_budgets.maximum_files
+        maximum_bytes = [long]$catalog.default_budgets.maximum_bytes
+        maximum_tokens = [long]$catalog.default_budgets.maximum_tokens
+        maximum_chunk_tokens = [long]$catalog.default_budgets.maximum_chunk_tokens
+    }
+    foreach ($key in @($profileBudgets.Keys)) {
+        $catalogBudgets[$key] = if ($key -eq "maximum_files") {
+            [int]$profileBudgets[$key]
+        } else {
+            [long]$profileBudgets[$key]
+        }
+    }
     $budgets = [ordered]@{
         maximum_files = if ($MaximumFiles -gt 0) {
             $MaximumFiles
         } else {
-            [int]$catalog.default_budgets.maximum_files
+            $catalogBudgets.maximum_files
         }
         maximum_bytes = if ($MaximumBytes -gt 0) {
             $MaximumBytes
         } else {
-            [long]$catalog.default_budgets.maximum_bytes
+            $catalogBudgets.maximum_bytes
         }
         maximum_tokens = if ($MaximumTokens -gt 0) {
             $MaximumTokens
         } else {
-            [long]$catalog.default_budgets.maximum_tokens
+            $catalogBudgets.maximum_tokens
         }
         maximum_chunk_tokens = if ($MaximumChunkTokens -gt 0) {
             $MaximumChunkTokens
-        } elseif ($null -ne $catalog.default_budgets.PSObject.Properties[
-                "maximum_chunk_tokens"]) {
-            [long]$catalog.default_budgets.maximum_chunk_tokens
         } else {
-            16000L
+            $catalogBudgets.maximum_chunk_tokens
         }
     }
     foreach ($budget in $budgets.GetEnumerator()) {
         Assert-KnowledgeBundleCondition -Condition ($budget.Value -gt 0) `
             -Message "Bundle budget must be positive: $($budget.Key)"
+    }
+    $budgetOrigin = "CATALOG"
+    foreach ($key in @($budgets.Keys)) {
+        if ([long]$budgets[$key] -ne [long]$catalogBudgets[$key]) {
+            $budgetOrigin = "DIAGNOSTIC_OVERRIDE"
+        }
     }
     Assert-KnowledgeBundleCondition -Condition (
         $budgets.maximum_chunk_tokens -le ([long]::MaxValue / 4L)) `
@@ -695,7 +923,11 @@ function Get-KnowledgeBundleProfileConfiguration {
         include_diffs = [bool]$profile.include_unified_diffs
         reading_order = $readingOrder
         exclusions = $exclusions
+        reference = @($reference)
+        embed = @($embed)
+        hash_only = @($hashOnly)
         budgets = $budgets
+        budget_origin = $budgetOrigin
     }
     $canonicalBytes = ConvertTo-KnowledgeBundleJsonBytes -Value $normalized
     return [pscustomobject]@{
@@ -798,6 +1030,15 @@ function Get-KnowledgeBundleOwnershipContext {
         Assert-KnowledgeBundleCondition -Condition (
             -not $inventoryMap.Contains($path)) `
             -Message "Duplicate modified-file inventory path: $path"
+        if ($record.change -eq "deleted") {
+            # GeoCeDG 1.2.4 (D-C6): an explicit deletion names a baseline file that no longer
+            # exists; it has no current content to bundle.
+            Assert-KnowledgeBundleCondition -Condition (
+                -not $IndexEntries.Contains($path) -and
+                $baselineEntries.Contains($path)) `
+                -Message "Inventory deletion disagrees with Git: $path"
+            continue
+        }
         Assert-KnowledgeBundleCondition -Condition (
             $IndexEntries.Contains($path)) `
             -Message "Inventory path is missing from the Git index: $path"
@@ -1370,6 +1611,8 @@ function New-GeoCeDGKnowledgeBundle {
     if ($dirtyState.IsDirty -and -not $AllowDirty) {
         throw "Knowledge bundles require a clean tree unless -AllowDirty is explicit."
     }
+    $version = Get-KnowledgeBundleUpstreamVersion -RepositoryRoot $root `
+        -Commit $head
 
     $profileConfiguration = Get-KnowledgeBundleProfileConfiguration `
         -RepositoryRoot $root -ProfilesPath $ProfilesPath `
@@ -1396,8 +1639,21 @@ function New-GeoCeDGKnowledgeBundle {
             -Message "Bundle control input is not a tracked regular file: $authorityPath"
     }
     $modifiedPaths = Get-KnowledgeBundleModifiedPaths -RepositoryRoot $root
+    $hashOnlyMap = [ordered]@{}
+    foreach ($declaration in @($profileConfiguration.Normalized.hash_only)) {
+        Assert-KnowledgeBundleCondition -Condition (
+            $indexEntries.Contains($declaration.path)) `
+            -Message "Hash-only path is not tracked: $($declaration.path)"
+        $hashOnlyMap[$declaration.path] = $declaration
+    }
+    $referenceRules = [string[]]@($profileConfiguration.Normalized.reference)
+    $embedRules = [string[]]@($profileConfiguration.Normalized.embed)
 
     $selected = [Collections.Generic.List[object]]::new()
+    $outOfScope = @{}
+    foreach ($reason in $script:KnowledgeBundleOutOfScopeReasons) {
+        $outOfScope[$reason] = [Collections.Generic.List[string]]::new()
+    }
     foreach ($indexEntry in $indexEntries.Values) {
         $path = $indexEntry.Path
         if (-not (Test-KnowledgeBundleAnyGlob -Path $path `
@@ -1409,12 +1665,15 @@ function New-GeoCeDGKnowledgeBundle {
             -ModifiedPaths $modifiedPaths
         if (Test-KnowledgeBundleAnyGlob -Path $path `
                 -Patterns $profileConfiguration.Normalized.exclusions) {
+            $outOfScope["DEFAULT_EXCLUSION"].Add($path)
             continue
         }
         if ($ownership -in @("GENERATED", "THIRD_PARTY_OR_RESTRICTED")) {
+            $outOfScope[$ownership].Add($path)
             continue
         }
         if ($ownership -notin $profileConfiguration.Normalized.ownership) {
+            $outOfScope["OWNERSHIP_NOT_IN_PROFILE"].Add($path)
             continue
         }
         Assert-KnowledgeBundleCondition -Condition (
@@ -1422,10 +1681,41 @@ function New-GeoCeDGKnowledgeBundle {
             -Message "Selected file has no explicit UTF-8 text policy: $path"
         $rank = Get-KnowledgeBundleReadingRank -Path $path `
             -ReadingOrder $profileConfiguration.Normalized.reading_order
+        # GeoCeDG 1.2.4 (D-C1, D-C4): one representation per selected file. Hash-only is an
+        # explicit path list; upstream-modified files are always embedded complete; otherwise
+        # a reference rule references the file unless an embed exception keeps it embedded.
+        $representation = "EMBEDDED"
+        $representationRule = "include"
+        if ($hashOnlyMap.Contains($path)) {
+            Assert-KnowledgeBundleCondition -Condition (
+                $ownership -eq "GEOCEDG_NATIVE") `
+                -Message "Only GeoCeDG-native evidence may be hash-only: $path"
+            $representation = "HASH_ONLY"
+            $representationRule = "hash_only"
+        } elseif ($ownership -eq "UPSTREAM_MODIFIED") {
+            $representationRule = "upstream-modified"
+        } else {
+            $referenceRule = @($referenceRules | Where-Object {
+                    Test-KnowledgeBundleGlob -Path $path -Pattern $_ } |
+                Select-Object -First 1)
+            if ($referenceRule.Count -gt 0) {
+                $embedRule = @($embedRules | Where-Object {
+                        Test-KnowledgeBundleGlob -Path $path -Pattern $_ } |
+                    Select-Object -First 1)
+                if ($embedRule.Count -gt 0) {
+                    $representationRule = "embed:$($embedRule[0])"
+                } else {
+                    $representation = "REFERENCED"
+                    $representationRule = "reference:$($referenceRule[0])"
+                }
+            }
+        }
         $selected.Add([pscustomobject]@{
                 IndexEntry = $indexEntry
                 Ownership = $ownership
                 Rank = $rank
+                Representation = $representation
+                RepresentationRule = $representationRule
             })
     }
     $selectedArray = [object[]]$selected.ToArray()
@@ -1450,7 +1740,7 @@ function New-GeoCeDGKnowledgeBundle {
         configuration_sha256 = $profileConfiguration.CanonicalSha256
     }
     $identityBytes = ConvertTo-KnowledgeBundleJsonBytes -Value $identity
-    $bundleId = "kb-v1-" + (Get-KnowledgeBundleSha256 -Bytes $identityBytes)
+    $bundleId = "kb-v2-" + (Get-KnowledgeBundleSha256 -Bytes $identityBytes)
 
     $outputRelative = ConvertTo-KnowledgeBundleRepositoryPath `
         -RepositoryRoot $root -Path $OutputDirectory
@@ -1470,35 +1760,86 @@ function New-GeoCeDGKnowledgeBundle {
     $entries = [Collections.Generic.List[object]]::new()
     $totalCanonicalBytes = 0L
     $totalEstimatedTokens = 0L
+    $referencedEstimatedTokens = 0L
     try {
         $order = 0
         foreach ($selection in $selected) {
             $indexEntry = $selection.IndexEntry
+            $representation = [string]$selection.Representation
             $rawBytes = Get-KnowledgeBundleSourceBytes `
                 -RepositoryRoot $root -IndexEntry $indexEntry `
                 -Dirty $dirtyState.IsDirty -ModifiedPaths $modifiedPaths
-            $canonicalBytes = ConvertTo-KnowledgeBundleCanonicalTextBytes `
-                -Bytes $rawBytes
-            $text = ConvertFrom-KnowledgeBundleStrictUtf8 -Bytes $canonicalBytes
             $rawHash = Get-KnowledgeBundleSha256 -Bytes $rawBytes
-            $canonicalHash = Get-KnowledgeBundleSha256 -Bytes $canonicalBytes
-            $estimatedTokens = [long][Math]::Ceiling(
-                $canonicalBytes.Length / 4.0)
-            $totalCanonicalBytes += $canonicalBytes.Length
-            $totalEstimatedTokens += $estimatedTokens
-            $fileArchivePath = "files/$($indexEntry.Path)"
-            Write-KnowledgeBundleFile -Root $temporaryRoot `
-                -ArchivePath $fileArchivePath -Bytes $canonicalBytes
-
-            $chunks = @(New-KnowledgeBundleChunkRecords `
-                -Path $indexEntry.Path -OwnershipClass $selection.Ownership `
-                -RawSha256 $rawHash -CanonicalSha256 $canonicalHash `
-                -Text $text -MaximumChunkTokens (
-                    $profileConfiguration.Normalized.budgets.maximum_chunk_tokens) `
-                -Order $order)
-            foreach ($chunk in $chunks) {
+            $hashOnlyRecord = $null
+            $text = $null
+            $canonicalBytes = $null
+            $canonicalHash = $null
+            $estimatedTokens = 0L
+            $fileArchivePath = $null
+            $chunks = @()
+            if ($representation -eq "HASH_ONLY") {
+                $declaration = $hashOnlyMap[$indexEntry.Path]
+                Assert-KnowledgeBundleCondition -Condition (
+                    -not ($dirtyState.IsDirty -and
+                        $modifiedPaths.Contains($indexEntry.Path))) `
+                    -Message "Hash-only evidence has uncommitted changes: $($indexEntry.Path)"
+                $utf8Valid = $true
+                try {
+                    [void](ConvertFrom-KnowledgeBundleStrictUtf8 -Bytes $rawBytes)
+                } catch {
+                    $utf8Valid = $false
+                }
+                Assert-KnowledgeBundleCondition -Condition (-not $utf8Valid) `
+                    -Message "Hash-only declaration is unnecessary; the file is UTF-8: $($indexEntry.Path)"
+                Assert-KnowledgeBundleCondition -Condition (
+                    Test-KnowledgeBundleDeclaredEncoding -Bytes $rawBytes `
+                        -DeclaredEncoding $declaration.declared_encoding) `
+                    -Message "Hash-only file does not match its declared encoding: $($indexEntry.Path)"
+                $ancestor = Invoke-KnowledgeBundleGitBytes -RepositoryRoot $root `
+                    -Arguments @("merge-base", "--is-ancestor",
+                        $declaration.introduced_by_commit, $head) `
+                    -AllowedExitCodes @(0, 1)
+                $introducedBlob = Invoke-KnowledgeBundleGitText -RepositoryRoot $root `
+                    -Arguments @("rev-parse", "--verify", "--quiet",
+                        "$($declaration.introduced_by_commit):$($indexEntry.Path)") `
+                    -AllowedExitCodes @(0, 1)
+                Assert-KnowledgeBundleCondition -Condition (
+                    $ancestor.ExitCode -eq 0 -and $introducedBlob.ExitCode -eq 0 -and
+                    $introducedBlob.Text.Trim() -eq $indexEntry.ObjectId) `
+                    -Message "Hash-only provenance does not match the snapshot blob: $($indexEntry.Path)"
+                $hashOnlyRecord = [ordered]@{
+                    declared_encoding = $declaration.declared_encoding
+                    introduced_by_commit = $declaration.introduced_by_commit
+                    provenance = $declaration.provenance
+                    justification = $declaration.justification
+                }
+            } else {
+                $canonicalBytes = ConvertTo-KnowledgeBundleCanonicalTextBytes `
+                    -Bytes $rawBytes
+                $text = ConvertFrom-KnowledgeBundleStrictUtf8 -Bytes $canonicalBytes
+                $canonicalHash = Get-KnowledgeBundleSha256 -Bytes $canonicalBytes
+                $estimatedTokens = [long][Math]::Ceiling(
+                    $canonicalBytes.Length / 4.0)
+            }
+            if ($representation -eq "EMBEDDED") {
+                $totalCanonicalBytes += $canonicalBytes.Length
+                $totalEstimatedTokens += $estimatedTokens
+                $fileArchivePath = "files/$($indexEntry.Path)"
                 Write-KnowledgeBundleFile -Root $temporaryRoot `
-                    -ArchivePath $chunk.Manifest.archive_path -Bytes $chunk.Bytes
+                    -ArchivePath $fileArchivePath -Bytes $canonicalBytes
+
+                $chunks = @(New-KnowledgeBundleChunkRecords `
+                    -Path $indexEntry.Path -OwnershipClass $selection.Ownership `
+                    -RawSha256 $rawHash -CanonicalSha256 $canonicalHash `
+                    -Text $text -MaximumChunkTokens (
+                        $profileConfiguration.Normalized.budgets.maximum_chunk_tokens) `
+                    -Order $order)
+                foreach ($chunk in $chunks) {
+                    Write-KnowledgeBundleFile -Root $temporaryRoot `
+                        -ArchivePath $chunk.Manifest.archive_path -Bytes $chunk.Bytes
+                }
+            } elseif ($representation -eq "REFERENCED") {
+                $referencedEstimatedTokens += $estimatedTokens
             }
 
             $baselineEntry = if ($ownershipContext.BaselineEntries.Contains(
@@ -1577,38 +1918,51 @@ function New-GeoCeDGKnowledgeBundle {
             }
             $entry = [ordered]@{
                 source_path = $indexEntry.Path
-                bundle_path = $fileArchivePath
-                ownership_class = $selection.Ownership
-                language = Get-KnowledgeBundleLanguage -Path $indexEntry.Path
-                encoding = "UTF-8"
-                line_range = [ordered]@{
+                representation = $representation
+                representation_rule = [string]$selection.RepresentationRule
+            }
+            if ($representation -eq "EMBEDDED") {
+                $entry.bundle_path = $fileArchivePath
+            }
+            $entry.ownership_class = $selection.Ownership
+            $entry.language = Get-KnowledgeBundleLanguage -Path $indexEntry.Path
+            if ($representation -eq "HASH_ONLY") {
+                $entry.encoding = $hashOnlyRecord.declared_encoding
+                $entry.raw_sha256 = $rawHash
+                $entry.raw_bytes = $rawBytes.Length
+                $entry.hash_only = $hashOnlyRecord
+            } else {
+                $entry.encoding = "UTF-8"
+                $entry.line_range = [ordered]@{
                     start = 1
                     end = Get-KnowledgeBundleLineCount -Text $text
                 }
-                raw_sha256 = $rawHash
-                canonical_sha256 = $canonicalHash
-                raw_bytes = $rawBytes.Length
-                canonical_bytes = $canonicalBytes.Length
-                estimated_tokens = $estimatedTokens
-                current_blob_sha = $indexEntry.ObjectId
-                baseline_blob_sha = if ($null -ne $baselineEntry) {
-                    $baselineEntry.ObjectId
-                } else {
-                    $null
-                }
-                change_type = $changeType
-                change_summary = $changeSummary
-                related_specs = @(Get-KnowledgeBundleOrdinalStrings `
-                    -Values @($relatedSpecs) -Unique)
-                related_adrs = @(Get-KnowledgeBundleOrdinalStrings `
-                    -Values @($relatedAdrs) -Unique)
-                related_phases = @("G9O1")
-                related_tests = @(Get-KnowledgeBundleOrdinalStrings `
-                    -Values @($relatedTests) -Unique)
-                license_provenance = Get-KnowledgeBundleLicenseProvenance `
-                    -OwnershipClass $selection.Ownership
-                order = $order
-                chunks = @($chunks | ForEach-Object { $_.Manifest })
+                $entry.raw_sha256 = $rawHash
+                $entry.canonical_sha256 = $canonicalHash
+                $entry.raw_bytes = $rawBytes.Length
+                $entry.canonical_bytes = $canonicalBytes.Length
+                $entry.estimated_tokens = $estimatedTokens
+            }
+            $entry.current_blob_sha = $indexEntry.ObjectId
+            $entry.baseline_blob_sha = if ($null -ne $baselineEntry) {
+                $baselineEntry.ObjectId
+            } else {
+                $null
+            }
+            $entry.change_type = $changeType
+            $entry.change_summary = $changeSummary
+            $entry.related_specs = @(Get-KnowledgeBundleOrdinalStrings `
+                -Values @($relatedSpecs) -Unique)
+            $entry.related_adrs = @(Get-KnowledgeBundleOrdinalStrings `
+                -Values @($relatedAdrs) -Unique)
+            $entry.related_phases = @("G9O1")
+            $entry.related_tests = @(Get-KnowledgeBundleOrdinalStrings `
+                -Values @($relatedTests) -Unique)
+            $entry.license_provenance = Get-KnowledgeBundleLicenseProvenance `
+                -OwnershipClass $selection.Ownership
+            $entry.order = $order
+            if ($representation -eq "EMBEDDED") {
+                $entry.chunks = @($chunks | ForEach-Object { $_.Manifest })
             }
             if ($null -ne $unifiedDiffPath) {
                 $entry.unified_diff_path = $unifiedDiffPath
@@ -1654,17 +2008,12 @@ function New-GeoCeDGKnowledgeBundle {
             (Test-KnowledgeBundleSafeRemoteUrl -Url $originUrl) -and
             (Test-KnowledgeBundleSafeRemoteUrl -Url $upstreamUrl)) `
             -Message "Repository remote URL is local, unsafe or credential-bearing."
-        $upstreamDocument = Join-Path $root "UPSTREAM.md"
-        $version = "unknown"
-        if (Test-Path -LiteralPath $upstreamDocument -PathType Leaf) {
-            $versionMatch = [regex]::Match(
-                [IO.File]::ReadAllText($upstreamDocument),
-                '(?m)^\| Upstream commit \|.*$|^\| GeoGebra version \| `(?<version>[^`]+)` \|$')
-            $allVersionMatches = [regex]::Matches(
-                [IO.File]::ReadAllText($upstreamDocument),
-                '(?m)^\| GeoGebra version \| `(?<version>[^`]+)` \|$')
-            if ($allVersionMatches.Count -eq 1) {
-                $version = $allVersionMatches[0].Groups["version"].Value
+        $outOfScopeSummary = @(New-KnowledgeBundleOutOfScopeSummary `
+            -Buckets $outOfScope)
+        $chunkCount = 0L
+        foreach ($entryRecord in $entries) {
+            if ($entryRecord.Contains("chunks")) {
+                $chunkCount += @($entryRecord.chunks).Count
             }
         }
         $configuration = [ordered]@{}
@@ -1703,13 +2052,22 @@ function New-GeoCeDGKnowledgeBundle {
                 @($profileConfiguration.Normalized.reading_order)
             summary = [ordered]@{
                 files = $entries.Count
+                embedded_files = @($entries | Where-Object {
+                        $_.representation -eq "EMBEDDED" }).Count
+                referenced_files = @($entries | Where-Object {
+                        $_.representation -eq "REFERENCED" }).Count
+                hash_only_files = @($entries | Where-Object {
+                        $_.representation -eq "HASH_ONLY" }).Count
+                out_of_scope_files = @($outOfScopeSummary | ForEach-Object {
+                        $_.files } | Measure-Object -Sum).Sum
                 canonical_bytes = $totalCanonicalBytes
                 estimated_tokens = $totalEstimatedTokens
-                chunks = @($entries | ForEach-Object {
-                        @($_.chunks).Count
-                    } | Measure-Object -Sum).Sum
+                referenced_estimated_tokens = $referencedEstimatedTokens
+                chunks = $chunkCount
                 token_estimate = "ceil(canonical UTF-8 bytes / 4)"
+                budget_scope = "embedded content; maximum_files counts every entry"
             }
+            out_of_scope = @($outOfScopeSummary)
             entries = @($entries)
         }
         $manifestBytes = ConvertTo-KnowledgeBundleJsonBytes -Value $manifest
@@ -1756,24 +2114,32 @@ function New-GeoCeDGKnowledgeBundle {
         }
         $destination = Join-Path $outputAbsolute $bundleName
         if (Test-Path -LiteralPath $destination) {
+            # GeoCeDG 1.2.4 (D-C8): an existing bundle is never overwritten. The same name is
+            # accepted only as an exact reproduction (byte-identical manifest and archive), in
+            # which case the existing bundle is kept untouched and the new copy is discarded.
             $destinationFull = [IO.Path]::GetFullPath($destination)
-            $knowledgePrefix = [IO.Path]::GetFullPath(
-                (Join-Path $root "artifacts\knowledge")).TrimEnd(
-                [IO.Path]::DirectorySeparatorChar) +
-                [IO.Path]::DirectorySeparatorChar
-            Assert-KnowledgeBundleCondition -Condition (
-                $destinationFull.StartsWith($knowledgePrefix,
-                    [StringComparison]::OrdinalIgnoreCase)) `
-                -Message "Refusing to replace output outside artifacts/knowledge."
             Assert-KnowledgeBundleCondition -Condition (
                 Test-Path -LiteralPath $destinationFull -PathType Container) `
                 -Message "Existing bundle destination is not a directory."
             Assert-KnowledgeBundleNoReparsePoint -RepositoryRoot $root `
                 -AbsolutePath $destinationFull
-            Remove-Item -LiteralPath $destinationFull -Recurse -Force
+            $existingManifest = Join-Path $destinationFull "manifest.json"
+            $existingArchive = Join-Path $destinationFull "bundle.zip"
+            $identical = (Test-Path -LiteralPath $existingManifest -PathType Leaf) -and
+                (Test-Path -LiteralPath $existingArchive -PathType Leaf) -and
+                (Get-KnowledgeBundleSha256 -Bytes (
+                    [IO.File]::ReadAllBytes($existingManifest))) -eq
+                    (Get-KnowledgeBundleSha256 -Bytes $manifestBytes) -and
+                (Get-KnowledgeBundleSha256 -Bytes (
+                    [IO.File]::ReadAllBytes($existingArchive))) -eq
+                    (Get-KnowledgeBundleSha256 -Bytes (
+                        [IO.File]::ReadAllBytes($archivePath)))
+            Assert-KnowledgeBundleCondition -Condition $identical `
+                -Message "Refusing to overwrite a different bundle with the same name: $bundleName"
+        } else {
+            Move-Item -LiteralPath $temporaryRoot -Destination $destination
+            $temporaryRoot = $null
         }
-        Move-Item -LiteralPath $temporaryRoot -Destination $destination
-        $temporaryRoot = $null
         $finalArchive = Join-Path $destination "bundle.zip"
         return [pscustomobject]@{
             BundleId = $bundleId
@@ -1784,9 +2150,14 @@ function New-GeoCeDGKnowledgeBundle {
                 -Bytes ([IO.File]::ReadAllBytes($finalArchive))
             Dirty = $dirtyState.IsDirty
             FileCount = $entries.Count
+            EmbeddedFileCount = $manifest.summary.embedded_files
+            ReferencedFileCount = $manifest.summary.referenced_files
+            HashOnlyFileCount = $manifest.summary.hash_only_files
+            OutOfScopeFileCount = $manifest.summary.out_of_scope_files
             ChunkCount = $manifest.summary.chunks
             CanonicalBytes = $totalCanonicalBytes
             EstimatedTokens = $totalEstimatedTokens
+            ReferencedEstimatedTokens = $referencedEstimatedTokens
         }
     } finally {
         if ($null -ne $temporaryRoot -and

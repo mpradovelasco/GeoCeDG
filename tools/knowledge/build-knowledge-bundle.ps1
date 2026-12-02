@@ -44,6 +44,11 @@ try {
     Write-Host "  Profile: $Profile"
     Write-Host "  Dirty: $($result.Dirty)"
     Write-Host "  Files: $($result.FileCount)"
+    Write-Host ("  Representation: {0} embedded, {1} referenced, {2} hash-only; {3} out of scope" -f
+        $result.EmbeddedFileCount, $result.ReferencedFileCount,
+        $result.HashOnlyFileCount, $result.OutOfScopeFileCount)
+    Write-Host ("  Estimated tokens: {0} embedded, {1} referenced" -f
+        $result.EstimatedTokens, $result.ReferencedEstimatedTokens)
     Write-Host "  Chunks: $($result.ChunkCount)"
     Write-Host "  Manifest: $($result.ManifestPath)"
     Write-Host "  Archive: $($result.ArchivePath)"
