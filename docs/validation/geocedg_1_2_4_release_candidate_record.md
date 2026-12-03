@@ -4,7 +4,7 @@
 |---|---|
 | Carácter | Registro documental del ciclo 1.2.4, segunda sesión: resolución de las 18 decisiones, implementación, integración, validación coordinada, campaña FINAL, empaquetado local y expediente de publicación. No es una aprobación del autor |
 | Autorización | Resolución autoral de 2026-12-02 ([registro](geocedg_1_2_4_author_resolution_record.md); transcripción con SHA-256 `9b889144…`); autorizaciones del autor de 2026-12-03: sustitución del modelo de referencia y continuación de `FINAL`, y regla permanente de autosuficiencia de las verificaciones (§22.1) |
-| Estado | `GEOCEDG 1.2.4 — RELEASE CANDIDATE STAGED AND VERIFIED — PENDING AUTHOR APPROVAL AND PUBLICATION AUTHORIZATION` (corrección R1, §22). La primera campaña `FINAL`, sobre `T`, sigue rechazada tal como resultó (§16); la segunda, sobre `T2`, fue aceptada con recibo (§22.6). Estado anterior: `RELEASE CANDIDATE STAGED; FINAL REJECTED (INCOMPLETE COVERAGE, ENVIRONMENTAL) — PENDING AUTHOR GROUPED DECISION, APPROVAL AND PUBLICATION AUTHORIZATION` |
+| Estado | `GEOCEDG 1.2.4 — AUTHOR APPROVED (2026-12-03) — PUBLICATION PENDING EXACT CONFIRMATION` ([registro de la aprobación autoral](geocedg_1_2_4_author_approval_record.md), [expediente de publicación](geocedg_1_2_4_publication_dossier.md)). Estado anterior: `GEOCEDG 1.2.4 — RELEASE CANDIDATE STAGED AND VERIFIED — PENDING AUTHOR APPROVAL AND PUBLICATION AUTHORIZATION` (corrección R1, §22). La primera campaña `FINAL`, sobre `T`, sigue rechazada tal como resultó (§16); la segunda, sobre `T2`, fue aceptada con recibo (§22.6). Estado anterior: `RELEASE CANDIDATE STAGED; FINAL REJECTED (INCOMPLETE COVERAGE, ENVIRONMENTAL) — PENDING AUTHOR GROUPED DECISION, APPROVAL AND PUBLICATION AUTHORIZATION` |
 | Candidato técnico | `T2` = `b1cdd454b44da1214c3e0b370e15b5e5c859fa4e` (árbol `bbc8b3c8f72ec098cade260d556f58601682e4df`), corrección R1 descendiente de `D` = `90e98d29`. Candidato técnico anterior: `T` = `61aff08c80e82aa8fdd01a045de75ffc432d7385` (árbol `ff4f1df9ac7a5fcbac70aa0aaa7711e4f586603a`), al que se refieren §1–§21 |
 | Base | `main` publicado `0829c196` (Q, 1.2.3); rama `integration/geocedg-1.2.4` |
 | Destino de la futura etiqueta | `v1.2.4` → `b1cdd454b44da1214c3e0b370e15b5e5c859fa4e` (`T2`; política de etiquetas de `docs/releases/README.md`); antes, `T` |
@@ -446,7 +446,7 @@ desfasadas (D-B2, D-B3).
 | FIND-124-9 | Pruebas que dependen de modelos del autor fuera del repositorio en `C:\Temp`: `GeoCeDG120ConeCertificationTest` y `GeoCeDG120ConePlacementLifecycleTest` fallan sin salvaguarda si falta `InterCilConoOblique_2.cedg` (restaurado aquí desde su copia exacta archivada); `Maintenance120ConeInteractionDesktopTest` se omite sin `InterCilConoObliqueFinal.cedg` (sin copia en el equipo), y esa omisión deja incompleta la cobertura de `FINAL` | decisión del autor (§21): proporcionar el modelo, versionarlo como fixture o declararlo no aplicable. **Resuelto en `T2`** (§22.3, §22.4): los dos modelos versionados en `models/regression/` |
 | DIAG-124-10 | El diagnóstico `junit.desktop.revision3-diagnostic` falla porque falta el fichero de smoke del autor `artifacts/smoke-test-g9u1/Revision3.cedg` en el worktree de integración | diagnóstico, sin efecto en la aceptación. **Resuelto en `T2`** (§22.4): fichero versionado; diagnóstico `CLEAR` en la segunda campaña |
 | OBS-124-11 | (2026-12-03) Entre los runtimes jlink de los paquetes de `T` y de `T2` difieren 71 bytes de `SystemModules$all` y `SystemModules$default`: mismo contenido con otro orden (§22.7). Entre 1.2.3 y `T` coincidieron | observación de reproducibilidad del empaquetado; sin efecto funcional |
-| RA-1 | Comprobación autoral en la interfaz gráfica de AutoCAD | **no realizada**; instrucciones en §20 |
+| RA-1 | Comprobación autoral en la interfaz gráfica de AutoCAD | **realizada por el autor, satisfactoria** (2026-12-03, §20); antes, no realizada |
 
 Siguen abiertas las deudas del registro vivo no tratadas en este ciclo (G9B, NURBS nativas, A-DXF1b/A3, DT-1,
 endurecimiento general de DXF-BATCH, D-MEM, D-MEM-PHYS, D-O9, K15, OBS-123-1 y las demás), fuera del alcance de la
@@ -472,8 +472,9 @@ Sobre el ZIP portable candidato (no sobre la instalación de trabajo del autor):
 
 ### Comprobación autoral RA-1 (D-A4): spline cerrada creada en la interfaz gráfica de AutoCAD
 
-**Estado: NO REALIZADA.** Pendiente del autor. No bloquea nada y no se sustituye por G5 ni por ninguna
-otra evidencia. Se registrará el resultado que el autor comunique, tal como lo comunique.
+**Estado (2026-12-03): REALIZADA POR EL AUTOR — SATISFACTORIA**, tal como lo comunica en su aprobación
+([registro de la aprobación autoral](geocedg_1_2_4_author_approval_record.md) §1), sobre el candidato empaquetado `T2`.
+El autor no ha comunicado detalles experimentales y este registro no los supone. Estado anterior: no realizada.
 
 **Objetivo.** Comprobar con la interfaz gráfica de AutoCAD (no con la consola, que sólo ofrece el
 `SPLINE` clásico) cómo escribe AutoCAD una spline cerrada creada por el usuario, y si GeoCeDG 1.2.4 la
@@ -523,6 +524,14 @@ tras importar.
 fue exacta.
 
 ## 21. Decisiones finales pendientes
+
+Disposición (2026-12-03): el autor aprobó `T2` y su alcance, confirmó la fecha de versión `2026-12-02`, comunicó RA-1
+satisfactoria y autorizó la publicación bajo confirmación exacta, incluidas la nota OBS-124-11 como no bloqueante y la
+política de bundles ([registro de la aprobación autoral](geocedg_1_2_4_author_approval_record.md)). Quedan: la
+confirmación exacta de `T2` y `P` con la ratificación de las notas definitivas
+([expediente de publicación](geocedg_1_2_4_publication_dossier.md) §2 y §7), los bundles definitivos tras la
+publicación, la disposición de FIND-124-1, FIND-124-3, FIND-124-5, FIND-124-8 y D-C3 histórico, y la retirada de
+worktrees con autorización específica. La lista siguiente conserva su redacción anterior.
 
 1. **Decisión agrupada sobre `FINAL`** (la campaña única quedó `REJECTED_VERIFICATION_CORE / INCOMPLETE` sólo por cobertura; §16). Opciones: (a) el autor instala su modelo `C:\Temp\InterCilConoObliqueFinal.cedg` (SHA-256 `de9d494e…`) y autoriza una segunda campaña `FINAL` sobre el mismo `T`, sin cambio de código, que conservaría los paquetes y bundles ya construidos; (b) se versiona ese modelo como fixture del repositorio, lo que cambia `T` y obliga a reconstruir; (c) el autor declara esas 5 identidades no aplicables en el inventario, lo que también cambia `T`; (d) el autor acepta el candidato con la cobertura no establecida documentada. Recomendación: (a). **Resuelta por el autor el 2026-12-03** con la sustitución autorizada del modelo de referencia (variante de (b)); segunda campaña aceptada sobre `T2` (§22).
 2. Aprobación del candidato técnico `T2` y de su alcance (A, B, C2, versión y corrección R1, incluidas la regla de autosuficiencia, su formalización en `AGENTS.md` y `verification-levels.md` y la comprobación preventiva `static.verification-input-locality`).

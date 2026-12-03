@@ -4,6 +4,7 @@
 |---|---|
 | Operación | Bloque A del ciclo de mantenimiento GeoCeDG 1.2.4 (instrucción del autor del 2026-12-02, «GeoCeDG 1.2.4 — DT-2, recuperación de la verificación y mantenimiento operativo»; [entrada del plan](../roadmap/geocedg_roadmap.md#2026-12-02--apertura-del-ciclo-de-mantenimiento-geocedg-124-p0)) |
 | Estado | Documento de evidencia e investigación. `selfApproved=false`. No modifica el importador, ningún contrato ni ningún test. No aprueba nada: la decisión sobre el diseño es del autor |
+| Disposición final (2026-12-03) | Opción R implementada e integrada (D-A1…D-A5); aprobada por el autor con el candidato técnico `T2` `b1cdd454` ([registro de la aprobación autoral](geocedg_1_2_4_author_approval_record.md)); RA-1 realizada por el autor, satisfactoria. Este expediente conserva su texto de investigación |
 | Rama | `research/geocedg-1.2.4-a-dt2`, desde P0 `d1b87546558d18e175fe1f2ba7237d78e591195e` (base `Q` `0829c196019c6380e2384273cbc6807ea10628ae`) |
 | Producto observado | GeoCeDG 1.2.3 publicado: activo `GeoCeDG-1.2.3-windows-x64-nc.zip`, SHA-256 `8b5e3de174be03da9357d87a982305a620d899ef880b39f692f417ec28ec8fcb` (igual al del [registro de release](../releases/v1.2.3.release.json)), `source_revision` `503994b68553940b33b800d0281214eedbbfe8e6` (`T`) |
 | Evidencia | Directorio no versionado `artifacts/agent/geocedg-1.2.4-a-dt2/` del checkout principal, con `SHA256SUMS.txt` (§13) |

@@ -4,6 +4,7 @@
 |---|---|
 | Operación | Bloque B del ciclo de mantenimiento GeoCeDG 1.2.4 (instrucción del autor del 2026-12-02; [entrada del plan](../roadmap/geocedg_roadmap.md#2026-12-02--apertura-del-ciclo-de-mantenimiento-geocedg-124-p0)) |
 | Estado | Documento de evidencia y diagnóstico. `selfApproved=false`. No modifica el producto, las pruebas, los oráculos, las tolerancias, los modelos, las selecciones ni los inventarios |
+| Disposición final (2026-12-03) | Corrección B-1 con salvaguardas e inventarios `FINAL` recuperados (D-B1…D-B5); aprobados por el autor con el candidato técnico `T2` `b1cdd454` ([registro de la aprobación autoral](geocedg_1_2_4_author_approval_record.md)). Este expediente conserva su texto de diagnóstico |
 | Rama | `research/geocedg-1.2.4-b-dcu2`, desde P0 `d1b87546558d18e175fe1f2ba7237d78e591195e` (base `Q` `0829c196019c6380e2384273cbc6807ea10628ae`) |
 | Evidencia | Directorio no versionado `artifacts/agent/geocedg-1.2.4-b-dcu2/` del checkout principal (§8) |
 | Resultado | **Causa demostrada**: regresión numérica de aislamiento de raíces del resolvedor de intersecciones Locus V2, introducida por `daf795dcd`. Corrección mínima propuesta en código de producto: requiere autorización del autor. Inventario: sólo `final.desktop` está desfasado, y no puede regenerarse mientras D-CU2 falle |

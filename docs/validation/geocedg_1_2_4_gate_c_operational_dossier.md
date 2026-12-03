@@ -4,6 +4,7 @@
 |---|---|
 | Operación | Bloque C del ciclo de mantenimiento GeoCeDG 1.2.4 (instrucción del autor del 2026-12-02, «GeoCeDG 1.2.4 — DT-2, recuperación de la verificación y mantenimiento operativo»; [entrada del plan](../roadmap/geocedg_roadmap.md#2026-12-02--apertura-del-ciclo-de-mantenimiento-geocedg-124-p0)) |
 | Estado | Candidato local. `selfApproved=false`. No publica, no etiqueta, no cambia la versión de producto y no construye paquetes. Un resultado técnico no equivale a aprobación del autor |
+| Disposición final (2026-12-03) | Mantenimiento operativo (D-C1…D-C8) y política de bundles aprobados por el autor con el candidato técnico `T2` `b1cdd454` ([registro de la aprobación autoral](geocedg_1_2_4_author_approval_record.md)); los bundles definitivos se generan después de la publicación y no están resueltos todavía. Este expediente conserva su texto de candidato |
 | Rama | `maintenance/geocedg-1.2.4-c-ops`, desde P0 `d1b87546558d18e175fe1f2ba7237d78e591195e` (base `Q` `0829c196019c6380e2384273cbc6807ea10628ae`) |
 | Cabeza técnica | `95a665b4513e5d8c9aeb46d15aacff21b3096ae3` (árbol `f714120637c8ba1151e498bced6fa476705a7816`). Este expediente se añade encima como descendiente sólo documental |
 | Evidencia | Directorio no versionado `artifacts/agent/geocedg-1.2.4-c/` del checkout principal, con `SHA256SUMS.txt` (§13) |

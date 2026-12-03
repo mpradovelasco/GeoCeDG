@@ -363,7 +363,11 @@ PROFILE-COMMERCIAL.
 
 Fuente: [registro del candidato](../validation/geocedg_1_2_4_release_candidate_record.md). Candidato técnico `T` =
 `61aff08c80e82aa8fdd01a045de75ffc432d7385`; desde la corrección R1 (2026-12-03, §22 del registro), `T2` =
-`b1cdd454b44da1214c3e0b370e15b5e5c859fa4e`. Estados técnicos, todos pendientes de aprobación del autor.
+`b1cdd454b44da1214c3e0b370e15b5e5c859fa4e`. Estados técnicos; el 2026-12-03 el autor aprobó `T2` y su alcance
+([registro de la aprobación autoral](../validation/geocedg_1_2_4_author_approval_record.md)): DT-2, D-CU2, inventarios,
+bloque C, política de bundles, modelos versionados y regla de autosuficiencia quedan aprobados; las filas abiertas
+siguen abiertas. Los bundles definitivos no están resueltos hasta generarlos y verificarlos sobre el baseline
+publicado.
 
 | Id | Nat. | Estado |
 |---|---|---|
@@ -380,5 +384,6 @@ Fuente: [registro del candidato](../validation/geocedg_1_2_4_release_candidate_r
 | FIND-124-9 | DVA | pruebas dependientes de modelos del autor en `C:\Temp` (fallo sin salvaguarda u omisión que deja incompleto `FINAL`): resuelto técnicamente en `T2` (modelos versionados en `models/regression/`) |
 | DIAG-124-10 | DVA | diagnóstico Revision3 sin el fichero de smoke del autor: resuelto técnicamente en `T2` (fichero versionado; diagnóstico `CLEAR`) |
 | OBS-124-11 | DVA | orden no determinista de jlink en `SystemModules$all` y `SystemModules$default` entre construcciones con las mismas entradas; sin efecto funcional |
-| RA-1 | DVA | comprobación autoral en la interfaz gráfica de AutoCAD no realizada |
+| RA-1 | DVA | comprobación autoral en la interfaz gráfica de AutoCAD: realizada por el autor, satisfactoria (2026-12-03); cerrada |
+| Bundles definitivos de 1.2.4 | DVA | autorizados tras la publicación; pendientes de generación y verificación sobre el baseline publicado |
 | D-C3 histórico | DIS | regularización de avisos en los ficheros upstream ya modificados: tarea separada, no ejecutada |
