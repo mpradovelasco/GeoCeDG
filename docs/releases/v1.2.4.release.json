@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "kind": "GEOCEDG_PUBLIC_RELEASE_RECORD",
+  "version": "1.2.4",
+  "version_date": "2026-12-02",
+  "nature": "CORRECTIVE_MAINTENANCE",
+  "tag": {
+    "name": "v1.2.4",
+    "object": "1f60b55f0141599abcbbc801c11fe148cbe3d31c",
+    "annotated": true,
+    "signed": false
+  },
+  "commit": "b1cdd454b44da1214c3e0b370e15b5e5c859fa4e",
+  "tree": "bbc8b3c8f72ec098cade260d556f58601682e4df",
+  "predecessor_release": "v1.2.3",
+  "distribution": {
+    "profile": "NC",
+    "platform": "windows-x64",
+    "release_url": "https://github.com/mpradovelasco/GeoCeDG/releases/tag/v1.2.4",
+    "published_at": "2026-12-03T11:27:08Z",
+    "assets": [
+      {
+        "name": "app-image.SHA256SUMS.txt",
+        "size": 46123,
+        "sha256": "39864672bbe40b935fa76b0f4af857baaa7c9f8545c652c29fd2c9553bc03223"
+      },
+      {
+        "name": "build-manifest.json",
+        "size": 6943,
+        "sha256": "488d7ff3366a8c8c2c92cf0461dc1d593eaaecdfe7c607b2b8dedde52146ecc8"
+      },
+      {
+        "name": "GeoCeDG-1.2.4-windows-x64-nc.exe",
+        "size": 100556288,
+        "sha256": "c7c9919562eb6f15b9f42fb0b84d64d9088854e02158a300c3e9861a31be0956"
+      },
+      {
+        "name": "GeoCeDG-1.2.4-windows-x64-nc.msi",
+        "size": 99982894,
+        "sha256": "54c5535b85ff91853ccb26b1ebf764a519a4bf06540deb18846c442e59a3ae59"
+      },
+      {
+        "name": "GeoCeDG-1.2.4-windows-x64-nc.zip",
+        "size": 106626260,
+        "sha256": "b6d7bcdcb83f151aa2881ed75b6ab3fd1f2ae2034b6b037ccb74cc5971c58a48"
+      },
+      {
+        "name": "geocedg-windows.cdx.json",
+        "size": 161462,
+        "sha256": "0949f8a4c7234c66d7224124a9360d3cbff9bd459ed3cb29f9264fa261d81348"
+      },
+      {
+        "name": "NC_DISTRIBUTION_NOTICE.txt",
+        "size": 1847,
+        "sha256": "eea919bb716b916b84a8768ec61b0d70068e4fd1bd1cef1b4d5f0b8794856281"
+      },
+      {
+        "name": "resolved-runtime-components.json",
+        "size": 51525,
+        "sha256": "66cddeb1136478ff810cabd17e6587d24c321e33009cc16ae5763f22772db170"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "size": 689,
+        "sha256": "cee1163a35547ed104361e1a156b18dbf2e23e6d6807856db931f26da3556e94"
+      }
+    ]
+  },
+  "publication_contrast": {
+    "status": "CONTRASTED_WITH_GITHUB",
+    "date": "2026-12-03",
+    "method": "GitHub releases API for mpradovelasco/GeoCeDG (release 467641920, authenticated and anonymous), git ls-remote origin and the anonymous Git API for the tag ref and object, and anonymous HTTPS downloads of every asset: published, neither draft nor prerelease, latest release; remote tag object 1f60b55f0141599abcbbc801c11fe148cbe3d31c peeling to b1cdd454b44da1214c3e0b370e15b5e5c859fa4e; asset names, sizes and API SHA-256 digests equal to the local frozen files built from b1cdd454b44da1214c3e0b370e15b5e5c859fa4e",
+    "scope": "Release metadata and body, API digests, and the nine assets downloaded anonymously with their sizes and SHA-256 recomputed and compared with the local frozen packages."
+  },
+  "author_authorization": {
+    "date": "2026-12-03",
+    "kind": "RELEASE_AUTHORIZED_BY_THE_AUTHOR",
+    "record": "docs/validation/geocedg_1_2_4_publication_record.md"
+  },
+  "verification": {
+    "accepted_runs": [
+      {
+        "profile": "FINAL",
+        "run_id": "verification-0b5c3418747542138314c863a8951399",
+        "acceptance": "ACCEPTED",
+        "coverage": "COMPLETE",
+        "result_hash": "441e0e67b2c63b702e2640331b46e925be1df8c50239b0160f606b1b936fcb11"
+      },
+      {
+        "profile": "STATIC",
+        "run_id": "verification-7e41170f19f344649f6fb77fb9de23df",
+        "acceptance": "ACCEPTED",
+        "coverage": "COMPLETE",
+        "result_hash": "a5be8ed1e187b526cefa98ce6e96b4fa96f89cc2f3bb6849f3e9ce6b3c3d1c1f"
+      },
+      {
+        "profile": "INFRA_UNIT",
+        "run_id": "verification-097f486b0da247ebac1710062f972fd6",
+        "acceptance": "ACCEPTED",
+        "coverage": "COMPLETE",
+        "result_hash": "51af5cb80b704ac3dc7c935be5840af69d07b04d891c60eed0381162a8292aed"
+      },
+      {
+        "profile": "WORKSTATION",
+        "run_id": "verification-9e447bbcabf54622a7fdb229bb9b184b",
+        "acceptance": "ACCEPTED",
+        "coverage": "COMPLETE",
+        "result_hash": "a44a4a1fec3bc4c84c82f934e63a8c2ffffa8cc4cf47cfbf7a9c7decd8b1820a"
+      },
+      {
+        "profile": "PACKAGING",
+        "run_id": "verification-300ed4264ff34724995d9341040fd30c",
+        "acceptance": "ACCEPTED",
+        "coverage": "COMPLETE",
+        "result_hash": "39649fa78a342a9a7eb5c9e75fb34357d6554a0c835dfdc3ebb8f10e050ef83b"
+      }
+    ],
+    "not_executed_on_release_commit": [],
+    "not_established_on_release_commit": [],
+    "final_receipt": "22cec0dfabdc460d1fe69c82a959574b106408d64cca96d68dc1b0f488cebd74",
+    "evidence_class": "REFERENCED_LOCAL_ARTIFACT"
+  },
+  "limits": [
+    {
+      "id": "FIRST-FINAL-ON-SUPERSEDED-CANDIDATE-REJECTED-INCOMPLETE",
+      "statement_ref": "docs/validation/geocedg_1_2_4_release_candidate_record.md#16-resultado-de-final"
+    },
+    {
+      "id": "RELEASE-RECORDS-IN-DOCUMENTARY-DESCENDANTS-OF-THE-TAGGED-COMMIT",
+      "statement_ref": "docs/validation/geocedg_1_2_4_publication_record.md#1-identidades"
+    },
+    {
+      "id": "KNOWN-LIMITATIONS-OF-1.2.4",
+      "statement_ref": "docs/validation/geocedg_1_2_4_publication_record.md#3-notas-publicadas-y-precisión-terminológica"
+    },
+    {
+      "id": "OBS-124-11-JLINK-SYSTEMMODULES-ORDER",
+      "statement_ref": "docs/validation/geocedg_1_2_4_release_candidate_record.md#19-deudas-y-hallazgos-nuevos"
+    },
+    {
+      "id": "CONDITIONED-LOCUS-V2-RESIDUAL-LIMITATIONS",
+      "statement_ref": "docs/validation/geocedg_1_2_2_closing_evidence.md#5-limitaciones-residuales-todas-documentadas"
+    },
+    {
+      "id": "OPEN-DEBTS-AND-LIMITATIONS",
+      "statement_ref": "docs/roadmap/geocedg_debt_register.md"
+    }
+  ]
+}

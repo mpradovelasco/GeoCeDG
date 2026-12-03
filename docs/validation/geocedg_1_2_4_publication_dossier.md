@@ -1,7 +1,7 @@
 # GeoCeDG 1.2.4 — Expediente de publicación
 
 ```text
-GEOCEDG 1.2.4 — APPROVED BY THE AUTHOR (2026-12-03) — PUBLICATION PENDING EXACT CONFIRMATION OF T2 AND P
+GEOCEDG 1.2.4 PUBLICADA (2026-12-03T11:27:08Z) — main = P afbfedb8 — v1.2.4 → T2 b1cdd454 — release https://github.com/mpradovelasco/GeoCeDG/releases/tag/v1.2.4
 selfApproved = false. Este expediente prepara la publicación; la ejecuta sólo tras la confirmación exacta del autor.
 Candidato técnico T2 = b1cdd454b44da1214c3e0b370e15b5e5c859fa4e (árbol bbc8b3c8f72ec098cade260d556f58601682e4df)
 Etiqueta futura v1.2.4 → T2. main avanzará a un descendiente documental P de T2.
@@ -12,7 +12,7 @@ Etiqueta futura v1.2.4 → T2. main avanzará a un descendiente documental P de 
 | Carácter | Preparación local y auditable de la publicación de GeoCeDG 1.2.4, con el mecanismo del cierre de 1.2.3 ([expediente de 1.2.3](geocedg_1_2_3_publication_dossier.md)) |
 | Resultados y evidencia | [registro del candidato](geocedg_1_2_4_release_candidate_record.md), §22 para `T2` |
 | Aprobación y autorización | [registro de la aprobación autoral](geocedg_1_2_4_author_approval_record.md), 2026-12-03 |
-| Publicación | pendiente de la confirmación exacta (§7, paso 0) |
+| Publicación | ejecutada el 2026-12-03 tras la confirmación exacta del autor: [registro de publicación](geocedg_1_2_4_publication_record.md) y [registro de release](../releases/v1.2.4.release.json). Las notas publicadas incorporan la precisión terminológica del autor sobre la máscara 2 del código de grupo 70 (registro de publicación §3); §2 conserva el texto ratificado en `P` |
 
 ## 1. Registro de aprobación autoral
 

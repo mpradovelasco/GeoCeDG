@@ -386,4 +386,6 @@ publicado.
 | OBS-124-11 | DVA | orden no determinista de jlink en `SystemModules$all` y `SystemModules$default` entre construcciones con las mismas entradas; sin efecto funcional |
 | RA-1 | DVA | comprobación autoral en la interfaz gráfica de AutoCAD: realizada por el autor, satisfactoria (2026-12-03); cerrada |
 | Bundles definitivos de 1.2.4 | DVA | autorizados tras la publicación; pendientes de generación y verificación sobre el baseline publicado |
+| Publicación de 1.2.4 | — | publicada el 2026-12-03 (`v1.2.4` → `T2`, `main` = `P` `afbfedb8`, release `latest`); [registro de publicación](../validation/geocedg_1_2_4_publication_record.md). Bloques A, B y C cerrados salvo los bundles definitivos |
+| Retirada de worktrees y ramas de 1.2.4 | DIS | identificados en el registro de publicación §5; requiere autorización específica |
 | D-C3 histórico | DIS | regularización de avisos en los ficheros upstream ya modificados: tarea separada, no ejecutada |

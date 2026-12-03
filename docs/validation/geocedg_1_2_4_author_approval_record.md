@@ -7,6 +7,7 @@
 | Candidato aprobado | `T2` = `b1cdd454b44da1214c3e0b370e15b5e5c859fa4e` (árbol `bbc8b3c8f72ec098cade260d556f58601682e4df`) |
 | Transcripción | `artifacts/agent/geocedg-1.2.4-publication/author-approval-2026-12-03.md` del checkout principal (no versionada), SHA-256 `b801458f6bd0b6bb11b4d897ef91a74b201121e605c366cf09718458a441089b`; el anexo A es su contenido íntegro |
 | Expedientes | [registro del candidato](geocedg_1_2_4_release_candidate_record.md) (§22 para la corrección R1) y [expediente de publicación](geocedg_1_2_4_publication_dossier.md) |
+| Continuación | publicación ejecutada el 2026-12-03 tras la autorización exacta del autor: [registro de publicación](geocedg_1_2_4_publication_record.md) |
 
 ## 1. Decisión
 
