@@ -362,20 +362,23 @@ PROFILE-COMMERCIAL.
 ## 15. Ciclo GeoCeDG 1.2.4, segunda sesión (2026-12-02/03)
 
 Fuente: [registro del candidato](../validation/geocedg_1_2_4_release_candidate_record.md). Candidato técnico `T` =
-`61aff08c80e82aa8fdd01a045de75ffc432d7385`. Estados técnicos, todos pendientes de aprobación del autor.
+`61aff08c80e82aa8fdd01a045de75ffc432d7385`; desde la corrección R1 (2026-12-03, §22 del registro), `T2` =
+`b1cdd454b44da1214c3e0b370e15b5e5c859fa4e`. Estados técnicos, todos pendientes de aprobación del autor.
 
 | Id | Nat. | Estado |
 |---|---|---|
 | DT-2 | DFN | implementada e integrada (opción R, enmienda A-DT2-1); casos auténticos y sintéticos, V-1…V-11 |
 | D-CU2 | DFN | corregida con B-1; V-CON-1 en verde |
 | `final.desktop` desfasado y cinco selecciones `PHASE` históricas (D-B2, D-B3) | DVA | regenerados con evidencia ejecutada en `T` |
-| FINAL de 1.2.4 | DVA | campaña única `REJECTED_VERIFICATION_CORE / INCOMPLETE` por cobertura (5 identidades de `Maintenance120ConeInteractionDesktopTest` omitidas sin el modelo del autor); 43/43 contratos satisfechos; decisión agrupada del autor pendiente |
+| FINAL de 1.2.4 | DVA | primera campaña, sobre `T`, `REJECTED_VERIFICATION_CORE / INCOMPLETE` por cobertura (5 identidades de `Maintenance120ConeInteractionDesktopTest` omitidas sin el modelo del autor; 43/43 contratos satisfechos), conservada tal como resultó; segunda campaña, autorizada el 2026-12-03, sobre `T2`: `ACCEPTED / COMPLETE` con recibo (`verification-0b5c3418…`, 45/45 contratos) |
+| Autosuficiencia de las verificaciones | DVA | regla autoral permanente de 2026-12-03 incorporada a `AGENTS.md` §14 y a `verification-levels.md`; comprobación preventiva `static.verification-input-locality` en `T2`. Fuera de `FINAL`, los verificadores históricos de fase conservan su registro de entradas locales como evidencia histórica |
 | FIND-124-1 | DVA | deduplicación de la capacidad sólo evaluador fusiona intervalos que se tocan (anterior a B-1) |
 | OBS-124-2 | DVA | sondeo CU: 8 consultas sin raíz antes y después de B-1, de otra causa |
 | FIND-124-3 | DVA | `knowledge-bundle.tests.ps1` no es hoja del registro de verificación |
 | FIND-124-5 | DIS | `freehep-vectorgraphics-provenance.md` y `THIRD_PARTY.md:53` no citan `AbstractCharTable.java` ni `CharstringEncoder.java` |
 | FIND-124-8 | DVA | `GeoCeDGDxfBatchRoutesWindowTest`: residuo intermitente `awtListeners 4 → 5` |
-| FIND-124-9 | DVA | pruebas dependientes de modelos del autor en `C:\Temp` (fallo sin salvaguarda u omisión que deja incompleto `FINAL`) |
-| DIAG-124-10 | DVA | diagnóstico Revision3 sin el fichero de smoke del autor |
+| FIND-124-9 | DVA | pruebas dependientes de modelos del autor en `C:\Temp` (fallo sin salvaguarda u omisión que deja incompleto `FINAL`): resuelto técnicamente en `T2` (modelos versionados en `models/regression/`) |
+| DIAG-124-10 | DVA | diagnóstico Revision3 sin el fichero de smoke del autor: resuelto técnicamente en `T2` (fichero versionado; diagnóstico `CLEAR`) |
+| OBS-124-11 | DVA | orden no determinista de jlink en `SystemModules$all` y `SystemModules$default` entre construcciones con las mismas entradas; sin efecto funcional |
 | RA-1 | DVA | comprobación autoral en la interfaz gráfica de AutoCAD no realizada |
 | D-C3 histórico | DIS | regularización de avisos en los ficheros upstream ya modificados: tarea separada, no ejecutada |

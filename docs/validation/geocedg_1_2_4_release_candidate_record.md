@@ -3,11 +3,11 @@
 | Campo | Valor |
 |---|---|
 | Carácter | Registro documental del ciclo 1.2.4, segunda sesión: resolución de las 18 decisiones, implementación, integración, validación coordinada, campaña FINAL, empaquetado local y expediente de publicación. No es una aprobación del autor |
-| Autorización | Resolución autoral de 2026-12-02 ([registro](geocedg_1_2_4_author_resolution_record.md); transcripción con SHA-256 `9b889144…`) |
-| Estado | `GEOCEDG 1.2.4 — RELEASE CANDIDATE STAGED; FINAL REJECTED (INCOMPLETE COVERAGE, ENVIRONMENTAL) — PENDING AUTHOR GROUPED DECISION, APPROVAL AND PUBLICATION AUTHORIZATION`. El estado objetivo `STAGED AND VERIFIED` no se declara: la campaña `FINAL` única no fue aceptada (§16) |
-| Candidato técnico | `61aff08c80e82aa8fdd01a045de75ffc432d7385` (árbol `ff4f1df9ac7a5fcbac70aa0aaa7711e4f586603a`) |
+| Autorización | Resolución autoral de 2026-12-02 ([registro](geocedg_1_2_4_author_resolution_record.md); transcripción con SHA-256 `9b889144…`); autorizaciones del autor de 2026-12-03: sustitución del modelo de referencia y continuación de `FINAL`, y regla permanente de autosuficiencia de las verificaciones (§22.1) |
+| Estado | `GEOCEDG 1.2.4 — RELEASE CANDIDATE STAGED AND VERIFIED — PENDING AUTHOR APPROVAL AND PUBLICATION AUTHORIZATION` (corrección R1, §22). La primera campaña `FINAL`, sobre `T`, sigue rechazada tal como resultó (§16); la segunda, sobre `T2`, fue aceptada con recibo (§22.6). Estado anterior: `RELEASE CANDIDATE STAGED; FINAL REJECTED (INCOMPLETE COVERAGE, ENVIRONMENTAL) — PENDING AUTHOR GROUPED DECISION, APPROVAL AND PUBLICATION AUTHORIZATION` |
+| Candidato técnico | `T2` = `b1cdd454b44da1214c3e0b370e15b5e5c859fa4e` (árbol `bbc8b3c8f72ec098cade260d556f58601682e4df`), corrección R1 descendiente de `D` = `90e98d29`. Candidato técnico anterior: `T` = `61aff08c80e82aa8fdd01a045de75ffc432d7385` (árbol `ff4f1df9ac7a5fcbac70aa0aaa7711e4f586603a`), al que se refieren §1–§21 |
 | Base | `main` publicado `0829c196` (Q, 1.2.3); rama `integration/geocedg-1.2.4` |
-| Destino de la futura etiqueta | `v1.2.4` → `61aff08c80e82aa8fdd01a045de75ffc432d7385` (política de etiquetas de `docs/releases/README.md`) |
+| Destino de la futura etiqueta | `v1.2.4` → `b1cdd454b44da1214c3e0b370e15b5e5c859fa4e` (`T2`; política de etiquetas de `docs/releases/README.md`); antes, `T` |
 | Publicación | ninguna: sin push, sin etiqueta, sin avance de `main`, sin GitHub Release |
 | `selfApproved` | `false` |
 
@@ -337,6 +337,9 @@ No se ejecutó `INTEGRATION` aparte: `FINAL` subsume sus selecciones (`verificat
 La resolución exige una decisión agrupada del autor antes de cualquier nueva ejecución exhaustiva (§21). El candidato no
 avanza a la aprobación definitiva mientras esta cobertura no se resuelva o el autor no decida sobre ella.
 
+Continuación (2026-12-03): el autor resolvió sustituir el modelo de referencia; la corrección R1 y la segunda campaña,
+aceptada sobre `T2`, constan en §22. Este apartado conserva el resultado de la primera campaña tal como se produjo.
+
 ## 17. Empaquetado y D-PKG-VERIFY
 
 Construcción con el procedimiento de 1.2.3 R2 (`tools/release/build-windows-package.ps1 -Target All
@@ -392,6 +395,9 @@ de trabajo del autor no se tocó.
 
 ## 18. Candidato de release y artefactos congelados
 
+Nota (2026-12-03): estos son los paquetes construidos desde `T`. Para la publicación los sustituyen los reconstruidos
+desde `T2` (§22.7); éstos se conservan sin cambios como evidencia de `T`.
+
 | Artefacto | Tamaño | SHA-256 |
 |---|---|---|
 | `GeoCeDG-1.2.4-windows-x64-nc.zip` | 106 626 260 | `8186d8fb00af5a51fa34b3f40635b9867e704708e4fd6e55a1cc6517abcc1d91` |
@@ -437,8 +443,9 @@ desfasadas (D-B2, D-B3).
 | OBS-124-6 | D-C5: cinco finalidades ligeramente imprecisas y tres autoridades secundarias que el campo único `authority` no admite | se conservan; constan en el informe de revisión |
 | OBS-124-7 | D-C3: estado histórico de avisos (195 ficheros modificados: 24 con aviso en cabecera, 13 fechados; ~83 sólo con marcas en el cambio; 87 sin comentario GeoCeDG, entre ellos los 6 de idioma). Es el estado ya publicado con 1.2.1–1.2.3 | regularización histórica: tarea separada, no ejecutada; ninguna implicación material nueva para 1.2.4 |
 | FIND-124-8 | `GeoCeDGDxfBatchRoutesWindowTest`: residuo intermitente `awtListeners 4 → 5` (rutas a, b y c, contra la instantánea previa a la ruta a). Falló una vez en la primera ejecución de `final.desktop`; pasó sola, tras la prueba DT-2 Desktop, con el prefijo exacto de 56 clases, en la segunda ejecución y en `FINAL`. Hipótesis no establecida: un oyente AWT registrado por una instancia de aplicación (`DockManagerD`) aparece a veces después de la instantánea | deuda de validación de DXF-BATCH; puede volver a rechazar un `FINAL` por azar |
-| FIND-124-9 | Pruebas que dependen de modelos del autor fuera del repositorio en `C:\Temp`: `GeoCeDG120ConeCertificationTest` y `GeoCeDG120ConePlacementLifecycleTest` fallan sin salvaguarda si falta `InterCilConoOblique_2.cedg` (restaurado aquí desde su copia exacta archivada); `Maintenance120ConeInteractionDesktopTest` se omite sin `InterCilConoObliqueFinal.cedg` (sin copia en el equipo), y esa omisión deja incompleta la cobertura de `FINAL` | decisión del autor (§21): proporcionar el modelo, versionarlo como fixture o declararlo no aplicable |
-| DIAG-124-10 | El diagnóstico `junit.desktop.revision3-diagnostic` falla porque falta el fichero de smoke del autor `artifacts/smoke-test-g9u1/Revision3.cedg` en el worktree de integración | diagnóstico, sin efecto en la aceptación |
+| FIND-124-9 | Pruebas que dependen de modelos del autor fuera del repositorio en `C:\Temp`: `GeoCeDG120ConeCertificationTest` y `GeoCeDG120ConePlacementLifecycleTest` fallan sin salvaguarda si falta `InterCilConoOblique_2.cedg` (restaurado aquí desde su copia exacta archivada); `Maintenance120ConeInteractionDesktopTest` se omite sin `InterCilConoObliqueFinal.cedg` (sin copia en el equipo), y esa omisión deja incompleta la cobertura de `FINAL` | decisión del autor (§21): proporcionar el modelo, versionarlo como fixture o declararlo no aplicable. **Resuelto en `T2`** (§22.3, §22.4): los dos modelos versionados en `models/regression/` |
+| DIAG-124-10 | El diagnóstico `junit.desktop.revision3-diagnostic` falla porque falta el fichero de smoke del autor `artifacts/smoke-test-g9u1/Revision3.cedg` en el worktree de integración | diagnóstico, sin efecto en la aceptación. **Resuelto en `T2`** (§22.4): fichero versionado; diagnóstico `CLEAR` en la segunda campaña |
+| OBS-124-11 | (2026-12-03) Entre los runtimes jlink de los paquetes de `T` y de `T2` difieren 71 bytes de `SystemModules$all` y `SystemModules$default`: mismo contenido con otro orden (§22.7). Entre 1.2.3 y `T` coincidieron | observación de reproducibilidad del empaquetado; sin efecto funcional |
 | RA-1 | Comprobación autoral en la interfaz gráfica de AutoCAD | **no realizada**; instrucciones en §20 |
 
 Siguen abiertas las deudas del registro vivo no tratadas en este ciclo (G9B, NURBS nativas, A-DXF1b/A3, DT-1,
@@ -517,17 +524,200 @@ fue exacta.
 
 ## 21. Decisiones finales pendientes
 
-1. **Decisión agrupada sobre `FINAL`** (la campaña única quedó `REJECTED_VERIFICATION_CORE / INCOMPLETE` sólo por cobertura; §16). Opciones: (a) el autor instala su modelo `C:\Temp\InterCilConoObliqueFinal.cedg` (SHA-256 `de9d494e…`) y autoriza una segunda campaña `FINAL` sobre el mismo `T`, sin cambio de código, que conservaría los paquetes y bundles ya construidos; (b) se versiona ese modelo como fixture del repositorio, lo que cambia `T` y obliga a reconstruir; (c) el autor declara esas 5 identidades no aplicables en el inventario, lo que también cambia `T`; (d) el autor acepta el candidato con la cobertura no establecida documentada. Recomendación: (a).
-2. Aprobación del candidato técnico `T` y de su alcance (A, B, C2 y versión).
+1. **Decisión agrupada sobre `FINAL`** (la campaña única quedó `REJECTED_VERIFICATION_CORE / INCOMPLETE` sólo por cobertura; §16). Opciones: (a) el autor instala su modelo `C:\Temp\InterCilConoObliqueFinal.cedg` (SHA-256 `de9d494e…`) y autoriza una segunda campaña `FINAL` sobre el mismo `T`, sin cambio de código, que conservaría los paquetes y bundles ya construidos; (b) se versiona ese modelo como fixture del repositorio, lo que cambia `T` y obliga a reconstruir; (c) el autor declara esas 5 identidades no aplicables en el inventario, lo que también cambia `T`; (d) el autor acepta el candidato con la cobertura no establecida documentada. Recomendación: (a). **Resuelta por el autor el 2026-12-03** con la sustitución autorizada del modelo de referencia (variante de (b)); segunda campaña aceptada sobre `T2` (§22).
+2. Aprobación del candidato técnico `T2` y de su alcance (A, B, C2, versión y corrección R1, incluidas la regla de autosuficiencia, su formalización en `AGENTS.md` y `verification-levels.md` y la comprobación preventiva `static.verification-input-locality`).
 3. Designación de la fecha de versión (`2026-12-02`, provisional, como en el precedente de 1.2.3).
 4. Aprobación de las notas EN/ES propuestas.
 5. Aprobación de las reglas concretas de representación del catálogo de bundles y del presupuesto focal de 6 M de
    `knowledge` (la política ya está autorizada por D-C4).
 6. Resultado de RA-1, si el autor la realiza.
-7. Autorización de publicación con el SHA exacto (AGENTS §8.1): avance de `main`, etiqueta `v1.2.4` → `T`, GitHub
-   Release, y después los bundles definitivos sobre el baseline publicado.
-8. Disposición de los hallazgos FIND-124-1, FIND-124-3, FIND-124-5, FIND-124-8 y FIND-124-9 y de la regularización histórica de avisos (D-C3).
+7. Autorización de publicación con el SHA exacto (AGENTS §8.1): avance de `main`, etiqueta `v1.2.4` → `T2`
+   (`b1cdd454…`), GitHub Release con los paquetes de §22.7, y después los bundles definitivos sobre el baseline
+   publicado.
+8. Disposición de los hallazgos FIND-124-1, FIND-124-3, FIND-124-5, FIND-124-8 y OBS-124-11 y de la regularización histórica de avisos (D-C3); FIND-124-9 y DIAG-124-10 quedaron resueltos en `T2`.
 9. Retirada posterior de los worktrees A, B, C y DXF-BATCH (D-B4), sin operaciones destructivas sin autorización.
+
+## 22. Corrección R1: modelo de referencia adoptado y autosuficiencia de las verificaciones
+
+### 22.1 Autorizaciones del autor (2026-12-03)
+
+1. **Sustitución autorizada del modelo de referencia y continuación de FINAL.** El autor autoriza adoptar su fichero
+   `C:\Temp\InterCilConoObliqueFinal.cedg` (72 360 bytes, SHA-256
+   `5e057a71956f37443cadb202917bcb0ac33a999f107d57663776bf726b732104`) como nuevo modelo de referencia autoral de
+   `Maintenance120ConeInteractionDesktopTest`. Pide conservar una copia inmutable y verificable, no modificar el
+   original, mantener la comprobación SHA-256 y la sustitución por propiedad, y demostrar focalmente las cinco pruebas
+   sin omisiones antes de consumir la campaña `FINAL`. Autoriza ajustes focales de referencias a objetos, de preparación
+   del escenario o de condiciones iniciales que conserven íntegramente la propiedad evaluada. No autoriza debilitar
+   garantías, aumentar tolerancias, eliminar aserciones ni modificar el producto. Pide crear el candidato correctivo
+   descendiente de `D` y continuar después con el segundo `FINAL`, sin publicar.
+2. **Regla normativa permanente de autosuficiencia de las verificaciones.** Todos los modelos, fixtures, datos,
+   referencias y oráculos de las verificaciones canónicas residen en el repositorio versionado. Las pruebas no dependen
+   de directorios temporales, carpetas personales, rutas absolutas del equipo, ficheros conservados sólo en
+   `artifacts/` ni otros worktrees. La ausencia de un fixture obligatorio no se convierte en una omisión aceptable. El
+   autor pide aplicarla al modelo del cono, auditar focalmente las demás verificaciones de `FINAL`, corregir
+   autónomamente las dependencias equivalentes cuyos datos estén disponibles, incorporar la regla a `AGENTS.md` y a los
+   contratos de verificación, y evaluar una comprobación preventiva focal.
+
+### 22.2 Identidades
+
+| Elemento | Valor |
+|---|---|
+| Modelo anterior (histórico) | `InterCilConoObliqueFinal.cedg`, SHA-256 `de9d494e2c4883521494dfb4ce8827e2e629e2a2b77972fd5721b41c92c097e8`; nunca versionado y ya no disponible. Su identidad y sus resultados siguen como constan en los registros de 1.2.0 |
+| Modelo adoptado | `InterCilConoObliqueFinal.cedg`, 72 360 bytes, SHA-256 `5e057a71956f37443cadb202917bcb0ac33a999f107d57663776bf726b732104`, fecha del fichero 2026-11-20 |
+| Copia versionada | `models/regression/maintenance-120-cone-interaction/original/InterCilConoObliqueFinal.cedg`, con `manifest.yml` y `expected-results.yml`; el original de `C:\Temp` no se ha modificado (SHA-256 y fecha comprobados antes y después de copiar) |
+| Candidato correctivo `T2` | `b1cdd454b44da1214c3e0b370e15b5e5c859fa4e` (árbol `bbc8b3c8f72ec098cade260d556f58601682e4df`), hijo de `D` = `90e98d29` |
+
+### 22.3 Adaptación focal de `Maintenance120ConeInteractionDesktopTest`
+
+**Contenido del modelo adoptado** (113 comandos; 8 Locus V2: `o`, `v`, `w`, `a_1`, `e_1`, `o_1`, `e_2`, `s_2`). Las
+curvas y la cadena métrica que exigen las cinco pruebas existen: `e_1 = LocusV2(J_1, E_1)` es simple (su generador no
+lee ninguna longitud); `e_2 = LocusV2(R_1, E_1)` lee la longitud anidada `d_2 = Length(w_1)`,
+`w_1 = LocusLength(o_1, N_1, K_1)`; `s_2 = LocusV2(V_1, E_1)` lee longitudes sobre `e_2`; `l_2 = Line(S_1, k)` y el
+vértice `S_1` existen. Diferencias con el modelo anterior: no guarda ningún punto sobre `e_1` ni sobre `e_2` (`W_1` es
+ahora el punto testigo de `t_2 = Intersect(s_2, l_2)` y no existe `D_2`), y guarda un punto semántico `Z_1` sobre `s_2`.
+
+**Caracterización** (primera ejecución con el nuevo SHA y la ubicación versionada, sin otros cambios): 5 ejecutadas,
+0 omitidas, 3 fallos.
+
+| Prueba | Resultado | Causa |
+|---|---|---|
+| `doublyTracedCurveOffersTwoReadableBranchChoices` | pasa | — |
+| `developmentMeetsItsStartingGeneratrixOnce` | pasa | — |
+| `savedPointsDragFluidlyAndSurviveUndoRedoAndReopen` | falla | `W_1` no tiene padre semántico (es un punto testigo) y `D_2` no existe |
+| `endOfTheVisibleCurveRefusesTheRequestWithAReadableNoticeAndTheGestureContinues` | falla | la misma causa para `W_1` |
+| `clickOnTheDevelopmentOffersOnePositionAndThePointDrags` | falla en la línea 202: parámetro −0,0155 en lugar de 1 | la oferta y la etiqueta son correctas; la prueba tomaba el primer punto propio sobre `s_2`, que ahora es `Z_1` (parámetro guardado −0,0155), no el creado |
+
+**Ajustes focales** (oráculos, tolerancias y aserciones sin cambios; producto sin cambios):
+
+1. Preparación del escenario de las pruebas 1 y 3: un punto sobre `e_1` en el parámetro canónico −1 (lado negativo del
+   pliegue, como el `W_1` anterior) y otro sobre `e_2` en el parámetro 1 se colocan por la ruta ordinaria de
+   colocación (`GeoCeDGReferencePlacement`, la del útil Punto), y el documento se guarda y se reabre. Los puntos bajo
+   prueba se leen así de un fichero guardado, que es la propiedad evaluada: puntos guardados sobre un lugar simple y
+   sobre un lugar cuyo generador lee una longitud anidada.
+2. Referencia del punto creado en la prueba 2: se identifica entre los puntos que no existían antes del clic, y se
+   exige que sea exactamente uno.
+3. Ubicación y presencia del modelo: por omisión, la copia versionada resuelta desde la raíz del repositorio; la
+   propiedad `geocedg.maintenance120.cone.fixture` puede nombrar otra copia, que pasa la misma comprobación SHA-256;
+   un fichero ausente o distinto hace fallar la prueba (antes se omitía).
+
+**Resultado focal:** 5 ejecutadas, 0 omitidas, 0 fallos (dos ejecuciones). Mediciones informativas: arrastre sobre
+`e_1` 5,9–6,1 ms de media y 9,9–13,1 ms de peor evento; sobre `e_2` 3,0–3,1 ms y 4,6–5,4 ms; creación sobre `s_2` en
+238–264 ms con 16 873 fallos semánticos; arrastre sobre `s_2` 10,1–11,5 ms y 30,2–33,6 ms.
+
+### 22.4 Auditoría focal de las entradas de `FINAL`
+
+Revisión estática y acotada de las pruebas GeoCeDG (`source/**/src/test/**/org/geocedg/**`, 598 fuentes), del
+registro de verificación (argv y rutas de impacto de sus 295 nodos), del inventario JUnit (selecciones y lista de no
+aplicables) y de los scripts de verificación vigentes (`tools/agent/checks`, módulos, pruebas `INFRA_UNIT`).
+
+| Dependencia | Clase | Tratamiento |
+|---|---|---|
+| `Maintenance120ConeInteractionDesktopTest` → `C:\Temp\InterCilConoObliqueFinal.cedg` | entrada real (omitía 5 identidades) | modelo adoptado versionado (§22.3) |
+| `GeoCeDG120ConeCertificationTest` (2 pruebas) y `GeoCeDG120ConePlacementLifecycleTest` (2) → `C:\Temp\InterCilConoOblique_2.cedg` | entrada real de aceptación (fallaban sin el fichero) | original disponible con la identidad fijada `4cde946e…` (70 241 bytes; idéntico a la copia archivada en `artifacts/agent/geocedg-1.2.0/`); versionado en `models/regression/geocedg-120-cone/` con manifiesto; ubicación por omisión desde la raíz del repositorio, misma propiedad y mismo SHA |
+| Diagnóstico `junit.desktop.revision3-diagnostic` → `artifacts/smoke-test-g9u1/Revision3.cedg` | entrada real de un nodo de `FINAL`, sólo en `artifacts/` del checkout principal (DIAG-124-10) | original disponible con la identidad fijada `35195549…` (14 110 bytes); versionado en `models/regression/g9u1-author-smoke-revision3/` con manifiesto; constante de la prueba y rutas de impacto de los dos nodos actualizadas; contrato diagnóstico sin cambios |
+| Variables de entorno `GEOCEDG_*_OUT`, `*_REPORT`, `*_PDF_DIR`, `GEOCEDG_E1X1_PROBE_DIR` y la propiedad `geocedg.120.view.evidenceDir` | destinos de resultados | sin cambio |
+| `GEOCEDG_G6A_RUN_SCIENTIFIC_BENCHMARK` | medición opcional, desactivada por omisión | sin cambio |
+| Literales `C:\work\…`, `C:\m\model.ggb`, `C:\Users\a\…` y similares | valores de argumentos o nombres de documento, nunca leídos | sin cambio |
+| `EuclidianConstantsTest.allModesShouldHaveHelpPage` → `../../../../manual` | recurso upstream ajeno a GeoCeDG, ya declarado no aplicable en `final.shared` | sin cambio |
+| `.gradle` y `.jdks` del perfil de usuario | requisitos de toolchain (`WORKSTATION`) | sin cambio |
+| Rutas `artifacts/…` de las pruebas `INFRA_UNIT` | fixtures generadas en repositorios temporales o salidas del propio verificador | sin cambio |
+
+No falta ningún dato de entrada imprescindible y no se ha identificado ninguna restricción de distribución: los tres
+documentos son construcciones del autor, sin rutas, nombres de usuario ni direcciones en sus entradas, del mismo tipo
+que los modelos del autor ya versionados (`pre-g9b-cu`, `post-r1-locus-on-intersection`); sus manifiestos registran la
+licencia como pendiente de la aprobación general del repositorio, como en esos precedentes. Fuera de `FINAL`, los
+verificadores históricos de fase cerrados (por ejemplo el de G9U1) conservan su registro de entradas locales como
+evidencia histórica; no se han modificado.
+
+### 22.5 Formalización y comprobación preventiva
+
+- `AGENTS.md` §14: la regla, breve, con remisión al contrato operativo.
+- `geocedg/specs/operations/verification-levels.md`, subsección «Self-contained verification inputs»: fixtures como
+  entradas versionadas, integridad y procedencia comprobables, independencia de la ubicación del checkout, fallo ante
+  una entrada ausente, limpieza de temporales o de `artifacts/` sin efecto, excepciones legítimas y aplicación a las
+  pruebas nuevas.
+- Comprobación preventiva `static.verification-input-locality` (`SAFETY`; `STATIC`, `INTEGRATION`, `FINAL`) y su hoja
+  `INFRA_UNIT` `infra.verification-input-locality`. Evaluación: un escaneo general de literales con forma de ruta no es
+  fiable (unos 20 falsos positivos en el árbol actual: argumentos de lanzamiento, nombres de documento, escapes de
+  expresiones regulares). Se adoptó una regla estrecha que cubre exactamente los patrones de las tres incidencias:
+  literales que empiezan por `artifacts/` en pruebas GeoCeDG, valores por omisión de `System.getProperty` con rutas del
+  equipo, temporales, personales o de `artifacts/`, y rutas externas en el registro. Validación: sobre el árbol de `D`
+  detecta exactamente los 7 hallazgos reales (1 literal, 4 valores por omisión, 2 rutas del registro) y ninguno sobre
+  `T2`; 3–6 s; la batería focal tiene 9 casos y 19 aserciones (valores y comentarios no son entradas, fuentes upstream
+  fuera de alcance, registro ausente y fuente no decodificable como evidencia no fiable). No prueba que toda entrada
+  esté versionada: la revisión conforme a la subsección sigue siendo necesaria.
+
+### 22.6 Verificaciones de `T2` y segunda campaña `FINAL`
+
+| Perfil | Resultado | Ejecución |
+|---|---|---|
+| `STATIC` | ACCEPTED / COMPLETE (1 diagnóstico permanente de gobernanza); incluye `static.verification-input-locality` | `verification-7e41170f…` |
+| `INFRA_UNIT` | ACCEPTED / COMPLETE, 24 hojas (incluida `infra.verification-input-locality`) | `verification-097f486b…` |
+| `WORKSTATION` | ACCEPTED / COMPLETE | `verification-9e447bbc…` |
+| `FINAL -PlanOnly` | COMPLETE, 72 nodos, plan `a59e4927…` | — |
+
+**Segunda campaña `FINAL`, autorizada el 2026-12-03, sobre `T2` = `b1cdd454b44da1214c3e0b370e15b5e5c859fa4e` (árbol
+`bbc8b3c8…`): `ACCEPTED` / `COMPLETE`, con recibo.** Ejecución `verification-0b5c3418747542138314c863a8951399`,
+4297 s, plan `a59e49279fe3a74359c42fa031a106afe077afdc31b6c47ffb187848464c9097` de 72 nodos.
+
+- 45/45 contratos de aceptación satisfechos (los 43 de la primera campaña y las dos hojas nuevas); ninguno violado, no
+  fiable ni sin ejecutar.
+- `final.shared`: 8362 pruebas, 0 fallos, 10 omitidas (todas en su lista de no aplicables). `final.desktop`: 2887
+  pruebas, 0 fallos, 1 omitida (en su lista de no aplicables); la primera campaña tuvo 6 omitidas, 5 de ellas las de
+  `Maintenance120ConeInteractionDesktopTest`, que ahora pasan. Selección G9U1 aislada: 5 de 5.
+- Diagnósticos: `junit.desktop.revision3-diagnostic` **CLEAR** (DIAG-124-10 resuelto); gobernanza, el hallazgo
+  permanente; consistencia histórica, `UNAVAILABLE`, como en ejecuciones anteriores; Checkstyle, documentación, estilo
+  y espacios, limpios. `GeoCeDGDxfBatchRoutesWindowTest` (FIND-124-8) pasó.
+- Recibo `verification-receipt.json`: `receipt_id` `22cec0dfabdc460d1fe69c82a959574b106408d64cca96d68dc1b0f488cebd74`,
+  `accepted_report_hash` `441e0e67b2c63b702e2640331b46e925be1df8c50239b0160f606b1b936fcb11`, recalculado sobre la copia
+  duradera con las funciones del verificador; SHA-256 del resultado `523e74b0…` y del recibo `d36914a7…`.
+- La primera campaña sobre `T` (`verification-de7ace6f…`, `REJECTED_VERIFICATION_CORE / INCOMPLETE`) no se ha
+  relabelado ni modificado; sigue registrada en §16 tal como resultó.
+
+### 22.7 Paquetes NC reconstruidos desde `T2`
+
+Un commit técnico nuevo cambia la procedencia incrustada (`repository.commit`), así que los paquetes de `T` ya no
+corresponden al candidato. Se reconstruyeron con el mismo procedimiento (unidad sustituida, checkout limpio en `T2`) en
+una carpeta nueva; los paquetes de `T` (§18) no se han tocado.
+
+| Artefacto | Tamaño | SHA-256 |
+|---|---|---|
+| `GeoCeDG-1.2.4-windows-x64-nc.zip` | 106 626 260 | `b6d7bcdcb83f151aa2881ed75b6ab3fd1f2ae2034b6b037ccb74cc5971c58a48` |
+| `packages/GeoCeDG-1.2.4-windows-x64-nc.msi` | 99 982 894 | `54c5535b85ff91853ccb26b1ebf764a519a4bf06540deb18846c442e59a3ae59` |
+| `packages/GeoCeDG-1.2.4-windows-x64-nc.exe` | 100 556 288 | `c7c9919562eb6f15b9f42fb0b84d64d9088854e02158a300c3e9861a31be0956` |
+| `geocedg-windows.cdx.json` | 161 462 | `0949f8a4c7234c66d7224124a9360d3cbff9bd459ed3cb29f9264fa261d81348` |
+| `build-manifest.json` | 6 943 | `488d7ff3366a8c8c2c92cf0461dc1d593eaaecdfe7c607b2b8dedde52146ecc8` |
+| `resolved-runtime-components.json` | 51 525 | `66cddeb1136478ff810cabd17e6587d24c321e33009cc16ae5763f22772db170` |
+| `app-image.SHA256SUMS.txt` | 46 123 | `39864672bbe40b935fa76b0f4af857baaa7c9f8545c652c29fd2c9553bc03223` |
+
+Ubicación: `artifacts/packaging/windows-1.2.4-nc-candidate-r1/` del checkout principal (copia comprobada con
+`SHA256SUMS.txt`, 7 de 7).
+
+| Comprobación | Resultado |
+|---|---|
+| Construcción | 150 s, `PACKAGING TECHNICAL BUILD = PASS`; `HEAD` y estado del worktree sin cambios |
+| `PACKAGING` | **ACCEPTED / COMPLETE** con `-VerifyPackagingArtifacts` sobre la carpeta de `T2` (`verification-300ed426…`; 45 subcontratos del producto satisfechos, `require_artifacts = true`). Una ejecución previa sin ese conmutador comprobó la raíz por omisión y no es evidencia de estos paquetes; se conserva anotada |
+| Correspondencia | `build-manifest.json`: `source_revision` = `T2`, versión 1.2.4, fecha 2026-12-02, perfil NC; procedencia incrustada `repository.commit` = `T2`, `CLEAN` (smoke); «Acerca de»: compilación `b1cdd454b44d (clean)` |
+| ZIP, SBOM, avisos, licencias | 433 ficheros iguales a la app-image; CycloneDX 1.5, 117 componentes; marca NC sin aviso interno; `NO_MATERIAL_LICENSING_DELTA` (2 informativos), 56 componentes como 1.2.3 |
+| Diferencia con los paquetes de `T` | 3 de 433 ficheros: `app/desktop.jar` y `app/geocedg-distribution.json` (procedencia del commit) y `runtime/lib/modules`. En este último sólo difieren 71 bytes, dentro de las clases que genera jlink `SystemModules$all` y `SystemModules$default`: mismas entradas, tamaños y desplazamientos de la imagen, y el mismo multiconjunto de instrucciones tras normalizar desplazamientos, índices del pool y variables locales; es orden no determinista de jlink, sin efecto funcional (OBS-124-11) |
+| D-PKG-VERIFY nivel 1 | iguales a §17: 642 objetos 2,2 s; 13 442 objetos 15,46–15,48 s; dañado `INVALID`; Cancel `CANCELLED` en 1,0 s; `OUT_OF_MEMORY` salida 87; `ABNORMAL_EXIT`; `LAUNCH_FAILED`; ruta del producto con Cancel y segundo intento `COMPLETED` (13 442 → 14 082 objetos) |
+| D-PKG-VERIFY nivel 2 (sonda O1-B `656e0d02…`) | 2,45–2,46 s; 5,21–5,32 s; 20,3–20,7 s; Cancel 1,05–1,07 s sin supervivientes (§17: 2,43–2,45; 5,30–5,40; 19,9–20,2 s) |
+| Smoke empaquetado | copia externa 433/433, imagen intacta; DT-2 C1, X3 y G con los mismos `dataDigest`; lotes `APPROXIMATED`, `CONVERTED`, 3 × `CONVERTED`; guardado; reapertura con 14 274 objetos y 1425 referencias, recarga en proceso igual a lo guardado; sin supervivientes ni volcados |
+| Instalación y actualización desde 1.2.3 (Windows Sandbox, sin red) | MSI 1.2.3 → documento creado con 1.2.3 → MSI 1.2.4 (una sola entrada) → reapertura por la asociación `.cedg` → desinstalación limpia; EXE 1.2.3 → EXE 1.2.4 (una sola entrada) → reapertura → desinstalación limpia; árbol instalado igual a la app-image salvo `app/.jpackage.xml` → `app/.package` |
+| Bundles | los candidatos v2 de §11–§13 se generaron y verificaron sobre `T` como validación de la política (D-C1, D-C4, D-C8) y no se regeneran: `T2` no toca el catálogo ni el generador. Sobre `T2`, la estimación con la propia selección y representación del generador queda dentro de los presupuestos (`source` ~4,54 M incorporados de 5 M y 1832 entradas; `knowledge` ~4,92 M de 6 M; `frontend-dxf` ~1,96 M; `locus-v2` ~2,23 M), sin errores de selección. Los bundles definitivos se generan después de la publicación sobre el baseline publicado |
+
+Evidencia: `artifacts/agent/geocedg-1.2.4-r1/` del checkout principal (`SHA256SUMS`
+`c99602ccc3e3b88c51a6d2c0c080636d238c19ee586c34a494c488649161ddae`, 1566 ficheros).
+
+### 22.8 Estado
+
+`GEOCEDG 1.2.4 — RELEASE CANDIDATE STAGED AND VERIFIED — PENDING AUTHOR APPROVAL AND PUBLICATION AUTHORIZATION`.
+
+Verificación técnica, no aprobación del autor (`selfApproved=false`). El candidato técnico es `T2` =
+`b1cdd454b44da1214c3e0b370e15b5e5c859fa4e`; el destino de la futura etiqueta pasa a ser `v1.2.4` → `T2`, y los
+paquetes que se publicarían son los de §22.7. No se ha publicado nada: sin push, etiqueta, avance de `main`, GitHub
+Release ni bundles definitivos; `geocedg_book` sin cambios; GeoCeDG 1.2.3, sus paquetes, etiquetas y evidencias
+intactos. G9B sigue `DESIGNED — NOT AUTHORIZED`.
 
 ## Anexo A. Notas de release propuestas (EN/ES)
 
@@ -634,3 +824,5 @@ GeoCeDG es un proyecto independiente basado en GeoGebra. No es un producto ofici
 | `knowledge/geocedg-1.2.4-candidate-61aff08c/` | bundles candidatos v2 |
 | `agent/geocedg-1.2.4-s2/bundles/` | registros de generación y verificación de los bundles |
 | `agent/geocedg-1.2.4-s2/author-smoke/` | fixtures DT-2 para el smoke del autor, instrucciones RA-1 y borrador de notas |
+| `agent/geocedg-1.2.4-r1/` | corrección R1 (`SHA256SUMS` `c99602cc…`): pruebas focales, comprobación de localidad, `STATIC`, `INFRA_UNIT`, `WORKSTATION`, `FINAL -PlanOnly`, `FINAL` y `PACKAGING` sobre `T2`, construcción, comprobaciones de paquetes, smoke empaquetado, O1-B, Windows Sandbox, diferencia jlink y estimación de bundles |
+| `packaging/windows-1.2.4-nc-candidate-r1/` | paquetes NC candidatos reconstruidos desde `T2` |
