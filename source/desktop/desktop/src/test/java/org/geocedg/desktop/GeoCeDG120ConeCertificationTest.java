@@ -36,11 +36,18 @@ import org.junit.jupiter.api.io.TempDir;
 		PreG9BR6PlusD1DocumentUnitsTest.DesktopLogger.class})
 class GeoCeDG120ConeCertificationTest {
 	private static final String SHA = "4cde946eba57bfd36d531c677dc9f622b9036d6e95cd92941311b51d5f786a01";
+	/** The author's cone, versioned byte-exactly since GeoCeDG 1.2.4. */
+	static final String MODEL = "models/regression/geocedg-120-cone/original/InterCilConoOblique_2.cedg";
 	@TempDir Path directory;
 
+	/** @return the versioned model, or the copy named by {@code geocedg.120.cone.fixture} */
+	static Path fixture() {
+		String override = System.getProperty("geocedg.120.cone.fixture");
+		return override != null ? Path.of(override) : PreG9BCu0Corpus.repositoryRoot().resolve(MODEL);
+	}
+
 	@Test void originalConeHasCertifiedOpenDevelopmentWithDistinctLateralEnds() throws Exception {
-		Path original = Path.of(System.getProperty("geocedg.120.cone.fixture",
-				"C:/Temp/InterCilConoOblique_2.cedg"));
+		Path original = fixture();
 		byte[] bytes = Files.readAllBytes(original);
 		assertEquals(SHA, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)));
 		Path copy = directory.resolve("cone-certification.cedg");
@@ -143,8 +150,7 @@ class GeoCeDG120ConeCertificationTest {
 	}
 
 	@Test void coneCertificationTracksParametersCutsAndReopenWithoutStaleEvidence() throws Exception {
-		Path original = Path.of(System.getProperty("geocedg.120.cone.fixture",
-				"C:/Temp/InterCilConoOblique_2.cedg"));
+		Path original = fixture();
 		byte[] bytes = Files.readAllBytes(original);
 		assertEquals(SHA, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)));
 		Path copy = directory.resolve("cone-dynamic.cedg");

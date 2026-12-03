@@ -185,6 +185,54 @@ Checkout requirement: the check needs the complete history that contains the
 pinned baseline. The local worktrees satisfy it; any future CI must fetch the
 full history (for example a fetch depth of 0).
 
+### Self-contained verification inputs
+
+Permanent author rule of 2026-12-03 (GeoCeDG 1.2.4), stated in `AGENTS.md`
+section 14; this subsection is its operative contract and applies to every
+canonical profile and to every test, script and contract they run.
+
+- Canonical fixtures are versioned inputs. Every model, fixture, input datum,
+  reference and oracle that a canonical verification consumes lives in the
+  repository at its canonical location (`models/` for author constructions and
+  regression models, `geocedg/validation/` for references and oracles, or the
+  test resources of the module).
+- Integrity and provenance are checkable. Author evidence is copied
+  byte-exactly, marked `binary` in `.gitattributes`, and identified by size and
+  SHA-256 together with its provenance: for a regression model, a
+  `models/regression/<id>/manifest.yml` (model-manifest schema) and an
+  `expected-results.yml` intake record; the consuming test checks the SHA-256
+  of the file it actually reads.
+- Tests are independent of where the checkout lives. They resolve inputs from
+  the repository root. An optional system-property override may name another
+  copy, which passes the same integrity check; a default never names a
+  temporary directory (`C:\Temp`, `%TEMP%`), a personal folder, a host-specific
+  absolute path, a file kept only in `artifacts/`, or another worktree or
+  checkout.
+- A missing mandatory input is a failure, never a skip: an omission caused by
+  an absent input must not make a campaign's coverage acceptable.
+- Cleaning temporary folders or `artifacts/` never prevents a canonical
+  verification from running. `artifacts/` holds generated results and
+  evidence only.
+- Temporary directories remain allowed for working copies and intermediate
+  results, and legitimate toolchain and runtime prerequisites remain
+  environment requirements (see the `WORKSTATION` contract).
+- New tests satisfy these conditions from their introduction.
+
+Preventive check: `static.verification-input-locality` is a `SAFETY`
+acceptance leaf required by `STATIC`, `INTEGRATION` and `FINAL`, run by
+`tools/agent/checks/verification-input-locality.ps1` and covered by the
+`INFRA_UNIT` leaf `infra.verification-input-locality`. It is deliberately
+narrow and rejects only the anti-patterns that broke this rule: a string
+literal starting with `artifacts/` in a GeoCeDG test source
+(`source/**/src/test/**/org/geocedg/**`), a `System.getProperty(key, default)`
+default in such a source that names a host-specific absolute path, a UNC path,
+a temporary directory, a personal folder or `artifacts/`, and a registry
+`argv` element or impact path naming one of those locations. Comments, and
+literals that are values rather than inputs (launch arguments, document names
+never read), are not inspected; an unreadable source or a missing registry
+yields `EVIDENCE_UNTRUSTED`. The check does not prove that every input is
+versioned; review under this subsection still applies.
+
 ### Documentary corrections
 
 A purely documentary discrepancy is reported, corrected documentarily, and

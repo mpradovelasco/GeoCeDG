@@ -576,6 +576,21 @@ acceptance-receipt identities: it never reruns acceptance or mutates Git. A
 successful technical result never implies author approval or publication
 permission.
 
+Canonical verifications are self-contained (permanent author rule of
+2026-12-03). Every model, fixture, input datum, reference and oracle they need
+is a versioned input of this repository at its canonical location, with
+checkable integrity and provenance. Tests resolve such inputs independently of
+where the checkout lives and never depend on temporary directories, personal
+folders, host-specific absolute paths, files kept only in `artifacts/`, or
+other worktrees or checkouts; a missing mandatory input fails instead of being
+skipped, and cleaning temporary folders or `artifacts/` never prevents a
+canonical verification from running. Temporary working copies, generated
+results and legitimate toolchain or runtime prerequisites remain allowed. New
+tests comply from their introduction. The operative contract, including the
+preventive check `static.verification-input-locality`, is the section
+"Self-contained verification inputs" of
+`geocedg/specs/operations/verification-levels.md`.
+
 Minimum gates:
 
 - upstream baseline build;

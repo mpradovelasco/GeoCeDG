@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "intake": {
+    "local_path": "artifacts/smoke-test-g9u1/Revision3.cedg (ignored folder of the main checkout)",
+    "received": "2026-12-03",
+    "authorization": "Author rule of 2026-12-03 on self-contained verification inputs, section 2 (autonomous correction of equivalent dependencies when the original data are available)",
+    "policy": "the local original stays untouched; only its byte-exact copy is versioned; working copies are made in test temporary folders"
+  },
+  "author_evidence": [
+    {
+      "filename": "Revision3.cedg",
+      "role": "author-smoke-document",
+      "bytes": 14110,
+      "sha256": "351955499d47d0407ab11c906da6e9b6d2ab636b0beef4e67c3edfddecccd939",
+      "versioned_copy": "models/regression/g9u1-author-smoke-revision3/original/Revision3.cedg",
+      "content": "native GeoCeDG archive (geogebra.xml, defaults, geogebra_macro.xml with the user tool EllipseAxis, the default global script, thumbnail); declared app classic 5.4.928.0; 8 construction commands; no absolute path, user name or address in its entries"
+    }
+  ],
+  "regression": {
+    "diagnostic": "source/desktop/desktop/src/test/java/org/geocedg/desktop/G9U1Revision3AlgebraEditingDiagnostic.java",
+    "helper": "source/desktop/desktop/src/test/java/org/geocedg/desktop/G9U1AlgebraGestureEditingTest.java (REVISION3_PATH, assertRevision3Archive)",
+    "registry_nodes": ["junit.desktop.revision3-diagnostic.producer", "junit.desktop.revision3-diagnostic"],
+    "default_input": "this versioned copy, resolved from the repository root; a missing or different file fails",
+    "unchanged": "the diagnostic's assertions and its contract class (HISTORICAL_CONSISTENCY_DIAGNOSTIC, outside acceptance) are unchanged; the historical G9U1 verifier keeps its own record of the former local path"
+  }
+}

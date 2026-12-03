@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "intake": {
+    "local_path": "C:\\Temp\\InterCilConoOblique_2.cedg",
+    "received": "2026-12-03",
+    "authorization": "Author rule of 2026-12-03 on self-contained verification inputs, section 2 (autonomous correction of equivalent dependencies when the original data are available)",
+    "policy": "the local original stays untouched and unversioned; only its byte-exact copy is versioned; working copies are made in test temporary folders"
+  },
+  "author_evidence": [
+    {
+      "filename": "InterCilConoOblique_2.cedg",
+      "role": "source-construction",
+      "bytes": 70241,
+      "sha256": "4cde946eba57bfd36d531c677dc9f622b9036d6e95cd92941311b51d5f786a01",
+      "versioned_copy": "models/regression/geocedg-120-cone/original/InterCilConoOblique_2.cedg",
+      "content": "native GeoCeDG archive (geogebra.xml, defaults, geogebra_macro.xml with the user tools pointJump and translationCoor, the default global script, thumbnail); declared app classic 5.4.928.0; 108 construction commands; eight Locus V2; one rich intersection result; no absolute path, user name or address in its entries"
+    }
+  ],
+  "regression": {
+    "tests": [
+      "source/desktop/desktop/src/test/java/org/geocedg/desktop/GeoCeDG120ConeCertificationTest.java",
+      "source/desktop/desktop/src/test/java/org/geocedg/desktop/GeoCeDG120ConePlacementLifecycleTest.java"
+    ],
+    "default_input": "this versioned copy, resolved from the repository root; the system property geocedg.120.cone.fixture may name another copy, which must have the same SHA-256; a missing or different file fails",
+    "unchanged": "oracles, tolerances and assertions of both tests are unchanged; only the default location of their input moved into the repository"
+  }
+}

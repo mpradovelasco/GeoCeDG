@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../geocedg/specs/operations/model-manifest.schema.json",
+  "schema_version": 1,
+  "template": false,
+  "id": "cedg.regression.geocedg-120-cone",
+  "maturity": "experimental",
+  "source": {
+    "uri": "models/regression/geocedg-120-cone/original",
+    "author": "Manuel Prado-Velasco",
+    "date": "2026-11-15",
+    "provenance_notes": "Byte-exact copy of the author construction InterCilConoOblique_2.cedg, the reference model of the GeoCeDG 1.2.0 characterization (docs/architecture/geocedg-1.2.0-locus-design.md) and of the tests GeoCeDG120ConeCertificationTest and GeoCeDG120ConePlacementLifecycleTest, which read it until GeoCeDG 1.2.4 from the local file C:\\Temp\\InterCilConoOblique_2.cedg. Versioned under the author rule of 2026-12-03 on self-contained verification inputs, copied from that local file after size and SHA-256 capture; its identity equals the one pinned by those tests and recorded since 1.2.0, and equals the exact copy archived in the ignored evidence folder artifacts/agent/geocedg-1.2.0/. The local original remains untouched and unversioned."
+  },
+  "required_geogebra": {
+    "version": "5.4.928.0",
+    "baseline_sha": "9b93256b7df401ff056c37b502d82df4d72b1522"
+  },
+  "loaded_by_default": false,
+  "inputs": [
+    "models/regression/geocedg-120-cone/original/InterCilConoOblique_2.cedg"
+  ],
+  "outputs": [
+    "The Locus V2 curves of the oblique cone-cylinder construction (o, v, w, a_1 driven by N; e_1, o_1, e_2 driven by E_1 on p) and the development s_2",
+    "The oriented locus lengths read by e_2 and s_2, and the rich intersection result u_1 = Intersect(o_1, h_2)"
+  ],
+  "validity_domain": {
+    "description": "Two-view descriptive-geometry construction of an oblique cone and an oblique cylinder with a common base plane and the development of the cone through the spherical support curve e_2, as characterized by GeoCeDG 1.2.0. Valid for the saved configuration and for the parameter changes, cuts and reopen exercised by the 1.2.0 cone tests; elsewhere a characterization subject, not an established fact.",
+    "parameters": [
+      "excCyl, rbCone, rbCylinder and the free angles of the two axes, at their saved values",
+      "path points B, C, H, A_2, N and E_1, the inputs whose changes the placement lifecycle test exercises"
+    ]
+  },
+  "known_degeneracies": [
+    "The development s_2 is open, with distinct lateral ends, in the saved configuration; its certification is evidence of that configuration, not of every parameter value."
+  ],
+  "reference_models": [
+    "models/regression/pre-g9b-cu/manifest.yml",
+    "models/regression/post-r1-locus-on-intersection/manifest.yml"
+  ],
+  "expected_metrics": {
+    "InterCilConoOblique_2.cedg": {
+      "bytes": 70241,
+      "sha256": "4cde946eba57bfd36d531c677dc9f622b9036d6e95cd92941311b51d5f786a01",
+      "declared_version": "5.4.928.0",
+      "construction_commands": 108,
+      "locus_v2_count": 8,
+      "rich_intersection_results": 1
+    }
+  },
+  "license": {
+    "spdx": null,
+    "evidence": "Author-supplied regression construction, versioned under the author rule of 2026-12-03; redistribution remains subject to repository license approval.",
+    "review_status": "unreviewed"
+  },
+  "replacement_candidate": null,
+  "derived_artifacts": [
+    {
+      "path": "models/regression/geocedg-120-cone/expected-results.yml",
+      "role": "regression-evidence"
+    }
+  ],
+  "implementation": {
+    "mechanisms": ["native-cedg-archive", "locus-v2", "locus-metric", "locus-intersection", "user-tools"],
+    "embedded_tools": 2,
+    "global_javascript": false
+  },
+  "publications": []
+}

@@ -3,16 +3,20 @@ package org.geocedg.desktop;
 
 import static org.geocedg.desktop.PreG9BR6PlusF3Fixtures.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.awt.Dimension;
 import java.awt.event.MouseEvent;
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HexFormat;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -25,6 +29,7 @@ import org.geocedg.common.kernel.locus.LocusSemanticAddress2D;
 import org.geocedg.common.kernel.locus.interaction.LocusPointInteractionPolicy2D;
 import org.geocedg.common.kernel.locus.intersection.IntersectionSemanticMetadata2D.DomainLocation;
 import org.geogebra.common.euclidian.EuclidianConstants;
+import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.geos.GeoPoint;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,30 +38,71 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Post-1.2.0 maintenance on the author's oblique cylinder and cone model: creating and
  * dragging points on its chained Locus V2, the last of which reads two nested lengths.
- * The model is an external immutable input read from a working copy; the test is skipped
- * where the file is not installed.
+ * The model is the author's reference construction, versioned byte-exactly with the
+ * repository and read from a working copy; a missing or different file fails the test.
  */
 @ExtendWith({G9U1TestApp.Lifecycle.class,
 		PreG9BR6PlusD1DocumentUnitsTest.EmptyUnitPreferences.class,
 		PreG9BR6PlusD1DocumentUnitsTest.DesktopLogger.class})
 class Maintenance120ConeInteractionDesktopTest {
-	private static final String SHA = "de9d494e2c4883521494dfb4ce8827e2e629e2a2b77972fd5721b41c92c097e8";
+	/** The author's reference construction, versioned byte-exactly with its manifest. */
+	private static final String MODEL =
+			"models/regression/maintenance-120-cone-interaction/original/InterCilConoObliqueFinal.cedg";
+	/** Adopted by the author on 2026-12-03; it replaces the earlier model de9d494e (no longer available). */
+	private static final String SHA = "5e057a71956f37443cadb202917bcb0ac33a999f107d57663776bf726b732104";
 	/** World size of two pixels of the test viewport: canvas events are integer pixels. */
 	private static final double PIXEL = 2.0 / 24;
 	/** The same resolution as a parameter change, for the slowest of the dragged curves. */
 	private static final double PIXEL_PARAMETER = .06;
+	/** Saved point on the plain, doubly traced locus e_1, on the negative side of its fold. */
+	private static final String ON_E_1 = "Maintenance120W";
+	/** Saved point on e_2, whose generator reads a nested length. */
+	private static final String ON_E_2 = "Maintenance120D";
 	@TempDir Path directory;
 
+	/**
+	 * The model adopted on 2026-12-03 saves no point on e_1 or e_2 (the earlier model saved
+	 * W_1 and D_2 there). The same saved state is prepared through the ordinary placement
+	 * route, then saved and reopened, so that the points under test are read from a file.
+	 */
+	private AppGeoCeDG openWithSavedPoints() throws Exception {
+		AppGeoCeDG app = open();
+		onEdt(() -> {
+			place(app, "e_1", -1, ON_E_1);
+			place(app, "e_2", 1, ON_E_2);
+		});
+		awaitQuiescent(app);
+		File file = onEdt(() -> save(app, directory, "cone-with-saved-points"));
+		return show(onEdt(() -> PreG9BCu0Corpus.open(file)));
+	}
+
+	private static void place(AppGeoCeDG app, String curve, double parameter, String label) {
+		GeoLocusV2 source = PreG9BCu0Corpus.locus(app, curve);
+		double[] click = at(source, parameter);
+		try (var offer = new GeoCeDGReferencePlacement(source, click[0], click[1],
+				LocusPointInteractionPolicy2D.initial(.05))) {
+			var choice = offer.getChoices().stream().min(Comparator.comparingDouble(
+					candidate -> Math.abs(candidate.getAddress().getCanonicalParameter() - parameter)))
+					.orElseThrow(() -> new AssertionError(curve + ": " + offer.getFailure()));
+			GeoPoint point = offer.commit(choice);
+			assertEquals(parameter, address(point).getCanonicalParameter(), PIXEL_PARAMETER, curve);
+			point.setLabel(label);
+		}
+	}
+
 	private AppGeoCeDG open() throws Exception {
-		Path source = Path.of(System.getProperty("geocedg.maintenance120.cone.fixture",
-				"C:/Temp/InterCilConoObliqueFinal.cedg"));
-		assumeTrue(Files.isRegularFile(source), "The author's model is not installed: " + source);
+		String override = System.getProperty("geocedg.maintenance120.cone.fixture");
+		Path source = override != null ? Path.of(override) : PreG9BCu0Corpus.repositoryRoot().resolve(MODEL);
+		assertTrue(Files.isRegularFile(source), "The author's reference model is missing: " + source);
 		byte[] bytes = Files.readAllBytes(source);
 		assertEquals(SHA, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)),
 				"The author's model must be the exact reproduction input");
 		Path copy = directory.resolve("cone-working-copy.cedg");
 		Files.write(copy, bytes);
-		AppGeoCeDG app = onEdt(() -> PreG9BCu0Corpus.open(copy.toFile()));
+		return show(onEdt(() -> PreG9BCu0Corpus.open(copy.toFile())));
+	}
+
+	private static AppGeoCeDG show(AppGeoCeDG app) throws Exception {
 		awaitQuiescent(app);
 		onEdt(() -> {
 			// The embedded host has no window manager: give the canvas a real viewport that
@@ -125,9 +171,9 @@ class Maintenance120ConeInteractionDesktopTest {
 	}
 
 	@Test void savedPointsDragFluidlyAndSurviveUndoRedoAndReopen() throws Exception {
-		AppGeoCeDG app = open();
-		// W_1 lies on a plain locus; D_2 on a locus whose generator reads a nested length.
-		for (String label : List.of("W_1", "D_2")) {
+		AppGeoCeDG app = openWithSavedPoints();
+		// One point lies on a plain locus; the other on a locus whose generator reads a nested length.
+		for (String label : List.of(ON_E_1, ON_E_2)) {
 			var registry = app.getKernel().getConstruction().getSpatialIdentityRegistry();
 			var before = onEdt(() -> address(point(app, label)));
 			var identity = onEdt(() -> registry.getPersistentGeoId(point(app, label)));
@@ -155,13 +201,13 @@ class Maintenance120ConeInteractionDesktopTest {
 			awaitQuiescent(app);
 			onEdt(() -> assertEquals(after, address(point(app, label))));
 		}
-		var saved = onEdt(() -> List.of(address(point(app, "W_1")), address(point(app, "D_2"))));
+		var saved = onEdt(() -> List.of(address(point(app, ON_E_1)), address(point(app, ON_E_2))));
 		var file = onEdt(() -> save(app, directory, "cone-dragged"));
 		AppGeoCeDG reopened = onEdt(() -> PreG9BCu0Corpus.open(file));
 		awaitQuiescent(reopened);
 		onEdt(() -> {
-			assertEquals(saved.get(0), address(point(reopened, "W_1")));
-			assertEquals(saved.get(1), address(point(reopened, "D_2")));
+			assertEquals(saved.get(0), address(point(reopened, ON_E_1)));
+			assertEquals(saved.get(1), address(point(reopened, ON_E_2)));
 		});
 	}
 
@@ -174,6 +220,9 @@ class Maintenance120ConeInteractionDesktopTest {
 			long started = System.nanoTime();
 			Cu7M08SDesktopEventsTest.pointer(app, click[0], click[1]);
 			long elapsed = System.nanoTime() - started;
+			// The model already saves a point on s_2 (Z_1): the created point is the new one.
+			Set<GeoElement> existing = Collections.newSetFromMap(new IdentityHashMap<>());
+			existing.addAll(app.getKernel().getConstruction().getGeoSetConstructionOrder());
 			var tool = G9U1SemanticPointInteractionTest.controller(app).referencePointTool();
 			assertNull(tool.lastFailure(), "The click must not exhaust the work budget");
 			var selection = tool.pendingSelection();
@@ -190,11 +239,14 @@ class Maintenance120ConeInteractionDesktopTest {
 			assertTrue(label.matches("Branch 1 \\S Section 1 \\S u = (0\\.99|1\\.00)\\d\\d"), label);
 			assertFalse(label.contains("generator") || label.contains("geo:") || label.contains("METRIC"));
 			Cu7M08SDesktopEventsTest.confirm(app);
-			GeoPoint created = app.getKernel().getConstruction().getGeoSetConstructionOrder().stream()
+			List<GeoPoint> createdPoints = app.getKernel().getConstruction().getGeoSetConstructionOrder()
+					.stream().filter(candidate -> !existing.contains(candidate))
 					.filter(GeoPoint.class::isInstance).map(GeoPoint.class::cast)
 					.filter(GeoCeDGPointInteraction::owns)
 					.filter(candidate -> AlgoSemanticLocusPoint2D.requireSemanticParent(candidate)
-							.getSource() == development).findFirst().orElseThrow();
+							.getSource() == development).toList();
+			assertEquals(1, createdPoints.size());
+			GeoPoint created = createdPoints.get(0);
 			created.setLabel("Maintenance120Created");
 			assertEquals(1, address(created).getCanonicalParameter(), PIXEL_PARAMETER);
 			assertEquals(click[0], created.inhomX, PIXEL);
@@ -210,11 +262,11 @@ class Maintenance120ConeInteractionDesktopTest {
 
 	@Test void endOfTheVisibleCurveRefusesTheRequestWithAReadableNoticeAndTheGestureContinues()
 			throws Exception {
-		AppGeoCeDG app = open();
+		AppGeoCeDG app = openWithSavedPoints();
 		onEdt(() -> {
-			// e_1 is traced twice and folds at u = 0: W_1 can reach the end of the visible
+			// e_1 is traced twice and folds at u = 0: the point can reach the end of the visible
 			// curve from its own side, never the other preimage beyond the fold.
-			GeoPoint point = point(app, "W_1");
+			GeoPoint point = point(app, ON_E_1);
 			GeoLocusV2 source = AlgoSemanticLocusPoint2D.requireSemanticParent(point).getSource();
 			var start = address(point);
 			assertTrue(start.getCanonicalParameter() < 0);

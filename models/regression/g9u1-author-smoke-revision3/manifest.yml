@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../geocedg/specs/operations/model-manifest.schema.json",
+  "schema_version": 1,
+  "template": false,
+  "id": "cedg.regression.g9u1-author-smoke-revision3",
+  "maturity": "experimental",
+  "source": {
+    "uri": "models/regression/g9u1-author-smoke-revision3/original",
+    "author": "Manuel Prado-Velasco",
+    "date": "2026-09-05",
+    "provenance_notes": "Byte-exact copy of the author smoke document Revision3.cedg of the G9U1 author review, round 3 (docs/validation/g9u1_author_review_round3.md), which recorded it as a byte-sealed ignored local input. Until GeoCeDG 1.2.4 it existed only in the ignored folder artifacts/smoke-test-g9u1/ of the main checkout, from which the FINAL historical-consistency diagnostic junit.desktop.revision3-diagnostic read it. Versioned under the author rule of 2026-12-03 on self-contained verification inputs, copied from that folder after size and SHA-256 capture; its identity equals the one pinned by the diagnostic and by the G9U1 round-3 record. The local original remains untouched."
+  },
+  "required_geogebra": {
+    "version": "5.4.928.0",
+    "baseline_sha": "9b93256b7df401ff056c37b502d82df4d72b1522"
+  },
+  "loaded_by_default": false,
+  "inputs": [
+    "models/regression/g9u1-author-smoke-revision3/original/Revision3.cedg"
+  ],
+  "outputs": [
+    "A small Classic construction with a numeric Dilate factor, a dilated SplineV2 image, a locus length and the user tool EllipseAxis, used to exercise every ordinary Algebra edit route of the factor with stable identities, undo, redo and reopen"
+  ],
+  "validity_domain": {
+    "description": "Author smoke document of the G9U1 construction workspace review; it is an interaction fixture, not a scientific reference. Valid for the saved configuration and for the factor values exercised by the diagnostic.",
+    "parameters": [
+      "the Dilate factor edited through double-click, F2 and the row editor"
+    ]
+  },
+  "known_degeneracies": [],
+  "reference_models": [],
+  "expected_metrics": {
+    "Revision3.cedg": {
+      "bytes": 14110,
+      "sha256": "351955499d47d0407ab11c906da6e9b6d2ab636b0beef4e67c3edfddecccd939",
+      "declared_version": "5.4.928.0",
+      "construction_commands": 8,
+      "locus_v2_count": 0
+    }
+  },
+  "license": {
+    "spdx": null,
+    "evidence": "Author-supplied smoke document, versioned under the author rule of 2026-12-03; redistribution remains subject to repository license approval.",
+    "review_status": "unreviewed"
+  },
+  "replacement_candidate": null,
+  "derived_artifacts": [
+    {
+      "path": "models/regression/g9u1-author-smoke-revision3/expected-results.yml",
+      "role": "regression-evidence"
+    }
+  ],
+  "implementation": {
+    "mechanisms": ["native-cedg-archive", "user-tools"],
+    "embedded_tools": 1,
+    "global_javascript": false
+  },
+  "publications": []
+}

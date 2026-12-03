@@ -35,6 +35,12 @@ geocedg/validation/post-r1-locus/** text eol=lf
 # GeoCeDG 1.2.4 (decision D-C6): the post-R1 token and XML test resources are compared as
 # written by 9ccefdcf; their blobs are LF and their checkout stays LF under core.autocrlf.
 source/shared/common-jre/src/test/resources/org/geocedg/common/locus/post-r1/* text eol=lf
+# GeoCeDG 1.2.4 (author rule of 2026-12-03, self-contained verification inputs): author
+# documents read by canonical verifications, byte-exact and identified by SHA-256 in their
+# manifests. The cone-interaction model was adopted by the author on 2026-12-03.
+models/regression/maintenance-120-cone-interaction/original/*.cedg binary
+models/regression/geocedg-120-cone/original/*.cedg binary
+models/regression/g9u1-author-smoke-revision3/original/*.cedg binary
 
 # PRE-G9B-S3 deterministic author-smoke construction.
 models/regression/pre-g9b-s3-text-view-scaling/geogebra.xml text eol=lf

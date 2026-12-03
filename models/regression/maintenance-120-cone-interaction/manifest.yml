@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../geocedg/specs/operations/model-manifest.schema.json",
+  "schema_version": 1,
+  "template": false,
+  "id": "cedg.regression.maintenance-120-cone-interaction",
+  "maturity": "experimental",
+  "source": {
+    "uri": "models/regression/maintenance-120-cone-interaction/original",
+    "author": "Manuel Prado-Velasco",
+    "date": "2026-12-03",
+    "provenance_notes": "Byte-exact copy of the author construction InterCilConoObliqueFinal.cedg (file date 2026-11-20), brought by the author from another computer to the local file C:\\Temp\\InterCilConoObliqueFinal.cedg and adopted by the author's authorization of 2026-12-03 as the new reference model of Maintenance120ConeInteractionDesktopTest. It replaces the earlier model of the same name (SHA-256 de9d494e2c4883521494dfb4ce8827e2e629e2a2b77972fd5721b41c92c097e8), which the 1.2.0 maintenance read from a local working location and which is no longer available; that historical identity is not versioned and is kept unchanged in the 1.2.0 records. Copied after size and SHA-256 capture; the local original remains untouched and unversioned."
+  },
+  "required_geogebra": {
+    "version": "5.4.928.0",
+    "baseline_sha": "9b93256b7df401ff056c37b502d82df4d72b1522"
+  },
+  "loaded_by_default": false,
+  "inputs": [
+    "models/regression/maintenance-120-cone-interaction/original/InterCilConoObliqueFinal.cedg"
+  ],
+  "outputs": [
+    "The Locus V2 curves of the oblique cone-cylinder construction (o, v, w, a_1 driven by N; e_1, o_1, e_2 driven by E_1 on p) and the development s_2 = LocusV2(V_1, E_1)",
+    "The oriented lengths w_1 = LocusLength(o_1, N_1, K_1), read by the generator of e_2 through d_2 = Length(w_1), and angSC, m_2 and n_2 on e_2, read by the development",
+    "The rich intersection results u_1 = Intersect(o_1, h_2) and t_2 = Intersect(s_2, l_2), with the token point W_1 of t_2",
+    "The saved semantic points N_1 on o_1 and POrigen on e_2 (principal selections driven by v_1) and Z_1 on s_2 (exact address driven by u_2)"
+  ],
+  "validity_domain": {
+    "description": "Two-view descriptive-geometry construction of an oblique cone and an oblique cylinder with a common base plane, the intersection of the cone with a sphere (e_1), its development through the spherical support curve e_2, and the developed cone s_2. e_1 is plain (its generator reads no length); e_2 reads a length on o_1; s_2 reads lengths on e_2, so it carries two nested metrics. Valid for the saved configuration; the validity of every locus elsewhere is a characterization subject, not an established fact.",
+    "parameters": [
+      "excCyl, rbCone, rbCylinder and the free angles of the two axes, at their saved values",
+      "free point S_1 (apex of the development, on l_2 = Line(S_1, k)); driver E_1 on the base circle p; driver N on g_1"
+    ]
+  },
+  "known_degeneracies": [
+    "e_1 is traced twice and folds at u = 0: the canonical parameters u and -u share each image, so a click on e_1 offers two branch choices.",
+    "The component of s_2 is a full-length open arc that starts on l_2 at the included canonical parameter u = 0; its excluded end shares that canonical parameter, so Intersect(s_2, l_2) has a single root there.",
+    "The model saves no semantic point on e_1 or e_2: W_1 is the token point of t_2. In the earlier model (de9d494e), W_1 and D_2 were saved semantic points on e_1 and e_2; the regression test prepares the same saved state through the ordinary placement route, a save and a reopen."
+  ],
+  "reference_models": [
+    "models/regression/post-r1-locus-on-intersection/manifest.yml",
+    "models/regression/pre-g9b-cu/manifest.yml"
+  ],
+  "expected_metrics": {
+    "InterCilConoObliqueFinal.cedg": {
+      "bytes": 72360,
+      "sha256": "5e057a71956f37443cadb202917bcb0ac33a999f107d57663776bf726b732104",
+      "declared_version": "5.4.928.0",
+      "construction_commands": 113,
+      "locus_v2_count": 8,
+      "rich_intersection_results": 2
+    }
+  },
+  "license": {
+    "spdx": null,
+    "evidence": "Author-supplied regression construction, incorporated by the author's authorization of 2026-12-03; redistribution remains subject to repository license approval.",
+    "review_status": "unreviewed"
+  },
+  "replacement_candidate": null,
+  "derived_artifacts": [
+    {
+      "path": "models/regression/maintenance-120-cone-interaction/expected-results.yml",
+      "role": "regression-evidence"
+    }
+  ],
+  "implementation": {
+    "mechanisms": ["native-cedg-archive", "locus-v2", "locus-metric", "locus-intersection", "user-tools"],
+    "embedded_tools": 2,
+    "global_javascript": false
+  },
+  "publications": []
+}

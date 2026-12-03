@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "intake": {
+    "local_path": "C:\\Temp\\InterCilConoObliqueFinal.cedg",
+    "received": "2026-12-03",
+    "authorization": "Author authorization of 2026-12-03, 'GeoCeDG 1.2.4 - Sustitución autorizada del modelo de referencia y continuación de FINAL', completed the same day by the author rule on self-contained verification inputs",
+    "policy": "the local original stays untouched and unversioned; only its byte-exact copy is versioned; working copies are made in test temporary folders"
+  },
+  "author_evidence": [
+    {
+      "filename": "InterCilConoObliqueFinal.cedg",
+      "role": "source-construction",
+      "bytes": 72360,
+      "sha256": "5e057a71956f37443cadb202917bcb0ac33a999f107d57663776bf726b732104",
+      "versioned_copy": "models/regression/maintenance-120-cone-interaction/original/InterCilConoObliqueFinal.cedg",
+      "content": "native GeoCeDG archive (geogebra.xml, defaults, geogebra_macro.xml with the user tools pointJump and translationCoor, the default global script, thumbnail); declared app classic 5.4.928.0; 113 construction commands; eight Locus V2; two rich intersection results; no absolute path, user name or address in its entries"
+    }
+  ],
+  "superseded": [
+    {
+      "filename": "InterCilConoObliqueFinal.cedg",
+      "sha256": "de9d494e2c4883521494dfb4ce8827e2e629e2a2b77972fd5721b41c92c097e8",
+      "state": "earlier reference model of the 1.2.0 maintenance; never versioned and no longer available; its identity and results stay as recorded in docs/architecture/geocedg-1.2.0-point-interaction-maintenance.md and the 1.2.0 maintenance closeout record"
+    }
+  ],
+  "regression": {
+    "test": "source/desktop/desktop/src/test/java/org/geocedg/desktop/Maintenance120ConeInteractionDesktopTest.java",
+    "default_input": "this versioned copy, resolved from the repository root; the system property geocedg.maintenance120.cone.fixture may name another copy, which must have the same SHA-256; a missing or different file fails",
+    "scenario_preparation": "a semantic point on e_1 at canonical parameter -1 and one on e_2 at canonical parameter 1 are placed through the ordinary placement route (GeoCeDGReferencePlacement), saved and reopened; the earlier model saved them as W_1 and D_2",
+    "cases": {
+      "savedPointsDragFluidlyAndSurviveUndoRedoAndReopen": "both saved points follow 24 real drag events within the pixel grid, keep component lineage, persistent identity and construction size, form one undo step, and keep their addresses through undo, redo, save and reopen",
+      "clickOnTheDevelopmentOffersOnePositionAndThePointDrags": "a click on s_2 at parameter 1 offers one readable position through individual forward-address creation and the created point drags; the point already saved on s_2 (Z_1) is excluded when the created point is identified",
+      "endOfTheVisibleCurveRefusesTheRequestWithAReadableNoticeAndTheGestureContinues": "the saved point on e_1 never crosses the fold at u = 0, the refusal is readable, and the same gesture continues",
+      "doublyTracedCurveOffersTwoReadableBranchChoices": "a click on e_1 at parameter 1 offers two readable choices in English and Spanish",
+      "developmentMeetsItsStartingGeneratrixOnce": "Intersect(s_2, l_2) has one root, at the included start u = 0, point-admissible and equal to the apex S_1"
+    }
+  },
+  "limits": [
+    "Interaction properties in the saved configuration only; no existence structure, continuity or completeness is established by these cases.",
+    "The scenario points are created by the test, not saved by the author; the semantic property under test (saved points on a plain locus and on a locus whose generator reads a nested length) is unchanged."
+  ]
+}

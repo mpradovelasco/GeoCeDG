@@ -53,8 +53,9 @@ import org.junit.jupiter.api.io.TempDir;
 /** Ordinary numeric editing continues to use the real inherited Algebra gestures. */
 @ExtendWith(G9U1TestApp.Lifecycle.class)
 class G9U1AlgebraGestureEditingTest {
+	/** The author's G9U1 smoke document, versioned byte-exactly since GeoCeDG 1.2.4. */
 	static final String REVISION3_PATH =
-			"artifacts/smoke-test-g9u1/Revision3.cedg";
+			"models/regression/g9u1-author-smoke-revision3/original/Revision3.cedg";
 	static final String REVISION3_SHA256 =
 			"351955499d47d0407ab11c906da6e9b6d2ab636b0beef4e67c3edfddecccd939";
 

@@ -19,6 +19,20 @@ Reproduction input: the author's model `InterCilConoObliqueFinal.cedg`
 read from working copies only. Its development `s_2 = LocusV2(V_1, E_1)` reads a
 length on `e_2`, whose generator reads a length on `o_1`: two nested metrics.
 
+Amendment of 2026-12-03 (GeoCeDG 1.2.4). It adds a note and changes nothing
+in the record below. The reproduction input above is no longer available. By
+the author's authorization of 2026-12-03, `Maintenance120ConeInteractionDesktopTest`
+reads the author's new reference model `InterCilConoObliqueFinal.cedg`
+(SHA-256 `5e057a71956f37443cadb202917bcb0ac33a999f107d57663776bf726b732104`),
+versioned with its manifest in `models/regression/maintenance-120-cone-interaction/`.
+The chain of nested metrics is the same. The new model saves no point on `e_1`
+or `e_2`: its `W_1` is the token point of `t_2 = Intersect(s_2, l_2)`, and it
+has no `D_2`. The test therefore places the two points through the ordinary
+placement route, saves and reopens the document, and identifies the point it
+creates on `s_2` among the points already saved there. Oracles, tolerances and
+assertions are unchanged. The measurements of section 4 belong to the earlier
+model.
+
 ## 1. Diagnosis
 
 Measured on the model with scratch probes before any change.

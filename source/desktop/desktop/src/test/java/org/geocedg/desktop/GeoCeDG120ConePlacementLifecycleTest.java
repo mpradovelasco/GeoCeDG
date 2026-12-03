@@ -48,8 +48,7 @@ class GeoCeDG120ConePlacementLifecycleTest {
 	@TempDir Path directory;
 
 	private Path copy() throws Exception {
-		Path source = Path.of(System.getProperty("geocedg.120.cone.fixture",
-				"C:/Temp/InterCilConoOblique_2.cedg"));
+		Path source = GeoCeDG120ConeCertificationTest.fixture();
 		byte[] bytes = Files.readAllBytes(source);
 		assertEquals(SHA, sha(bytes), "The original scientific fixture must be immutable");
 		Path copy = directory.resolve("cone-working-copy.cedg");
